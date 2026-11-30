@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../l10n/strings.dart';
+
 /// Owner-set password for connecting by ID ("unattended access").
 ///
 /// The password is never stored or sent. Both devices turn it into a key
@@ -17,13 +19,17 @@ class PasswordAuth {
 
   /// Returns a reason the password is too weak, or null if it's acceptable.
   static String? weakness(String p) {
-    if (p.length < minLength) return 'Use at least $minLength characters';
-    if (p.length > 128) return 'Use at most 128 characters';
+    if (p.length < minLength) {
+      return tr('Use at least {count} characters', {'count': minLength});
+    }
+    if (p.length > 128) {
+      return tr('Use at most {count} characters', {'count': 128});
+    }
     if (RegExp(r'^\d+$').hasMatch(p) && p.length < 12) {
-      return 'Number-only passwords need at least 12 digits';
+      return tr('Number-only passwords need at least 12 digits');
     }
     if (p.toLowerCase().split('').toSet().length < 4) {
-      return 'Use more different characters';
+      return tr('Use more different characters');
     }
     return null;
   }

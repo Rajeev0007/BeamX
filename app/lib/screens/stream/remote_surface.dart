@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/strings.dart';
+import '../../models/swipe_action.dart';
 import '../../services/session/data_link.dart';
 
 /// Keys sent by name. Printable characters are sent as text instead.
@@ -65,12 +67,16 @@ class RemoteSurface extends StatefulWidget {
     required this.child,
     this.scrollSpeed = 1.0,
     this.platform = '',
+    this.swipes = const SwipeShortcuts(),
   });
 
   /// The controlled device's platform. On computers, touch input uses
   /// gestures: tap = click, hold or drag = drag, two fingers = scroll,
-  /// two-finger tap = right-click, three-finger swipe = switch apps.
+  /// two-finger tap = right-click, three-finger swipes = [swipes].
   final String platform;
+
+  /// What three-finger swipes do (Settings → Control & display).
+  final SwipeShortcuts swipes;
 
   /// Multiplies scroll distances (Settings → Scroll speed).
   final double scrollSpeed;
@@ -256,24 +262,13 @@ class _RemoteSurfaceState extends State<RemoteSurface> {
 
   void _threeFingerSwipe(Offset d) {
     if (d.distance < 60) return;
-    final mac = widget.platform == 'macos';
-    if (d.dx.abs() > d.dy.abs()) {
-      // Switch apps.
-      final base = mac ? 'meta' : 'alt';
-      _keys(d.dx > 0 ? [base, 'tab'] : [base, 'shift', 'tab']);
-    } else if (d.dy < 0) {
-      // All windows: Task View / Mission Control / Activities.
-      _keys(
-        mac
-            ? ['ctrl', 'up']
-            : widget.platform == 'linux'
-            ? ['meta']
-            : ['meta', 'tab'],
-      );
-    } else {
-      // Show the desktop / app windows.
-      _keys(mac ? ['ctrl', 'down'] : ['meta', 'd']);
-    }
+    final g = widget.swipes;
+    final action = d.dx.abs() > d.dy.abs()
+        ? (d.dx > 0 ? g.right : g.left)
+        : (d.dy < 0 ? g.up : g.down);
+    final keys = action.keysFor(widget.platform);
+    if (keys.isEmpty) return;
+    _keys(keys);
     HapticFeedback.lightImpact();
   }
 
@@ -439,12 +434,12 @@ Future<void> showRemoteKeyboard(BuildContext context, DataLink link) {
               key('enter');
             },
             decoration: InputDecoration(
-              hintText: 'Type here, then tap Send',
+              hintText: tr('Type here, then tap Send'),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
               suffixIcon: IconButton(
-                tooltip: 'Send',
+                tooltip: tr('Send'),
                 icon: const Icon(Icons.send_rounded),
                 onPressed: sendText,
               ),
@@ -455,9 +450,9 @@ Future<void> showRemoteKeyboard(BuildContext context, DataLink link) {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final (label, k) in const [
-                ('⌫ Backspace', 'backspace'),
-                ('↵ Enter', 'enter'),
+              for (final (label, k) in [
+                (tr('⌫ Backspace'), 'backspace'),
+                (tr('↵ Enter'), 'enter'),
                 ('Tab', 'tab'),
                 ('Esc', 'escape'),
                 ('←', 'left'),

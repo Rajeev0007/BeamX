@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
 import '../../core/format.dart';
+import '../../l10n/strings.dart';
 import '../../services/internet/internet_relay.dart';
 
 /// This device's name, ID, pairing code and reachability, at the top of
@@ -54,7 +55,7 @@ class ThisDeviceCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                Text('Your ID', style: t.labelLarge?.copyWith(color: on)),
+                Text(tr('Your ID'), style: t.labelLarge?.copyWith(color: on)),
                 Row(
                   children: [
                     Flexible(
@@ -72,7 +73,7 @@ class ThisDeviceCard extends StatelessWidget {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Copy ID',
+                      tooltip: tr('Copy ID'),
                       color: on,
                       icon: const Icon(Icons.copy_rounded),
                       onPressed: () {
@@ -80,7 +81,7 @@ class ThisDeviceCard extends StatelessWidget {
                           ClipboardData(text: scope.connection.myId),
                         );
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('ID copied')),
+                          SnackBar(content: Text(tr('ID copied'))),
                         );
                       },
                     ),
@@ -95,16 +96,16 @@ class ThisDeviceCard extends StatelessWidget {
                       valueListenable: scope.pairing.code,
                       builder: (context, code, _) => _Chip(
                         icon: Icons.pin_rounded,
-                        text: 'Code ${formatCode(code)}',
+                        text: tr('Code {code}', {'code': formatCode(code)}),
                       ),
                     ),
                     if (s.passwordAccess)
                       ValueListenableBuilder<bool>(
                         valueListenable: scope.trust.passwordSet,
                         builder: (context, set, _) => set
-                            ? const _Chip(
+                            ? _Chip(
                                 icon: Icons.key_rounded,
-                                text: 'Password on',
+                                text: tr('Password on'),
                               )
                             : const SizedBox.shrink(),
                       ),
@@ -115,11 +116,13 @@ class ThisDeviceCard extends StatelessWidget {
                             ? Icons.public_rounded
                             : Icons.public_off_rounded,
                         text: switch (r.state) {
-                          RelayState.off => 'Local network only',
-                          RelayState.connecting => 'Connecting to internet…',
-                          RelayState.online => 'Reachable from anywhere',
+                          RelayState.off => tr('Local network only'),
+                          RelayState.connecting => tr('Connecting to internet…'),
+                          RelayState.online => tr('Reachable from anywhere'),
                           RelayState.error =>
-                            'Internet: ${r.message ?? 'offline'}',
+                            tr('Internet: {status}', {
+                              'status': tr(r.message ?? msg('offline')),
+                            }),
                         },
                       ),
                     ),
@@ -127,7 +130,7 @@ class ThisDeviceCard extends StatelessWidget {
                       icon: s.discoverable
                           ? Icons.visibility_rounded
                           : Icons.visibility_off_rounded,
-                      text: s.discoverable ? 'Visible nearby' : 'Hidden',
+                      text: s.discoverable ? tr('Visible nearby') : tr('Hidden'),
                     ),
                   ],
                 ),

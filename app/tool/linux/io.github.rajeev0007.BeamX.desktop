@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=BeamX
+Comment=Screen sharing and remote control between your devices
+Comment[hi]=आपके डिवाइसों के बीच स्क्रीन शेयरिंग और रिमोट कंट्रोल
+Comment[es]=Compartir pantalla y control remoto entre tus dispositivos
+Exec=beamx
+Icon=io.github.rajeev0007.BeamX
+Terminal=false
+Categories=Network;RemoteAccess;
+Keywords=screen;share;remote;control;cast;
+StartupWMClass=beamx

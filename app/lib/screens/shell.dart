@@ -10,6 +10,7 @@ import 'profiles/profiles_screen.dart';
 import 'settings/settings_screen.dart';
 import 'stream/stream_screen.dart';
 import 'transfers/transfers_screen.dart';
+import '../l10n/strings.dart';
 
 class _Destination {
   const _Destination(this.label, this.icon, this.selectedIcon);
@@ -137,7 +138,7 @@ class _AppShellState extends State<AppShell> {
               NavigationDestination(
                 icon: Icon(d.icon),
                 selectedIcon: Icon(d.selectedIcon),
-                label: d.label,
+                label: tr(d.label),
               ),
           ],
         ),
@@ -164,7 +165,7 @@ class _AppShellState extends State<AppShell> {
                   NavigationRailDestination(
                     icon: Icon(d.icon),
                     selectedIcon: Icon(d.selectedIcon),
-                    label: Text(d.label),
+                    label: Text(tr(d.label)),
                   ),
               ],
             ),

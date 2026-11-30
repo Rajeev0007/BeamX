@@ -1,5 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+import 'swipe_action.dart';
+
+export 'swipe_action.dart';
+
+/// Values of [BeamSettings.language]: 'system' or a language code.
+const supportedLanguages = {'system', 'en', 'hi', 'es'};
+
 enum ConnectionMode { auto, usb, wifi, hotspot, internet }
 
 enum VideoCodec { h264, h265, av1 }
@@ -12,36 +20,36 @@ enum ClipboardSync { off, both, toThisDevice, fromThisDevice }
 
 extension ConnectionModeLabel on ConnectionMode {
   String get label => switch (this) {
-    ConnectionMode.auto => 'Auto (best available)',
-    ConnectionMode.usb => 'USB cable',
-    ConnectionMode.wifi => 'Same Wi-Fi',
-    ConnectionMode.hotspot => 'Hotspot / Wi-Fi Direct',
-    ConnectionMode.internet => 'Internet (anywhere)',
+    ConnectionMode.auto => tr('Auto (best available)'),
+    ConnectionMode.usb => tr('USB cable'),
+    ConnectionMode.wifi => tr('Same Wi-Fi'),
+    ConnectionMode.hotspot => tr('Hotspot / Wi-Fi Direct'),
+    ConnectionMode.internet => tr('Internet (anywhere)'),
   };
 }
 
 extension VideoCodecLabel on VideoCodec {
   String get label => switch (this) {
-    VideoCodec.h264 => 'H.264 (most compatible)',
-    VideoCodec.h265 => 'H.265 (better quality)',
-    VideoCodec.av1 => 'AV1 (best quality, newer devices)',
+    VideoCodec.h264 => tr('H.264 (most compatible)'),
+    VideoCodec.h265 => tr('H.265 (better quality)'),
+    VideoCodec.av1 => tr('AV1 (best quality, newer devices)'),
   };
 }
 
 extension AudioOutputLabel on AudioOutput {
   String get label => switch (this) {
-    AudioOutput.receiver => 'Viewing device',
-    AudioOutput.sender => 'Sharing device',
-    AudioOutput.both => 'Both devices',
+    AudioOutput.receiver => tr('Viewing device'),
+    AudioOutput.sender => tr('Sharing device'),
+    AudioOutput.both => tr('Both devices'),
   };
 }
 
 extension ClipboardSyncLabel on ClipboardSync {
   String get label => switch (this) {
-    ClipboardSync.off => 'Off',
-    ClipboardSync.both => 'Both directions',
-    ClipboardSync.toThisDevice => 'Only into this device',
-    ClipboardSync.fromThisDevice => 'Only from this device',
+    ClipboardSync.off => tr('Off'),
+    ClipboardSync.both => tr('Both directions'),
+    ClipboardSync.toThisDevice => tr('Only into this device'),
+    ClipboardSync.fromThisDevice => tr('Only from this device'),
   };
 }
 
@@ -81,6 +89,11 @@ class BeamSettings {
     this.saveFolder = '',
     this.orientation = 'auto',
     this.gamepadPreset = 'arrows',
+    this.swipeLeft = SwipeAction.previousApp,
+    this.swipeRight = SwipeAction.nextApp,
+    this.swipeUp = SwipeAction.allWindows,
+    this.swipeDown = SwipeAction.desktop,
+    this.language = 'system',
   });
 
   final String deviceName;
@@ -142,6 +155,22 @@ class BeamSettings {
   /// Gamepad key layout: 'arrows' or 'wasd'.
   final String gamepadPreset;
 
+  /// Three-finger swipes when controlling a computer from a touch screen.
+  final SwipeAction swipeLeft;
+  final SwipeAction swipeRight;
+  final SwipeAction swipeUp;
+  final SwipeAction swipeDown;
+
+  SwipeShortcuts get swipes => SwipeShortcuts(
+    left: swipeLeft,
+    right: swipeRight,
+    up: swipeUp,
+    down: swipeDown,
+  );
+
+  /// App language: 'system' or a code from AppStrings.languages.
+  final String language;
+
   BeamSettings copyWith({
     String? deviceName,
     ThemeMode? themeMode,
@@ -175,6 +204,11 @@ class BeamSettings {
     String? saveFolder,
     String? orientation,
     String? gamepadPreset,
+    SwipeAction? swipeLeft,
+    SwipeAction? swipeRight,
+    SwipeAction? swipeUp,
+    SwipeAction? swipeDown,
+    String? language,
   }) {
     return BeamSettings(
       deviceName: deviceName ?? this.deviceName,
@@ -210,6 +244,11 @@ class BeamSettings {
       saveFolder: saveFolder ?? this.saveFolder,
       orientation: orientation ?? this.orientation,
       gamepadPreset: gamepadPreset ?? this.gamepadPreset,
+      swipeLeft: swipeLeft ?? this.swipeLeft,
+      swipeRight: swipeRight ?? this.swipeRight,
+      swipeUp: swipeUp ?? this.swipeUp,
+      swipeDown: swipeDown ?? this.swipeDown,
+      language: language ?? this.language,
     );
   }
 
@@ -246,6 +285,11 @@ class BeamSettings {
     'saveFolder': saveFolder,
     'orientation': orientation,
     'gamepadPreset': gamepadPreset,
+    'swipeLeft': swipeLeft.name,
+    'swipeRight': swipeRight.name,
+    'swipeUp': swipeUp.name,
+    'swipeDown': swipeDown.name,
+    'language': language,
   };
 
   /// Tolerant parser: unknown or malformed values fall back to defaults,
@@ -339,6 +383,11 @@ class BeamSettings {
         'arrows',
         'wasd',
       }),
+      swipeLeft: pickEnum('swipeLeft', SwipeAction.values, d.swipeLeft),
+      swipeRight: pickEnum('swipeRight', SwipeAction.values, d.swipeRight),
+      swipeUp: pickEnum('swipeUp', SwipeAction.values, d.swipeUp),
+      swipeDown: pickEnum('swipeDown', SwipeAction.values, d.swipeDown),
+      language: pickOneOf('language', d.language, supportedLanguages),
     );
   }
 }

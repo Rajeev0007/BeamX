@@ -5,6 +5,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import '../../l10n/strings.dart';
 import '../connection/signaling.dart';
 import 'internet_relay.dart';
 
@@ -88,7 +89,7 @@ class PeerJsRelay implements InternetRelay {
       ws = await WebSocket.connect(url.toString())
           .timeout(const Duration(seconds: 10));
     } catch (_) {
-      _lost('Can\'t reach the public server');
+      _lost(msg('Can\'t reach the public server'));
       return;
     }
     // Stopped while connecting: close at once, otherwise this socket keeps
@@ -128,11 +129,11 @@ class PeerJsRelay implements InternetRelay {
     _ws = null;
     old?.close();
     for (final t in _sessions.values.toList()) {
-      t._remoteClosed('Internet connection lost');
+      t._remoteClosed(msg('Internet connection lost'));
     }
     _sessions.clear();
     for (final c in _dialing.values) {
-      if (!c.isCompleted) c.complete('Internet connection lost');
+      if (!c.isCompleted) c.complete(msg('Internet connection lost'));
     }
     _dialing.clear();
     if (_stopped) {
@@ -142,7 +143,7 @@ class PeerJsRelay implements InternetRelay {
     if (status.value.state != RelayState.error || reason != null) {
       status.value = RelayStatus(
         RelayState.error,
-        message: reason ?? 'Disconnected, retrying…',
+        message: reason ?? msg('Disconnected, retrying…'),
       );
     }
     final delay = min(60, 2 << min(_attempt++, 5));
@@ -236,10 +237,10 @@ class PeerJsRelay implements InternetRelay {
         status.value = RelayStatus(
           RelayState.error,
           message: ++_idTaken >= 3
-              ? 'Another device seems to use the same Internet ID. Use '
+              ? msg('Another device seems to use the same Internet ID. Use '
                     'your own server (Settings), or connect with the '
-                    'pairing code nearby.'
-              : 'ID still in use by an earlier connection, retrying…',
+                    'pairing code nearby.')
+              : msg('ID still in use by an earlier connection, retrying…'),
         );
         _attempt = 5; // next retry in about a minute
         return;
@@ -247,7 +248,7 @@ class PeerJsRelay implements InternetRelay {
         final p = m['payload'];
         final msg = p is Map && p['msg'] is String
             ? p['msg'] as String
-            : 'Server error';
+            : msg('Server error');
         _lost(msg.length > 120 ? msg.substring(0, 120) : msg);
         return;
       case 'EXPIRE':
@@ -315,21 +316,21 @@ class PeerJsRelay implements InternetRelay {
         final t = _sessions[sid];
         if (t == null || t.peer != from) return;
         final reason = p['reason'] == 'busy'
-            ? 'That device is busy'
-            : 'The other device disconnected';
+            ? msg('That device is busy')
+            : msg('The other device disconnected');
         _dialing.remove(sid)?.complete(reason);
         _sessions.remove(sid)?._remoteClosed(reason);
     }
   }
 
   static const _offline =
-      'That device is not online. Check that BeamX is open on it and '
-      '"Connect from anywhere" is on.';
+      msg('That device is not online. Check that BeamX is open on it and '
+      '"Connect from anywhere" is on.');
 
   @override
   Future<SignalingTransport> dial(String targetId) async {
     if (status.value.state != RelayState.online) {
-      throw SignalingException('Not connected to the internet yet');
+      throw SignalingException(msg('Not connected to the internet yet'));
     }
     final sid = newRelaySessionId();
     final t = _PeerJsTransport._(this, sid, targetId);

@@ -9,6 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/app_scope.dart';
 import '../../core/diag_log.dart';
 import '../../core/platform.dart';
+import '../../l10n/strings.dart';
+import '../../models/swipe_action.dart';
 import '../../services/input/input_injector.dart';
 import '../../services/platform/prompts.dart';
 import '../../services/platform/screen_capture.dart';
@@ -20,6 +22,7 @@ import 'remote_extras.dart';
 import 'remote_surface.dart';
 import 'stream_overlays.dart';
 import 'stream_toolbar.dart';
+import 'whiteboard_layer.dart';
 
 /// Full-screen view of a live session with an auto-hiding toolbar.
 ///
@@ -45,6 +48,12 @@ class _StreamScreenState extends State<StreamScreen> {
   bool _fullScreen = false;
   bool _gamepad = false;
   bool _dropHover = false;
+
+  /// Whether dragging draws on the shared screen instead of controlling it.
+  bool _drawing = false;
+
+  /// This device's pen colour: red on the viewer, amber on the sharer.
+  Color get _penColor => s.isSharer ? Colors.amberAccent : Colors.redAccent;
 
   void _toggleFullScreen() {
     setState(() => _fullScreen = !_fullScreen);
@@ -83,7 +92,7 @@ class _StreamScreenState extends State<StreamScreen> {
     WakelockPlus.disable().catchError((Object _) {});
     if (_fullScreen) WindowControl.setFullScreen(false);
     // Leaving the screen ends the session.
-    s.close('You ended the session');
+    s.close(msg('You ended the session'));
     super.dispose();
   }
 
@@ -100,6 +109,7 @@ class _StreamScreenState extends State<StreamScreen> {
     if (s.phase == SessionPhase.ended && !_popped) {
       _popped = true;
       final reason = s.endReason;
+      final shown = s.endMessage ?? (reason == null ? null : tr(reason));
       final messenger = ScaffoldMessenger.of(context);
       final route = ModalRoute.of(context);
       if (route != null && route.isActive) {
@@ -109,19 +119,14 @@ class _StreamScreenState extends State<StreamScreen> {
         if (!route.isCurrent) nav.popUntil((r) => r == route);
         nav.removeRoute(route);
       }
-      final failed =
-          reason != null &&
-          (reason == BeamSession.couldNotConnect ||
-              reason.startsWith('Connection lost') ||
-              reason.startsWith('Could not'));
-      if (failed) {
+      if (s.endedWithError && shown != null) {
         // Real failures get an explanation and the log, not a toast.
         WidgetsBinding.instance.addPostFrameCallback(
-          (_) => _showFailure(reason),
+          (_) => _showFailure(shown),
         );
-      } else if (reason != null && reason != 'You ended the session') {
+      } else if (shown != null && reason != 'You ended the session') {
         messenger.showSnackBar(
-          SnackBar(content: Text(reason), behavior: SnackBarBehavior.floating),
+          SnackBar(content: Text(shown), behavior: SnackBarBehavior.floating),
         );
       }
       return;
@@ -136,11 +141,10 @@ class _StreamScreenState extends State<StreamScreen> {
       context: ctx,
       builder: (d) => AlertDialog(
         icon: const Icon(Icons.wifi_off_rounded, size: 36),
-        title: const Text('The connection didn\'t work'),
+        title: Text(tr('The connection didn\'t work')),
         content: SingleChildScrollView(
           child: Text(
-            '$reason\n\n'
-            'Things to check:\n'
+            '$reason\n\n${tr('Things to check:\n'
             '• Both devices run the same BeamX version.\n'
             '• Windows: reinstall with the latest BeamX-windows-setup.exe, or '
             'allow BeamX in Windows Defender Firewall for Private and Public '
@@ -148,7 +152,7 @@ class _StreamScreenState extends State<StreamScreen> {
             '• Turn off VPN apps on both devices.\n'
             '• Guest or office Wi-Fi often blocks devices from talking to '
             'each other: try a phone hotspot.\n\n'
-            'If it still fails, tap Copy log and send it to the developer.',
+            'If it still fails, tap Copy log and send it to the developer.')}',
           ),
         ),
         actions: [
@@ -160,14 +164,14 @@ class _StreamScreenState extends State<StreamScreen> {
                 ),
               );
               ScaffoldMessenger.of(d).showSnackBar(
-                const SnackBar(content: Text('Diagnostics log copied')),
+                SnackBar(content: Text(tr('Diagnostics log copied'))),
               );
             },
-            child: const Text('Copy log'),
+            child: Text(tr('Copy log')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(d),
-            child: const Text('OK'),
+            child: Text(tr('OK')),
           ),
         ],
       ),
@@ -226,9 +230,9 @@ class _StreamScreenState extends State<StreamScreen> {
                   if (s.phase == SessionPhase.connecting)
                     const Positioned.fill(child: ConnectingOverlay()),
                   if (s.reconnecting)
-                    const Positioned.fill(
+                    Positioned.fill(
                       child: ConnectingOverlay(
-                        text: 'Connection interrupted. Reconnecting…',
+                        text: tr('Connection interrupted. Reconnecting…'),
                       ),
                     ),
                   if (s.isSharer)
@@ -251,6 +255,11 @@ class _StreamScreenState extends State<StreamScreen> {
                       right: 16,
                       child: StatsOverlay(session: s),
                     ),
+                  Positioned(
+                    top: 16,
+                    left: 16,
+                    child: BatteryChip(battery: s.link.peerBattery),
+                  ),
                   if (_gamepad && !s.isSharer)
                     Positioned.fill(
                       child: GamepadOverlay(
@@ -266,7 +275,7 @@ class _StreamScreenState extends State<StreamScreen> {
                           color: Colors.black54,
                           child: Center(
                             child: Text(
-                              'Drop to send to ${s.peerName}',
+                              tr('Drop to send to {name}', {'name': s.peerName}),
                               style: Theme.of(context).textTheme.headlineSmall
                                   ?.copyWith(color: Colors.white),
                             ),
@@ -291,23 +300,44 @@ class _StreamScreenState extends State<StreamScreen> {
     );
   }
 
+  /// The video with the drawings on top, so they zoom along with it.
+  Widget _videoWithDrawings({bool preview = false}) => Stack(
+    fit: StackFit.expand,
+    children: [
+      RTCVideoView(
+        s.renderer,
+        objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitContain,
+        filterQuality: preview ? FilterQuality.low : FilterQuality.medium,
+      ),
+      WhiteboardLayer(
+        board: s.link.whiteboard,
+        renderer: s.renderer,
+        drawing: _drawing,
+        color: _penColor,
+      ),
+    ],
+  );
+
   Widget _viewerView() {
-    final video = RTCVideoView(
-      s.renderer,
-      objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitContain,
-      filterQuality: FilterQuality.medium,
-    );
+    final video = _videoWithDrawings();
     return ValueListenableBuilder<RemoteControlStatus>(
       valueListenable: s.link.remote,
-      builder: (context, remote, _) => remote.allowed && _controlOn
+      // While drawing, input stays on this device.
+      builder: (context, remote, _) => remote.allowed && _controlOn && !_drawing
           ? RemoteSurface(
               renderer: s.renderer,
               link: s.link,
               scrollSpeed: _settings?.value.pointerSpeed ?? 1.0,
               platform: remote.platform,
+              swipes: _settings?.value.swipes ?? const SwipeShortcuts(),
               child: video,
             )
-          : InteractiveViewer(maxScale: 5, child: video),
+          : InteractiveViewer(
+              maxScale: 5,
+              panEnabled: !_drawing,
+              scaleEnabled: !_drawing,
+              child: video,
+            ),
     );
   }
 
@@ -331,7 +361,7 @@ class _StreamScreenState extends State<StreamScreen> {
                     borderRadius: BorderRadius.circular(16),
                     child: ColoredBox(
                       color: Colors.white10,
-                      child: RTCVideoView(s.renderer),
+                      child: _videoWithDrawings(preview: true),
                     ),
                   ),
                 ),
@@ -339,7 +369,7 @@ class _StreamScreenState extends State<StreamScreen> {
             ),
             const SizedBox(height: 24),
             Text(
-              'Sharing your screen with ${s.peerName}',
+              tr('Sharing your screen with {name}', {'name': s.peerName}),
               textAlign: TextAlign.center,
               style: t.headlineSmall?.copyWith(
                 color: Colors.white,
@@ -347,19 +377,21 @@ class _StreamScreenState extends State<StreamScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'You can switch to other apps. Come back here or use the '
-              'notification to stop.',
+            Text(
+              tr(
+                'You can switch to other apps. Come back here or use the '
+                'notification to stop.',
+              ),
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.white60),
             ),
             const SizedBox(height: 8),
             Text(
               s.sendingAudio
-                  ? '🔊 Your device\'s sound is shared too'
+                  ? tr('🔊 Your device\'s sound is shared too')
                   : ScreenCapture.audioSupported
-                  ? '🔇 Sound is not shared (turned off on the viewing device)'
-                  : '🔇 Sharing sound from this device isn\'t supported yet',
+                  ? tr('🔇 Sound is not shared (turned off on the viewing device)')
+                  : tr('🔇 Sharing sound from this device isn\'t supported yet'),
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.white60),
             ),
@@ -378,7 +410,7 @@ class _StreamScreenState extends State<StreamScreen> {
     return [
       StreamAction(
         s.isSharer ? Icons.stop_screen_share_rounded : Icons.call_end_rounded,
-        s.isSharer ? 'Stop sharing' : 'Disconnect',
+        s.isSharer ? tr('Stop sharing') : tr('Disconnect'),
         () => Navigator.of(context).maybePop(),
         color: Colors.redAccent,
         pinned: true,
@@ -389,8 +421,8 @@ class _StreamScreenState extends State<StreamScreen> {
               ? Icons.mouse_rounded
               : Icons.mouse_outlined,
           s.link.controlAllowed.value
-              ? 'Remote control on (tap to turn off)'
-              : 'Let ${s.peerName} control this device',
+              ? tr('Remote control on (tap to turn off)')
+              : tr('Let {name} control this device', {'name': s.peerName}),
           !InputInjector.supported
               ? null
               : () => s.link.setControlAllowed(!s.link.controlAllowed.value),
@@ -401,8 +433,8 @@ class _StreamScreenState extends State<StreamScreen> {
         StreamAction(
           _controlOn ? Icons.mouse_rounded : Icons.mouse_outlined,
           _controlOn
-              ? 'Controlling (tap to only watch)'
-              : 'Watching (tap to control)',
+              ? tr('Controlling (tap to only watch)')
+              : tr('Watching (tap to control)'),
           () => setState(() => _controlOn = !_controlOn),
           active: _controlOn,
           pinned: true,
@@ -410,25 +442,25 @@ class _StreamScreenState extends State<StreamScreen> {
       if (controlling)
         StreamAction(
           Icons.keyboard_rounded,
-          'Keyboard',
+          tr('Keyboard'),
           () => showRemoteKeyboard(context, s.link),
           pinned: true,
         ),
       if (controlling && remote.platform == 'android') ...[
         StreamAction(
           Icons.arrow_back_rounded,
-          'Back',
+          tr('Back'),
           () => s.link.sendInput({'e': 'nav', 'a': 'back'}),
           pinned: true,
         ),
         StreamAction(
           Icons.circle_outlined,
-          'Home',
+          tr('Home'),
           () => s.link.sendInput({'e': 'nav', 'a': 'home'}),
         ),
         StreamAction(
           Icons.crop_square_rounded,
-          'Recent apps',
+          tr('Recent apps'),
           () => s.link.sendInput({'e': 'nav', 'a': 'recents'}),
         ),
       ],
@@ -437,48 +469,62 @@ class _StreamScreenState extends State<StreamScreen> {
           _fullScreen
               ? Icons.fullscreen_exit_rounded
               : Icons.fullscreen_rounded,
-          _fullScreen ? 'Exit full screen' : 'Full screen',
+          _fullScreen ? tr('Exit full screen') : tr('Full screen'),
           _toggleFullScreen,
           pinned: true,
+        ),
+      StreamAction(
+        Icons.draw_rounded,
+        _drawing ? tr('Stop drawing') : tr('Draw on the screen'),
+        () => setState(() => _drawing = !_drawing),
+        active: _drawing,
+        color: _drawing ? _penColor : null,
+      ),
+      if (!s.link.whiteboard.isEmpty)
+        StreamAction(
+          Icons.layers_clear_rounded,
+          tr('Clear drawings'),
+          s.link.whiteboard.clear,
         ),
       if (s.receivingAudio)
         StreamAction(
           s.muted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-          s.muted ? 'Unmute sound' : 'Mute sound',
+          s.muted ? tr('Unmute sound') : tr('Mute sound'),
           () => s.setMuted(!s.muted),
         ),
       if (s.micAttached)
         StreamAction(
           s.micOn ? Icons.mic_rounded : Icons.mic_off_rounded,
-          s.micOn ? 'Mute my microphone' : 'Unmute my microphone',
+          s.micOn ? tr('Mute my microphone') : tr('Unmute my microphone'),
           () => s.setMicOn(!s.micOn),
           active: s.micOn,
         ),
       if (controlling)
         StreamAction(
           Icons.music_note_rounded,
-          'Media remote',
+          tr('Media remote'),
           () => showMediaRemote(context, s.link),
         ),
       if (controlling && remote.platform != 'android')
         StreamAction(
           Icons.sports_esports_rounded,
-          'Gamepad',
+          tr('Gamepad'),
           () => setState(() => _gamepad = !_gamepad),
           active: _gamepad,
         ),
       StreamAction(
         Icons.attach_file_rounded,
-        'Send files',
+        tr('Send files'),
         ready ? s.link.pickAndSend : null,
       ),
       if (s.canCapture)
         StreamAction(
           Icons.photo_camera_rounded,
-          'Screenshot',
+          tr('Screenshot'),
           () => _run(
             context,
-            () async => 'Screenshot saved: ${await s.screenshot()}',
+            () async =>
+                tr('Screenshot saved: {path}', {'path': await s.screenshot()}),
           ),
         ),
       if (s.canCapture && BeamSession.recordingSupported)
@@ -486,26 +532,26 @@ class _StreamScreenState extends State<StreamScreen> {
           s.recording
               ? Icons.stop_circle_rounded
               : Icons.fiber_manual_record_rounded,
-          s.recording ? 'Stop recording' : 'Record',
+          s.recording ? tr('Stop recording') : tr('Record'),
           () => _run(context, () async {
             if (!s.recording) {
               await s.startRecording();
-              return 'Recording… tap ⏹ to stop';
+              return tr('Recording… tap ⏹ to stop');
             }
             final path = await s.stopRecording();
-            return 'Recording saved: ${path ?? ''}';
+            return tr('Recording saved: {path}', {'path': path ?? ''});
           }),
           color: s.recording ? Colors.redAccent : null,
         ),
       if (!s.isSharer)
         StreamAction(
           Icons.high_quality_rounded,
-          'Quality',
+          tr('Quality'),
           () => _qualitySheet(context),
         ),
       StreamAction(
         Icons.query_stats_rounded,
-        showStats ? 'Hide stats' : 'Show stats',
+        showStats ? tr('Hide stats') : tr('Show stats'),
         () => store.update(
           (x) => x.copyWith(showStatsOverlay: !x.showStatsOverlay),
         ),
@@ -520,6 +566,7 @@ class _StreamScreenState extends State<StreamScreen> {
         s.link.ready,
         s.link.remote,
         s.link.controlAllowed,
+        s.link.whiteboard,
       ]),
       builder: (context, _) => LayoutBuilder(
         builder: (context, c) {
@@ -561,7 +608,7 @@ class _StreamScreenState extends State<StreamScreen> {
                   if (more.isNotEmpty)
                     ToolbarButton(
                       icon: Icons.more_horiz_rounded,
-                      tooltip: 'More',
+                      tooltip: tr('More'),
                       onTap: () => _moreSheet(context, more),
                     ),
                 ],
@@ -610,16 +657,18 @@ class _StreamScreenState extends State<StreamScreen> {
     Future<String> Function() action,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
-    String msg;
+    String message;
     try {
-      msg = await action();
+      message = await action();
     } catch (e) {
-      msg = 'Failed: $e';
+      // StateError's text starts with "Bad state:", which reads badly.
+      final why = e is StateError ? e.message : '$e';
+      message = tr('Failed: {error}', {'error': tr(why)});
     }
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating),
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
       );
   }
 
@@ -639,7 +688,7 @@ class _StreamScreenState extends State<StreamScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Resolution'),
+                Text(tr('Resolution')),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -659,7 +708,7 @@ class _StreamScreenState extends State<StreamScreen> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                const Text('Frame rate'),
+                Text(tr('Frame rate')),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -677,9 +726,14 @@ class _StreamScreenState extends State<StreamScreen> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  '${s.link.remote.value.platform == 'android' ? 'Android phones share at up to 30 FPS. ' : ''}'
-                  'The other device lowers these automatically if its screen '
-                  'or network can\'t keep up.',
+                  [
+                    if (s.link.remote.value.platform == 'android')
+                      tr('Android phones share at up to 30 FPS.'),
+                    tr(
+                      'The other device lowers these automatically if its '
+                      'screen or network can\'t keep up.',
+                    ),
+                  ].join(' '),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],

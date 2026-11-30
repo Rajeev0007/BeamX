@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
+import '../../l10n/strings.dart';
 import '../../models/peer_device.dart';
 import '../../widgets/pressable.dart';
 import '../pairing/pairing_sheet.dart';
@@ -63,7 +64,7 @@ class DeviceCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    trusted ? 'Trusted · no code' : 'Same Wi-Fi',
+                    trusted ? tr('Trusted · no code') : tr('Same Wi-Fi'),
                     style: TextStyle(
                       color: scheme.primary,
                       fontWeight: FontWeight.w600,

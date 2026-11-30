@@ -5,6 +5,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import '../../l10n/strings.dart';
 import '../connection/signaling.dart';
 import 'internet_relay.dart';
 
@@ -65,8 +66,8 @@ class RelayClient implements InternetRelay {
     } catch (e) {
       _lost(
         e is TimeoutException
-            ? 'Server did not respond'
-            : 'Can\'t reach the server',
+            ? msg('Server did not respond')
+            : msg('Can\'t reach the server'),
       );
       return;
     }
@@ -100,7 +101,7 @@ class RelayClient implements InternetRelay {
         final reason = ws.closeReason;
         _lost(
           reason == 'ID collision'
-              ? 'Another device has the same Internet ID on this server'
+              ? msg('Another device has the same Internet ID on this server')
               : reason,
         );
       },
@@ -114,11 +115,11 @@ class RelayClient implements InternetRelay {
   void _lost(String? reason) {
     _ws = null;
     for (final t in _sessions.values.toList()) {
-      t._remoteClosed('Internet server connection lost');
+      t._remoteClosed(msg('Internet server connection lost'));
     }
     _sessions.clear();
     for (final c in _dialing.values) {
-      if (!c.isCompleted) c.complete('Internet server connection lost');
+      if (!c.isCompleted) c.complete(msg('Internet server connection lost'));
     }
     _dialing.clear();
     if (_stopped) {
@@ -128,7 +129,7 @@ class RelayClient implements InternetRelay {
     status.value = RelayStatus(
       RelayState.error,
       message: reason == null || reason.isEmpty
-          ? 'Disconnected, retrying…'
+          ? msg('Disconnected, retrying…')
           : reason,
     );
     // Retry with backoff: 2, 4, 8 … 60 seconds.
@@ -176,10 +177,10 @@ class RelayClient implements InternetRelay {
       case 'hangup' when sid is String:
         final text = switch (m['reason']) {
           'offline' =>
-            'That device is not online. Check that BeamX is open on it '
-                'and uses the same internet server.',
-          'busy' => 'That device is busy',
-          _ => 'The other device disconnected',
+            msg('That device is not online. Check that BeamX is open on it '
+                'and uses the same internet server.'),
+          'busy' => msg('That device is busy'),
+          _ => msg('The other device disconnected'),
         };
         _dialing.remove(sid)?.complete(text);
         _sessions.remove(sid)?._remoteClosed(text);
@@ -189,7 +190,7 @@ class RelayClient implements InternetRelay {
   @override
   Future<RelayTransport> dial(String internetId) async {
     if (status.value.state != RelayState.online) {
-      throw SignalingException('Not connected to the internet server');
+      throw SignalingException(msg('Not connected to the internet server'));
     }
     final sid = newRelaySessionId();
     final t = RelayTransport._(this, sid);
@@ -199,7 +200,7 @@ class RelayClient implements InternetRelay {
     _send({'t': 'dial', 'sid': sid, 'to': internetId});
     final error = await answer.future.timeout(
       const Duration(seconds: 10),
-      onTimeout: () => 'The internet server did not respond',
+      onTimeout: () => msg('The internet server did not respond'),
     );
     _dialing.remove(sid);
     if (error != null) {

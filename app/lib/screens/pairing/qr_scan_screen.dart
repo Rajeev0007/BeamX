@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../core/format.dart';
+import '../../l10n/strings.dart';
 import '../../models/peer_device.dart';
 
 /// What a BeamX pairing QR code contains.
@@ -86,7 +87,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
       }
     }
     if (_hint == null) {
-      setState(() => _hint = 'That is not a BeamX pairing code');
+      setState(() => _hint = tr('That is not a BeamX pairing code'));
     }
   }
 
@@ -98,7 +99,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
-        title: const Text('Scan pairing QR'),
+        title: Text(tr('Scan pairing QR')),
       ),
       body: Stack(
         children: [
@@ -119,8 +120,10 @@ class _QrScanScreenState extends State<QrScanScreen> {
             bottom: 48,
             child: Text(
               _hint ??
-                  'On the other device, open Devices → Pair and point the '
-                      'camera at its QR code.',
+                  tr(
+                    'On the other device, open Devices → Pair and point the '
+                    'camera at its QR code.',
+                  ),
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.white, fontSize: 16),
             ),

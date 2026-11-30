@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import '../../core/diag_log.dart';
+import '../../l10n/strings.dart';
 import '../../models/settings.dart';
 import '../../models/stream_quality.dart';
 import '../connection/signaling.dart';
@@ -13,6 +14,7 @@ import '../platform/screen_capture.dart';
 import '../security/pairing_service.dart';
 import 'data_link.dart';
 import 'encoding.dart';
+import 'frame_recorder.dart';
 import 'stats_reader.dart';
 
 export '../../models/stream_quality.dart';
@@ -186,19 +188,22 @@ class BeamSession extends ChangeNotifier {
   // Screenshots and recording (viewer)
   MediaStreamTrack? _remoteVideo;
   MediaRecorder? _recorder;
+  FrameRecorder? _frameRecorder;
   String? _recordingPath;
 
-  /// Video recording works on Android, iPhone/iPad and Mac.
-  static bool get recordingSupported =>
-      Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
+  /// Every platform can record: Android, iPhone/iPad and Mac with the
+  /// WebRTC recorder, Windows and Linux through FFmpeg (if installed).
+  static bool get recordingSupported => true;
+
+  static bool get _recordsWithFfmpeg => Platform.isWindows || Platform.isLinux;
 
   bool get canCapture => !isSharer && _remoteVideo != null;
-  bool get recording => _recorder != null;
+  bool get recording => _recorder != null || _frameRecorder != null;
 
   /// Viewer: saves the current picture as a PNG. Returns the file path.
   Future<String> screenshot() async {
     final track = _remoteVideo;
-    if (track == null) throw StateError('No video yet');
+    if (track == null) throw StateError(tr('No video yet'));
     final bytes = await track.captureFrame();
     final file = await SaveLocation.uniqueFile(
       await SaveLocation.dir(custom: link.saveFolder),
@@ -208,36 +213,45 @@ class BeamSession extends ChangeNotifier {
     return file.path;
   }
 
-  /// Viewer: starts recording the stream (with sound on Android) to MP4.
+  /// Viewer: starts recording the stream to MP4 (with sound on Android).
   Future<void> startRecording() async {
     final track = _remoteVideo;
-    if (track == null || _recorder != null) return;
+    if (track == null || recording) return;
     final file = await SaveLocation.uniqueFile(
       await SaveLocation.dir(custom: link.saveFolder),
       SaveLocation.timestamped(peerName, 'mp4'),
     );
-    final r = MediaRecorder();
-    await r.start(
-      file.path,
-      videoTrack: track,
-      audioChannel: Platform.isAndroid && receivingAudio
-          ? RecorderAudioChannel.OUTPUT
-          : null,
-    );
-    _recorder = r;
+    if (_recordsWithFfmpeg) {
+      _frameRecorder = await FrameRecorder.start(track, file.path);
+    } else {
+      final r = MediaRecorder();
+      await r.start(
+        file.path,
+        videoTrack: track,
+        audioChannel: Platform.isAndroid && receivingAudio
+            ? RecorderAudioChannel.OUTPUT
+            : null,
+      );
+      _recorder = r;
+    }
     _recordingPath = file.path;
     notifyListeners();
   }
 
   /// Viewer: stops recording. Returns the saved file path.
   Future<String?> stopRecording() async {
-    final r = _recorder;
-    if (r == null) return null;
+    final r = _recorder, f = _frameRecorder;
+    if (r == null && f == null) return null;
     _recorder = null;
+    _frameRecorder = null;
     notifyListeners();
-    try {
-      await r.stop();
-    } catch (_) {}
+    if (f != null) {
+      await f.stop(); // reports a failed save
+    } else {
+      try {
+        await r!.stop();
+      } catch (_) {}
+    }
     return _recordingPath;
   }
 
@@ -257,7 +271,15 @@ class BeamSession extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Why the session ended, in English (logged and sent to the other
+  /// device).
   String? endReason;
+
+  /// [endReason] in the app's language, for showing to the user.
+  String? endMessage;
+
+  /// True if the session ended because of a problem, not a choice.
+  bool endedWithError = false;
   final ValueNotifier<StreamStats> stats = ValueNotifier(const StreamStats());
   final _ended = Completer<String>();
 
@@ -306,7 +328,7 @@ class BeamSession extends ChangeNotifier {
           case RTCPeerConnectionState.RTCPeerConnectionStateFailed:
             _interrupted(restart: true);
           case RTCPeerConnectionState.RTCPeerConnectionStateClosed:
-            if (_everConnected) close('Connection closed');
+            if (_everConnected) close(msg('Connection closed'));
           default:
             break;
         }
@@ -351,14 +373,18 @@ class BeamSession extends ChangeNotifier {
       // If the video never connects (blocked network, crashed peer), don't
       // leave both devices waiting forever.
       _connectTimer = Timer(const Duration(seconds: 40), () {
-        if (!_everConnected) close(couldNotConnect);
+        if (!_everConnected) fail(couldNotConnect);
       });
       _statsTimer = Timer.periodic(
         const Duration(seconds: 1),
         (_) => _pollStats(),
       );
     } catch (e) {
-      close(e is CaptureDenied ? e.toString() : 'Could not start: $e');
+      if (e is CaptureDenied) {
+        close(e.toString());
+      } else {
+        fail(msg('Could not start: {error}'), {'error': e});
+      }
     }
   }
 
@@ -378,7 +404,7 @@ class BeamSession extends ChangeNotifier {
     _localStream = stream;
     renderer.srcObject = stream; // local preview
     final track = stream.getVideoTracks().first;
-    track.onEnded = () => close('Screen sharing was stopped');
+    track.onEnded = () => close(msg('Screen sharing was stopped'));
     _sender = await pc.addTrack(track, stream);
     DiagLog.add('step: video track added');
     for (final a in stream.getAudioTracks()) {
@@ -422,7 +448,7 @@ class BeamSession extends ChangeNotifier {
     DiagLog.add(
       'setup connection closed (${_everConnected ? 'stream continues' : 'before connecting'})',
     );
-    if (!_everConnected) close('The other device disconnected');
+    if (!_everConnected) close(msg('The other device disconnected'));
   }
 
   Future<void> _enqueueMessage(Map<String, dynamic> m) {
@@ -454,14 +480,14 @@ class BeamSession extends ChangeNotifier {
   void _interrupted({required bool restart}) {
     if (phase == SessionPhase.ended) return;
     if (!_everConnected) {
-      if (restart) close(couldNotConnect);
+      if (restart) fail(couldNotConnect);
       return;
     }
     if (!reconnecting) {
       reconnecting = true;
       notifyListeners();
     }
-    _graceTimer ??= Timer(_grace, () => close('Connection lost'));
+    _graceTimer ??= Timer(_grace, () => fail(msg('Connection lost')));
     // Don't leave a finger or button pressed for the whole reconnect time.
     if (isSharer) unawaited(link.releaseInput());
     if (restart && isSharer && _restartTimer == null) {
@@ -548,7 +574,7 @@ class BeamSession extends ChangeNotifier {
           await _applyEncoding();
           notifyListeners();
         case 'bye':
-          close('The other device ended the session');
+          close(msg('The other device ended the session'));
       }
     } on SignalingException catch (e) {
       close(e.message);
@@ -556,7 +582,7 @@ class BeamSession extends ChangeNotifier {
       DiagLog.add('session message error (${m['t']}): $e');
       // Without a working offer/answer the stream can never start.
       if (!_everConnected && (m['t'] == 'offer' || m['t'] == 'answer')) {
-        close('Could not set up the stream: $e');
+        fail(msg('Could not set up the stream: {error}'), {'error': e});
       }
     }
   }
@@ -570,7 +596,7 @@ class BeamSession extends ChangeNotifier {
           PairingService.mac(_code, sdp),
           mac,
         )) {
-      throw SignalingException('Security check failed: connection rejected');
+      throw SignalingException(msg('Security check failed: connection rejected'));
     }
     return sdp;
   }
@@ -730,10 +756,28 @@ class BeamSession extends ChangeNotifier {
   }
 
   /// Ends the session and releases the camera/screen, renderer and network.
-  Future<void> close([String reason = 'Session ended']) async {
+  Future<void> close([String reason = 'Session ended']) =>
+      _end(reason, const {}, failed: false);
+
+  /// Ends the session because something went wrong. [reason] may contain
+  /// `{placeholders}` filled from [args].
+  Future<void> fail(String reason, [Map<String, Object?> args = const {}]) =>
+      _end(reason, args, failed: true);
+
+  Future<void> _end(
+    String template,
+    Map<String, Object?> args, {
+    required bool failed,
+  }) async {
     if (phase == SessionPhase.ended) return;
     phase = SessionPhase.ended;
+    var reason = template;
+    for (final e in args.entries) {
+      reason = reason.replaceAll('{${e.key}}', '${e.value}');
+    }
     endReason = reason;
+    endMessage = tr(template, args);
+    endedWithError = failed;
     DiagLog.add('session ended: $reason');
     try {
       await _closeResources(reason);

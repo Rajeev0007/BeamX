@@ -8,8 +8,11 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import '../../core/diag_log.dart';
 import '../../core/format.dart';
 import '../../core/platform.dart';
+import '../../l10n/strings.dart';
 import '../../models/settings.dart';
+import '../../models/whiteboard.dart';
 import '../input/input_injector.dart';
+import '../platform/battery.dart';
 import '../platform/prompts.dart';
 import '../security/trust_store.dart';
 import '../storage/settings_store.dart';
@@ -67,6 +70,14 @@ class DataLink implements FileTransferChannel {
 
   /// File transfers in both directions.
   late final FileTransfer files;
+
+  /// Drawings on the shared screen, shown on both devices.
+  late final Whiteboard whiteboard = Whiteboard(send: sendJson);
+
+  /// The other device's battery, if it's a phone or tablet that reports it.
+  final ValueNotifier<BatteryLevel?> peerBattery = ValueNotifier(null);
+  BatteryLevel? _sentBattery;
+  int _ticks = 0;
 
   InputInjector? _injector;
   bool _injectorReady = false;
@@ -151,8 +162,18 @@ class DataLink implements FileTransferChannel {
     _tickTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       _pollClipboard();
       files.tick();
+      if (++_ticks % 30 == 0) _sendBattery();
     });
+    _sendBattery();
     files.pump();
+  }
+
+  /// Tells the other device this device's battery level, when it changes.
+  Future<void> _sendBattery() async {
+    final b = await Battery.read();
+    if (b == null || b == _sentBattery || _closed) return;
+    _sentBattery = b;
+    await sendJson({'t': 'battery', 'level': b.percent, 'charging': b.charging});
   }
 
   // ---------- FileTransferChannel ----------
@@ -173,7 +194,7 @@ class DataLink implements FileTransferChannel {
   @override
   Future<void> sendBinary(Uint8List data) async {
     final dc = _dc;
-    if (dc == null) throw StateError('Connection closed');
+    if (dc == null) throw StateError(msg('Connection closed'));
     await dc.send(RTCDataChannelMessage.fromBinary(data));
   }
 
@@ -219,8 +240,10 @@ class DataLink implements FileTransferChannel {
         );
       case 'trust':
         _onTrust(m);
+      case 'battery':
+        peerBattery.value = BatteryLevel.fromJson(m['level'], m['charging']);
       default:
-        await files.handleMessage(m);
+        if (!whiteboard.handle(m)) await files.handleMessage(m);
     }
   }
 
@@ -271,7 +294,7 @@ class DataLink implements FileTransferChannel {
     controlProblem.value = !controlAllowed.value
         ? null
         : inj == null
-        ? 'This device can\'t be controlled remotely.'
+        ? msg('This device can\'t be controlled remotely.')
         : _injectorReady
         ? null
         : inj.permissionHelp;

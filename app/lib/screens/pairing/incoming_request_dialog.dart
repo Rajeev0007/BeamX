@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/strings.dart';
 import '../../services/connection/incoming_request.dart';
 import '../../services/input/input_injector.dart';
 
@@ -33,8 +34,8 @@ Future<void> showIncomingRequestDialog(
           ),
           title: Text(
             viewing
-                ? '${req.name} wants to view your screen'
-                : '${req.name} wants to show their screen',
+                ? tr('{name} wants to view your screen', {'name': req.name})
+                : tr('{name} wants to show their screen', {'name': req.name}),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -42,23 +43,28 @@ Future<void> showIncomingRequestDialog(
             children: [
               Text(
                 viewing
-                    ? 'They will see everything on your screen, including '
-                          'notifications, until you stop sharing.'
-                    : 'Their screen will appear on this device.',
+                    ? tr(
+                        'They will see everything on your screen, including '
+                        'notifications, until you stop sharing.',
+                      )
+                    : tr('Their screen will appear on this device.'),
               ),
               const SizedBox(height: 8),
               Text(
-                'Address: ${req.address}'
-                '${req.alreadyTrusted ? ' · Trusted device' : ''}',
+                req.alreadyTrusted
+                    ? tr('Address: {address} · Trusted device', {
+                        'address': req.address,
+                      })
+                    : tr('Address: {address}', {'address': req.address}),
               ),
               if (viewing && InputInjector.supported)
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: control,
                   onChanged: (v) => setState(() => control = v ?? false),
-                  title: const Text('Let them control this device'),
-                  subtitle: const Text(
-                    'Mouse, keyboard or touch. You can turn it off any time.',
+                  title: Text(tr('Let them control this device')),
+                  subtitle: Text(
+                    tr('Mouse, keyboard or touch. You can turn it off any time.'),
                   ),
                 ),
               if (!req.alreadyTrusted) ...[
@@ -67,10 +73,12 @@ Future<void> showIncomingRequestDialog(
                   contentPadding: EdgeInsets.zero,
                   value: trust,
                   onChanged: (v) => setState(() => trust = v ?? false),
-                  title: const Text('Trust this device'),
-                  subtitle: const Text(
-                    'Next time it can connect without a code. '
-                    'You can remove it in Settings.',
+                  title: Text(tr('Trust this device')),
+                  subtitle: Text(
+                    tr(
+                      'Next time it can connect without a code. '
+                      'You can remove it in Settings.',
+                    ),
                   ),
                 ),
               ],
@@ -79,11 +87,11 @@ Future<void> showIncomingRequestDialog(
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(d, false),
-              child: const Text('Decline'),
+              child: Text(tr('Decline')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(d, true),
-              child: Text(viewing ? 'Allow and share' : 'Allow'),
+              child: Text(viewing ? tr('Allow and share') : tr('Allow')),
             ),
           ],
         ),

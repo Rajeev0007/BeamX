@@ -214,6 +214,16 @@ void main() {
       DiagLog.add(
         'test: switched to ${viewer.stats.value.width}x${viewer.stats.value.height}',
       );
+
+      // Recording: FFmpeg on Linux (installed in CI).
+      if (Platform.isLinux) {
+        await viewer.startRecording();
+        await Future<void>.delayed(const Duration(seconds: 4));
+        final path = await viewer.stopRecording();
+        final size = File(path!).lengthSync();
+        DiagLog.add('test: recording $size bytes at $path');
+        expect(size, greaterThan(1000), reason: 'recording is empty');
+      }
     } finally {
       // ignore: avoid_print
       print('===== BeamX diagnostics log =====\n${DiagLog.text}\n=====');
@@ -322,6 +332,19 @@ Future<void> _streamFor(
     );
     expect(viewer.phase, SessionPhase.live);
     DiagLog.add('test: connected');
+
+    // A drawing on the viewer appears on the sharer.
+    await _waitFor(
+      () => viewer.link.ready.value && sharer.link.ready.value,
+      const Duration(seconds: 15),
+      'data channel',
+    );
+    viewer.link.whiteboard.begin(const Point(0.5, 0.5), 0xFFFF0000);
+    await _waitFor(
+      () => sharer.link.whiteboard.strokes.length == 1,
+      const Duration(seconds: 10),
+      'drawing reaches the sharer',
+    );
 
     // Video frames arrive and keep arriving.
     double? lastFps;

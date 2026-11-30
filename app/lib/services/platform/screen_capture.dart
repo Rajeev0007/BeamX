@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'package:flutter_background/flutter_background.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
+import '../../l10n/strings.dart';
 import 'prompts.dart';
 
 /// Captures this device's screen as a WebRTC media stream.
@@ -13,8 +14,8 @@ class ScreenCapture {
   static bool get supported => !Platform.isIOS;
 
   static String get unsupportedReason =>
-      'Sharing an iPhone or iPad screen is not available yet. '
-      'You can still view other screens from this device.';
+      msg('Sharing an iPhone or iPad screen is not available yet. '
+      'You can still view other screens from this device.');
 
   /// Whether this platform can send its system sound while sharing.
   /// Windows uses WASAPI loopback, Linux uses PulseAudio/PipeWire monitors.
@@ -39,9 +40,9 @@ class ScreenCapture {
       final granted = await Helper.requestCapturePermission();
       if (!granted) throw CaptureDenied();
       final ok = await FlutterBackground.initialize(
-        androidConfig: const FlutterBackgroundAndroidConfig(
-          notificationTitle: 'BeamX is sharing your screen',
-          notificationText: 'Open BeamX to stop sharing.',
+        androidConfig: FlutterBackgroundAndroidConfig(
+          notificationTitle: tr('BeamX is sharing your screen'),
+          notificationText: tr('Open BeamX to stop sharing.'),
           notificationImportance: AndroidNotificationImportance.normal,
           notificationIcon: AndroidResource(
             name: 'ic_launcher',
@@ -65,7 +66,7 @@ class ScreenCapture {
       types: [SourceType.Screen],
     );
     if (sources.isEmpty) {
-      throw StateError('No screen found to share');
+      throw StateError(msg('No screen found to share'));
     }
     final source = sources.length == 1
         ? sources.first
@@ -93,5 +94,5 @@ class ScreenCapture {
 
 class CaptureDenied implements Exception {
   @override
-  String toString() => 'Screen sharing permission was not given';
+  String toString() => msg('Screen sharing permission was not given');
 }

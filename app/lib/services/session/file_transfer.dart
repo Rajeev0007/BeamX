@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../core/format.dart';
+import '../../l10n/strings.dart';
 import '../platform/prompts.dart';
 import '../platform/save_location.dart';
 import '../security/trust_store.dart';
@@ -121,7 +122,7 @@ class FileTransfer {
     );
     _transfers.add(item);
     if (size > maxFileSize) {
-      _finish(item, TransferStatus.failed, 'Files over 4 GB are not supported');
+      _finish(item, TransferStatus.failed, msg('Files over 4 GB are not supported'));
       return;
     }
 
@@ -143,7 +144,7 @@ class FileTransfer {
     );
     _answers.remove(id);
     if (_closed) {
-      _finish(item, TransferStatus.failed, 'Disconnected');
+      _finish(item, TransferStatus.failed, msg('Disconnected'));
       return;
     }
     if (timedOut) {
@@ -151,9 +152,13 @@ class FileTransfer {
       await _channel.sendJson({
         't': 'file-cancel',
         'id': id,
-        'reason': 'No answer',
+        'reason': msg('No answer'),
       });
-      _finish(item, TransferStatus.failed, 'No answer from $peerName');
+      _finish(
+        item,
+        TransferStatus.failed,
+        tr('No answer from {name}', {'name': peerName}),
+      );
       return;
     }
     if (!ok) {
@@ -171,10 +176,10 @@ class FileTransfer {
         final data = chunk is Uint8List ? chunk : Uint8List.fromList(chunk);
         for (var o = 0; o < data.length; o += _chunk) {
           if (_closed || !_channel.isOpen) {
-            throw StateError('Connection closed');
+            throw StateError(msg('Connection closed'));
           }
           if (_outgoingCancelled == id) {
-            throw StateError('Cancelled by $peerName');
+            throw StateError(tr('Cancelled by {name}', {'name': peerName}));
           }
           final end = o + _chunk > data.length ? data.length : o + _chunk;
           await _waitForBuffer();
@@ -192,7 +197,7 @@ class FileTransfer {
       await _channel.sendJson({
         't': 'file-cancel',
         'id': id,
-        'reason': 'Sending failed',
+        'reason': msg('Sending failed'),
       });
       // StateError's text starts with "Bad state:", which reads badly.
       _finish(item, TransferStatus.failed, e is StateError ? e.message : '$e');
@@ -226,8 +231,8 @@ class FileTransfer {
       case 'file-cancel':
         final id = m['id'], reason = m['reason'];
         final text = reason is String
-            ? cleanText(reason, 200, fallback: 'Cancelled by sender')
-            : 'Cancelled by sender';
+            ? cleanText(reason, 200, fallback: msg('Cancelled by sender'))
+            : msg('Cancelled by sender');
         // The sender gave up on an offer we're still asking about: its
         // answer will be ignored.
         if (id is String && id == _offerId) _offerId = null;
@@ -302,9 +307,9 @@ class FileTransfer {
       await _channel.sendJson({
         't': 'file-cancel',
         'id': item.id,
-        'reason': 'Too much data',
+        'reason': msg('Too much data'),
       });
-      await _failIncoming('Received more data than announced');
+      await _failIncoming(msg('Received more data than announced'));
       return;
     }
     sink.add(data);
@@ -324,9 +329,9 @@ class FileTransfer {
       await _channel.sendJson({
         't': 'file-cancel',
         'id': item.id,
-        'reason': 'Timed out',
+        'reason': msg('Timed out'),
       });
-      await _failIncoming('The sender stopped sending');
+      await _failIncoming(msg('The sender stopped sending'));
     }
   }
 
@@ -334,7 +339,7 @@ class FileTransfer {
     final item = _incoming;
     if (item == null || id != item.id) return;
     if (item.transferred != item.size) {
-      await _failIncoming('File is incomplete');
+      await _failIncoming(msg('File is incomplete'));
       return;
     }
     await _sink?.flush();
@@ -396,12 +401,12 @@ class FileTransfer {
         peer: peerName,
       );
       _transfers.add(item);
-      _finish(item, TransferStatus.failed, 'Disconnected before sending');
+      _finish(item, TransferStatus.failed, msg('Disconnected before sending'));
     }
     _queue.clear();
     final out = _outgoing;
-    if (out != null) _finish(out, TransferStatus.failed, 'Disconnected');
-    await _failIncoming('Disconnected');
+    if (out != null) _finish(out, TransferStatus.failed, msg('Disconnected'));
+    await _failIncoming(msg('Disconnected'));
   }
 }
 

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
 import '../../core/internet_id.dart';
+import '../../l10n/strings.dart';
 import '../pairing/pairing_sheet.dart';
 
 /// "Connect to ID" box: type another device's ID to reach it nearby or
@@ -28,7 +29,7 @@ class _ConnectToIdState extends State<ConnectToId> {
   Future<void> _go() async {
     final id = _c.text.replaceAll(' ', '');
     if (!InternetId.isValid(id)) {
-      setState(() => _error = 'Enter the 9-digit ID');
+      setState(() => _error = tr('Enter the 9-digit ID'));
       return;
     }
     setState(() {
@@ -74,7 +75,7 @@ class _ConnectToIdState extends State<ConnectToId> {
                     if (_error != null) setState(() => _error = null);
                   },
                   decoration: InputDecoration(
-                    labelText: 'Connect to ID',
+                    labelText: tr('Connect to ID'),
                     hintText: '123 456 789',
                     errorText: _error,
                     errorMaxLines: 3,
@@ -98,7 +99,7 @@ class _ConnectToIdState extends State<ConnectToId> {
                           dimension: 20,
                           child: CircularProgressIndicator(strokeWidth: 2.5),
                         )
-                      : const Text('Connect'),
+                      : Text(tr('Connect')),
                 ),
               ),
             ],

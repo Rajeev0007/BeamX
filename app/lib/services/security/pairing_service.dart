@@ -40,8 +40,14 @@ class PairingService {
   bool verify(String nonce, String clientId, String proofValue) {
     final expected = proof(code.value, nonce, clientId);
     final ok = constantTimeEquals(expected, proofValue);
-    if (!ok && ++_failures >= maxFailures) regenerate();
+    if (!ok) recordFailure();
     return ok;
+  }
+
+  /// Counts a wrong code (checked elsewhere, e.g. by SRP). After
+  /// [maxFailures] the code is replaced.
+  void recordFailure() {
+    if (++_failures >= maxFailures) regenerate();
   }
 
   static bool constantTimeEquals(String a, String b) {

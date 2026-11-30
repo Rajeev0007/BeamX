@@ -7,6 +7,7 @@ import '../../app/app_theme.dart';
 import '../../core/credits.dart';
 import '../../core/diag_log.dart';
 import '../../core/platform.dart';
+import '../../l10n/strings.dart';
 import '../../models/settings.dart';
 import '../../services/security/trust_store.dart';
 import '../../services/storage/settings_store.dart';
@@ -22,9 +23,12 @@ class SettingsEntry {
   final String keywords;
   final Widget Function(BuildContext, SettingsStore, BeamSettings) build;
 
+  /// Matches the English and the translated words.
   bool matches(String q) =>
       q.isEmpty ||
-      '$section $title $keywords'.toLowerCase().contains(q.toLowerCase());
+      '$section $title $keywords ${tr(section)} ${tr(title)}'
+          .toLowerCase()
+          .contains(q.toLowerCase());
 }
 
 /// Streaming changes made by hand switch the active profile to "Custom".
@@ -44,8 +48,8 @@ Future<void> _setPassword(BuildContext c, SettingsStore st) async {
   st.update((x) => x.copyWith(passwordAccess: true));
   if (c.mounted) {
     ScaffoldMessenger.of(c).showSnackBar(
-      const SnackBar(
-        content: Text('Password set. Share it only with people you trust.'),
+      SnackBar(
+        content: Text(tr('Password set. Share it only with people you trust.')),
       ),
     );
   }
@@ -53,13 +57,13 @@ Future<void> _setPassword(BuildContext c, SettingsStore st) async {
 
 final settingsEntries = <SettingsEntry>[
   // Streaming
-  SettingsEntry('Streaming', 'Resolution', 'quality hd 4k 1080 720', (
+  SettingsEntry(msg('Streaming'), msg('Resolution'), 'quality hd 4k 1080 720', (
     c,
     st,
     s,
   ) {
     return ChoiceRow<int>(
-      title: 'Resolution',
+      title: tr('Resolution'),
       icon: Icons.aspect_ratio_rounded,
       value: s.resolution,
       options: const {
@@ -72,36 +76,38 @@ final settingsEntries = <SettingsEntry>[
       onChanged: (v) => _setStream(st, (x) => x.copyWith(resolution: v)),
     );
   }),
-  SettingsEntry('Streaming', 'Frame rate', 'fps smooth 60 120', (c, st, s) {
+  SettingsEntry(msg('Streaming'), msg('Frame rate'), 'fps smooth 60 120', (c, st, s) {
     return ChoiceRow<int>(
-      title: 'Frame rate',
+      title: tr('Frame rate'),
       icon: Icons.speed_rounded,
       value: s.fps,
       options: const {30: '30', 60: '60', 90: '90', 120: '120'},
       onChanged: (v) => _setStream(st, (x) => x.copyWith(fps: v)),
     );
   }),
-  SettingsEntry('Streaming', 'Automatic bitrate', 'adaptive data quality', (
+  SettingsEntry(msg('Streaming'), msg('Automatic bitrate'), 'adaptive data quality', (
     c,
     st,
     s,
   ) {
     return SwitchListTile(
       secondary: const Icon(Icons.auto_graph_rounded),
-      title: const Text('Automatic bitrate'),
-      subtitle: const Text('Adjusts quality to your connection'),
+      title: Text(tr('Automatic bitrate')),
+      subtitle: Text(tr('Adjusts quality to your connection')),
       value: s.autoBitrate,
       onChanged: (v) => _setStream(st, (x) => x.copyWith(autoBitrate: v)),
     );
   }),
-  SettingsEntry('Streaming', 'Bitrate', 'mbps data quality', (c, st, s) {
+  SettingsEntry(msg('Streaming'), msg('Bitrate'), 'mbps data quality', (c, st, s) {
     return AnimatedSize(
       duration: const Duration(milliseconds: 250),
       child: s.autoBitrate
           ? const SizedBox(width: double.infinity)
           : ListTile(
               leading: const Icon(Icons.data_usage_rounded),
-              title: Text('Bitrate: ${s.bitrateMbps.round()} Mbps'),
+              title: Text(
+                tr('Bitrate: {mbps} Mbps', {'mbps': s.bitrateMbps.round()}),
+              ),
               subtitle: Slider(
                 min: 1,
                 max: 80,
@@ -114,9 +120,9 @@ final settingsEntries = <SettingsEntry>[
             ),
     );
   }),
-  SettingsEntry('Streaming', 'Video codec', 'h264 h265 hevc av1', (c, st, s) {
+  SettingsEntry(msg('Streaming'), msg('Video codec'), 'h264 h265 hevc av1', (c, st, s) {
     return DropdownRow<VideoCodec>(
-      title: 'Video codec',
+      title: tr('Video codec'),
       icon: Icons.movie_filter_rounded,
       value: s.codec,
       items: {for (final v in VideoCodec.values) v: v.label},
@@ -125,33 +131,34 @@ final settingsEntries = <SettingsEntry>[
   }),
 
   // Audio
-  SettingsEntry('Audio', 'Stream audio', 'sound', (c, st, s) {
+  SettingsEntry(msg('Audio'), msg('Stream audio'), 'sound', (c, st, s) {
     return SwitchListTile(
       secondary: const Icon(Icons.volume_up_rounded),
-      title: const Text('Stream audio'),
-      subtitle: const Text(
-        'Hear the sound of Windows and Linux devices you view',
+      title: Text(tr('Stream audio')),
+      subtitle: Text(tr('Hear the sound of Windows and Linux devices you view'),
       ),
       value: s.audioEnabled,
       onChanged: (v) => st.update((x) => x.copyWith(audioEnabled: v)),
     );
   }),
-  SettingsEntry('Audio', 'Play sound on', 'speaker output', (c, st, s) {
+  SettingsEntry(msg('Audio'), msg('Play sound on'), 'speaker output', (c, st, s) {
     return DropdownRow<AudioOutput>(
-      title: 'Play sound on',
+      title: tr('Play sound on'),
       icon: Icons.speaker_rounded,
       value: s.audioOutput,
       items: {for (final v in AudioOutput.values) v: v.label},
       onChanged: (v) => st.update((x) => x.copyWith(audioOutput: v)),
     );
   }),
-  SettingsEntry('Audio', 'Share microphone', 'mic voice', (c, st, s) {
+  SettingsEntry(msg('Audio'), msg('Share microphone'), 'mic voice', (c, st, s) {
     return SwitchListTile(
       secondary: const Icon(Icons.mic_rounded),
-      title: const Text('Share my microphone when viewing'),
-      subtitle: const Text(
-        'The other device plays your voice. Mute it any '
+      title: Text(tr('Share my microphone when viewing')),
+      subtitle: Text(
+        tr(
+          'The other device plays your voice. Mute it any '
         'time with the 🎤 button.',
+        ),
       ),
       value: s.micSharing,
       onChanged: (v) => st.update((x) => x.copyWith(micSharing: v)),
@@ -159,9 +166,9 @@ final settingsEntries = <SettingsEntry>[
   }),
 
   // Connection
-  SettingsEntry('Connection', 'Port', 'network advanced', (c, st, s) {
+  SettingsEntry(msg('Connection'), msg('Port'), 'network advanced', (c, st, s) {
     return SettingsTextRow(
-      title: 'Port',
+      title: tr('Port'),
       icon: Icons.settings_ethernet_rounded,
       initial: '${s.port}',
       numeric: true,
@@ -169,24 +176,26 @@ final settingsEntries = <SettingsEntry>[
         final p = int.tryParse(v);
         return p != null && p >= 1024 && p <= 65535
             ? null
-            : 'Use a number from 1024 to 65535';
+            : tr('Use a number from 1024 to 65535');
       },
       onSaved: (v) => st.update((x) => x.copyWith(port: int.parse(v))),
     );
   }),
   SettingsEntry(
-    'Access from anywhere',
-    'Connect from anywhere',
+    msg('Access from anywhere'),
+    msg('Connect from anywhere'),
     'internet remote anywhere online',
     (c, st, s) {
       return SwitchListTile(
         secondary: const Icon(Icons.public_rounded),
-        title: const Text('Connect from anywhere'),
+        title: Text(tr('Connect from anywhere')),
         subtitle: Text(
           s.signalingServer.isEmpty
-              ? 'Reachable by ID over the internet while BeamX is open. Uses the '
-                    'free public server (no setup).'
-              : 'Reachable by ID over the internet through your own server',
+              ? tr(
+                  'Reachable by ID over the internet while BeamX is open. '
+                  'Uses the free public server (no setup).',
+                )
+              : tr('Reachable by ID over the internet through your own server'),
         ),
         value: s.internetEnabled,
         onChanged: (v) => st.update((x) => x.copyWith(internetEnabled: v)),
@@ -194,8 +203,8 @@ final settingsEntries = <SettingsEntry>[
     },
   ),
   SettingsEntry(
-    'Access from anywhere',
-    'Password access',
+    msg('Access from anywhere'),
+    msg('Password access'),
     'password unattended id',
     (c, st, s) {
       final has = AppScope.of(c).trust.hasPassword;
@@ -203,10 +212,12 @@ final settingsEntries = <SettingsEntry>[
         children: [
           SwitchListTile(
             secondary: const Icon(Icons.key_rounded),
-            title: const Text('Allow connecting with a password'),
-            subtitle: const Text(
-              'People who know this device\'s ID and your password can '
+            title: Text(tr('Allow connecting with a password')),
+            subtitle: Text(
+              tr(
+                'People who know this device\'s ID and your password can '
               'connect without the code, even when you\'re away',
+              ),
             ),
             value: s.passwordAccess && has,
             onChanged: (v) async {
@@ -221,22 +232,21 @@ final settingsEntries = <SettingsEntry>[
           if (s.passwordAccess && has) ...[
             ListTile(
               leading: const SizedBox(width: 24),
-              title: const Text('Change password'),
+              title: Text(tr('Change password')),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _setPassword(c, st),
             ),
             SwitchListTile(
               secondary: const SizedBox(width: 24),
-              title: const Text('Still ask me to Allow'),
-              subtitle: const Text(
-                'Off: password connections start straight away',
+              title: Text(tr('Still ask me to Allow')),
+              subtitle: Text(tr('Off: password connections start straight away'),
               ),
               value: s.passwordAsk,
               onChanged: (v) => st.update((x) => x.copyWith(passwordAsk: v)),
             ),
             SwitchListTile(
               secondary: const SizedBox(width: 24),
-              title: const Text('Password connections can control this device'),
+              title: Text(tr('Password connections can control this device')),
               value: s.passwordControl,
               onChanged: (v) =>
                   st.update((x) => x.copyWith(passwordControl: v)),
@@ -247,36 +257,35 @@ final settingsEntries = <SettingsEntry>[
     },
   ),
   SettingsEntry(
-    'Connection',
-    'Internet server',
+    msg('Connection'),
+    msg('Internet server'),
     'signaling relay remote anywhere',
     (c, st, s) {
       return SettingsTextRow(
-        title: 'Your own internet server (optional, more reliable)',
+        title: tr('Your own internet server (optional, more reliable)'),
         icon: Icons.public_rounded,
         initial: s.signalingServer,
-        hint: 'wss://1-2-3-4.sslip.io/beamx',
+        hint: tr('wss://1-2-3-4.sslip.io/beamx'),
         validate: (v) {
           if (v.trim().isEmpty) return null;
           final u = Uri.tryParse(v.trim());
           return u != null && u.scheme == 'wss' && u.host.isNotEmpty
               ? null
-              : 'Must be a wss:// address (encrypted), see server/README.md';
+              : tr('Must be a wss:// address (encrypted), see server/README.md');
         },
         onSaved: (v) => st.update((x) => x.copyWith(signalingServer: v.trim())),
       );
     },
   ),
-  SettingsEntry('Connection', 'Auto-connect trusted devices', 'reconnect', (
+  SettingsEntry(msg('Connection'), msg('Auto-connect trusted devices'), 'reconnect', (
     c,
     st,
     s,
   ) {
     return SwitchListTile(
       secondary: const Icon(Icons.autorenew_rounded),
-      title: const Text('Trusted devices skip the Allow prompt'),
-      subtitle: const Text(
-        'Turn off to approve every connection, even from trusted devices',
+      title: Text(tr('Trusted devices skip the Allow prompt')),
+      subtitle: Text(tr('Turn off to approve every connection, even from trusted devices'),
       ),
       value: s.autoConnectTrusted,
       onChanged: (v) => st.update((x) => x.copyWith(autoConnectTrusted: v)),
@@ -285,14 +294,16 @@ final settingsEntries = <SettingsEntry>[
 
   // Control & display
   SettingsEntry(
-    'Control & display',
-    'Scroll speed',
+    msg('Control & display'),
+    msg('Scroll speed'),
     'mouse wheel touch sensitivity pointer',
     (c, st, s) {
       return ListTile(
         leading: const Icon(Icons.swap_vert_rounded),
         title: Text(
-          'Scroll speed when controlling: ${s.pointerSpeed.toStringAsFixed(1)}×',
+          tr('Scroll speed when controlling: {speed}×', {
+            'speed': s.pointerSpeed.toStringAsFixed(1),
+          }),
         ),
         subtitle: Slider(
           min: 0.2,
@@ -306,68 +317,122 @@ final settingsEntries = <SettingsEntry>[
   ),
   if (AppPlatform.isMobile)
     SettingsEntry(
-      'Control & display',
-      'Screen rotation',
+      msg('Control & display'),
+      msg('Screen rotation'),
       'rotate orientation portrait landscape lock',
       (c, st, s) {
         return ChoiceRow<String>(
-          title: 'Screen rotation',
+          title: tr('Screen rotation'),
           icon: Icons.screen_rotation_rounded,
           value: s.orientation,
-          options: const {
-            'auto': 'Auto',
-            'portrait': 'Portrait',
-            'landscape': 'Landscape',
+          options: {
+            'auto': tr('Auto'),
+            'portrait': tr('Portrait'),
+            'landscape': tr('Landscape'),
           },
           onChanged: (v) => st.update((x) => x.copyWith(orientation: v)),
         );
       },
     ),
   SettingsEntry(
-    'Control & display',
-    'Gamepad keys',
+    msg('Control & display'),
+    msg('Gamepad keys'),
     'game controller keys wasd arrows',
     (c, st, s) {
       return ChoiceRow<String>(
-        title: 'Gamepad keys',
+        title: tr('Gamepad keys'),
         icon: Icons.sports_esports_rounded,
         value: s.gamepadPreset,
-        options: const {'arrows': 'Arrows + Space', 'wasd': 'WASD + Space'},
+        options: {
+          'arrows': tr('Arrows + Space'),
+          'wasd': tr('WASD + Space'),
+        },
         onChanged: (v) => st.update((x) => x.copyWith(gamepadPreset: v)),
       );
     },
   ),
-  SettingsEntry('Control & display', 'View only', 'control disable', (
+  SettingsEntry(
+    msg('Control & display'),
+    msg('Three-finger swipes'),
+    'gesture swipe shortcut touch fingers',
+    (c, st, s) {
+      DropdownRow<SwipeAction> row(
+        String title,
+        IconData icon,
+        SwipeAction value,
+        BeamSettings Function(SwipeAction) change,
+      ) => DropdownRow<SwipeAction>(
+        title: title,
+        icon: icon,
+        value: value,
+        items: {for (final a in SwipeAction.values) a: a.label},
+        onChanged: (v) => st.update((_) => change(v)),
+      );
+      return ExpansionTile(
+        leading: const Icon(Icons.swipe_rounded),
+        title: Text(tr('Three-finger swipes')),
+        subtitle: Text(
+          tr('When controlling a computer from a phone or tablet'),
+        ),
+        children: [
+          row(
+            tr('Swipe left'),
+            Icons.west_rounded,
+            s.swipeLeft,
+            (v) => s.copyWith(swipeLeft: v),
+          ),
+          row(
+            tr('Swipe right'),
+            Icons.east_rounded,
+            s.swipeRight,
+            (v) => s.copyWith(swipeRight: v),
+          ),
+          row(
+            tr('Swipe up'),
+            Icons.north_rounded,
+            s.swipeUp,
+            (v) => s.copyWith(swipeUp: v),
+          ),
+          row(
+            tr('Swipe down'),
+            Icons.south_rounded,
+            s.swipeDown,
+            (v) => s.copyWith(swipeDown: v),
+          ),
+        ],
+      );
+    },
+  ),
+  SettingsEntry(msg('Control & display'), msg('View only'), 'control disable', (
     c,
     st,
     s,
   ) {
     return SwitchListTile(
       secondary: const Icon(Icons.visibility_rounded),
-      title: const Text('View only'),
-      subtitle: const Text('Watch without controlling the other device'),
+      title: Text(tr('View only')),
+      subtitle: Text(tr('Watch without controlling the other device')),
       value: s.viewOnly,
       onChanged: (v) => st.update((x) => x.copyWith(viewOnly: v)),
     );
   }),
-  SettingsEntry('Control & display', 'Stats overlay', 'fps ping bitrate', (
+  SettingsEntry(msg('Control & display'), msg('Stats overlay'), 'fps ping bitrate', (
     c,
     st,
     s,
   ) {
     return SwitchListTile(
       secondary: const Icon(Icons.query_stats_rounded),
-      title: const Text('Stats overlay'),
+      title: Text(tr('Stats overlay')),
       value: s.showStatsOverlay,
       onChanged: (v) => st.update((x) => x.copyWith(showStatsOverlay: v)),
     );
   }),
-  SettingsEntry('Control & display', 'Always on top', 'window pc', (c, st, s) {
+  SettingsEntry(msg('Control & display'), msg('Always on top'), 'window pc', (c, st, s) {
     return SwitchListTile(
       secondary: const Icon(Icons.picture_in_picture_rounded),
-      title: const Text('Keep stream window on top'),
-      subtitle: const Text(
-        'Computers only: the viewing window stays above other apps',
+      title: Text(tr('Keep stream window on top')),
+      subtitle: Text(tr('Computers only: the viewing window stays above other apps'),
       ),
       value: s.alwaysOnTop,
       onChanged: (v) => st.update((x) => x.copyWith(alwaysOnTop: v)),
@@ -375,33 +440,48 @@ final settingsEntries = <SettingsEntry>[
   }),
 
   // Appearance
-  SettingsEntry('Appearance', 'Device name', 'rename', (c, st, s) {
+  SettingsEntry(msg('Appearance'), msg('Language'), 'language hindi spanish', (
+    c,
+    st,
+    s,
+  ) {
+    return DropdownRow<String>(
+      title: tr('Language'),
+      icon: Icons.translate_rounded,
+      value: s.language,
+      items: {'system': tr('Same as this device'), ...AppStrings.languages},
+      onChanged: (v) => st.update((x) => x.copyWith(language: v)),
+    );
+  }),
+  SettingsEntry(msg('Appearance'), msg('Device name'), 'rename', (c, st, s) {
     return SettingsTextRow(
-      title: 'Device name',
+      title: tr('Device name'),
       icon: Icons.badge_rounded,
       initial: s.deviceName,
       validate: (v) =>
-          v.trim().isEmpty || v.length > 40 ? 'Use 1 to 40 characters' : null,
+          v.trim().isEmpty || v.length > 40
+          ? tr('Use 1 to 40 characters')
+          : null,
       onSaved: (v) => st.update((x) => x.copyWith(deviceName: v.trim())),
     );
   }),
-  SettingsEntry('Appearance', 'Theme', 'dark light mode', (c, st, s) {
+  SettingsEntry(msg('Appearance'), msg('Theme'), 'dark light mode', (c, st, s) {
     return ChoiceRow<ThemeMode>(
-      title: 'Theme',
+      title: tr('Theme'),
       icon: Icons.dark_mode_rounded,
       value: s.themeMode,
-      options: const {
-        ThemeMode.system: 'System',
-        ThemeMode.light: 'Light',
-        ThemeMode.dark: 'Dark',
+      options: {
+        ThemeMode.system: tr('System'),
+        ThemeMode.light: tr('Light'),
+        ThemeMode.dark: tr('Dark'),
       },
       onChanged: (v) => st.update((x) => x.copyWith(themeMode: v)),
     );
   }),
-  SettingsEntry('Appearance', 'Accent colour', 'color theme', (c, st, s) {
+  SettingsEntry(msg('Appearance'), msg('Accent colour'), 'color theme', (c, st, s) {
     return ListTile(
       leading: const Icon(Icons.palette_rounded),
-      title: const Text('Accent colour'),
+      title: Text(tr('Accent colour')),
       subtitle: Padding(
         padding: const EdgeInsets.only(top: 10),
         child: Wrap(
@@ -422,15 +502,14 @@ final settingsEntries = <SettingsEntry>[
 
   // Security & privacy
   SettingsEntry(
-    'Security & privacy',
-    'Ask before every connection',
+    msg('Security & privacy'),
+    msg('Ask before every connection'),
     'approve permission',
     (c, st, s) {
       return SwitchListTile(
         secondary: const Icon(Icons.verified_user_rounded),
-        title: const Text('Ask before every connection'),
-        subtitle: const Text(
-          'Trusted devices can skip this if auto-connect is on',
+        title: Text(tr('Ask before every connection')),
+        subtitle: Text(tr('Trusted devices can skip this if auto-connect is on'),
         ),
         value: s.requireApproval,
         onChanged: (v) => st.update((x) => x.copyWith(requireApproval: v)),
@@ -438,29 +517,31 @@ final settingsEntries = <SettingsEntry>[
     },
   ),
   SettingsEntry(
-    'Security & privacy',
-    'End-to-end encryption',
+    msg('Security & privacy'),
+    msg('End-to-end encryption'),
     'secure encrypt',
     (c, st, s) {
       return const ListTile(
         leading: Icon(Icons.lock_rounded),
-        title: Text('End-to-end encryption'),
-        subtitle: Text('Always on. BeamX never sends unencrypted streams.'),
+        title: Text(tr('End-to-end encryption')),
+        subtitle: Text(tr('Always on. BeamX never sends unencrypted streams.')),
         trailing: Icon(Icons.check_circle_rounded, color: Colors.green),
       );
     },
   ),
   if (AppPlatform.isDesktop)
     SettingsEntry(
-      'Security & privacy',
-      'Save folder',
+      msg('Security & privacy'),
+      msg('Save folder'),
       'download folder location files',
       (c, st, s) {
         return ListTile(
           leading: const Icon(Icons.folder_rounded),
-          title: const Text('Save received files to'),
+          title: Text(tr('Save received files to')),
           subtitle: Text(
-            s.saveFolder.isEmpty ? 'Downloads/BeamX (default)' : s.saveFolder,
+            s.saveFolder.isEmpty
+                ? tr('Downloads/BeamX (default)')
+                : s.saveFolder,
           ),
           trailing: Wrap(
             spacing: 4,
@@ -468,7 +549,7 @@ final settingsEntries = <SettingsEntry>[
               if (s.saveFolder.isNotEmpty)
                 TextButton(
                   onPressed: () => st.update((x) => x.copyWith(saveFolder: '')),
-                  child: const Text('Default'),
+                  child: Text(tr('Default')),
                 ),
               FilledButton.tonal(
                 onPressed: () async {
@@ -477,20 +558,20 @@ final settingsEntries = <SettingsEntry>[
                     st.update((x) => x.copyWith(saveFolder: uri.toFilePath()));
                   }
                 },
-                child: const Text('Change'),
+                child: Text(tr('Change')),
               ),
             ],
           ),
         );
       },
     ),
-  SettingsEntry('Security & privacy', 'Clipboard sync', 'copy paste', (
+  SettingsEntry(msg('Security & privacy'), msg('Clipboard sync'), 'copy paste', (
     c,
     st,
     s,
   ) {
     return DropdownRow<ClipboardSync>(
-      title: 'Clipboard sync',
+      title: tr('Clipboard sync'),
       icon: Icons.content_paste_rounded,
       value: s.clipboardSync,
       items: {for (final v in ClipboardSync.values) v: v.label},
@@ -498,8 +579,8 @@ final settingsEntries = <SettingsEntry>[
     );
   }),
   SettingsEntry(
-    'Security & privacy',
-    'Trusted devices',
+    msg('Security & privacy'),
+    msg('Trusted devices'),
     'trust remember forget remove',
     (c, st, s) {
       final trust = AppScope.of(c).trust;
@@ -507,23 +588,27 @@ final settingsEntries = <SettingsEntry>[
         valueListenable: trust.trustedByMe,
         builder: (c, list, _) => ExpansionTile(
           leading: const Icon(Icons.verified_user_rounded),
-          title: const Text('Trusted devices'),
+          title: Text(tr('Trusted devices')),
           subtitle: Text(
             list.isEmpty
-                ? 'None. Tick "Trust this device" when allowing a connection.'
-                : '${list.length} can connect without a code',
+                ? tr('None. Tick "Trust this device" when allowing a connection.')
+                : tr('{count} can connect without a code', {
+                    'count': list.length,
+                  }),
           ),
           children: [
             for (final d in list)
               ListTile(
                 title: Text(d.name),
                 subtitle: Text(
-                  '${d.platform} · added '
-                  '${d.added.toLocal().toString().substring(0, 10)}',
+                  tr('{platform} · added {date}', {
+                    'platform': d.platform,
+                    'date': d.added.toLocal().toString().substring(0, 10),
+                  }),
                 ),
                 trailing: TextButton(
                   onPressed: () => trust.untrust(d.id),
-                  child: const Text('Remove'),
+                  child: Text(tr('Remove')),
                 ),
               ),
           ],
@@ -532,13 +617,13 @@ final settingsEntries = <SettingsEntry>[
     },
   ),
   SettingsEntry(
-    'Security & privacy',
-    'Visible to nearby devices',
+    msg('Security & privacy'),
+    msg('Visible to nearby devices'),
     'discoverable hidden',
     (c, st, s) {
       return SwitchListTile(
         secondary: const Icon(Icons.wifi_tethering_rounded),
-        title: const Text('Visible to nearby devices'),
+        title: Text(tr('Visible to nearby devices')),
         value: s.discoverable,
         onChanged: (v) => st.update((x) => x.copyWith(discoverable: v)),
       );
@@ -547,103 +632,111 @@ final settingsEntries = <SettingsEntry>[
 
   // About
   SettingsEntry(
-    'About',
-    'About BeamX',
+    msg('About'),
+    msg('About BeamX'),
     'version licence license copyright rajeev development',
     (c, st, s) {
       return ListTile(
         leading: const Icon(Icons.info_outline_rounded),
-        title: const Text('About BeamX'),
-        subtitle: const Text(
-          'Version ${Credits.version} · ${Credits.copyright}',
+        title: Text(tr('About BeamX')),
+        subtitle: Text(
+          tr('Version {version} · {copyright}', {
+            'version': Credits.version,
+            'copyright': Credits.copyright,
+          }),
         ),
         onTap: () => showAboutDialog(
           context: c,
           applicationName: 'BeamX',
           applicationVersion: Credits.version,
           applicationIcon: const Icon(Icons.cast_rounded, size: 40),
-          applicationLegalese:
-              '© 2026 Rajeev Development.\n'
-              'Free and open source under the GNU GPL v3. "BeamX" is a name of '
-              'Rajeev Development.',
-          children: const [
-            SizedBox(height: 16),
+          applicationLegalese: tr(
+            '© 2026 Rajeev Development.\n'
+            'Free and open source under the GNU GPL v3. "BeamX" is a name of '
+            'Rajeev Development.',
+          ),
+          children: [
+            const SizedBox(height: 16),
             SelectableText(
-              'Official downloads and source code:\n'
+              tr(
+                'Official downloads and source code:\n'
               'https://github.com/Rajeev0007/BeamX',
+              ),
             ),
           ],
         ),
       );
     },
   ),
-  SettingsEntry('About', 'Terms of Service', 'tos terms legal agreement', (
+  SettingsEntry(msg('About'), msg('Terms of Service'), 'tos terms legal agreement', (
     c,
     st,
     s,
   ) {
     return ListTile(
       leading: const Icon(Icons.gavel_rounded),
-      title: const Text('Terms of Service'),
+      title: Text(tr('Terms of Service')),
       trailing: const Icon(Icons.chevron_right_rounded),
-      onTap: () => LegalScreen.open(c, 'Terms of Service', 'TERMS.md'),
+      onTap: () => LegalScreen.open(c, tr('Terms of Service'), 'TERMS.md'),
     );
   }),
-  SettingsEntry('About', 'Privacy Policy', 'privacy data policy', (c, st, s) {
+  SettingsEntry(msg('About'), msg('Privacy Policy'), 'privacy data policy', (c, st, s) {
     return ListTile(
       leading: const Icon(Icons.privacy_tip_rounded),
-      title: const Text('Privacy Policy'),
+      title: Text(tr('Privacy Policy')),
       trailing: const Icon(Icons.chevron_right_rounded),
-      onTap: () => LegalScreen.open(c, 'Privacy Policy', 'PRIVACY.md'),
+      onTap: () => LegalScreen.open(c, tr('Privacy Policy'), 'PRIVACY.md'),
     );
   }),
   SettingsEntry(
-    'About',
-    'Copy diagnostics log',
+    msg('About'),
+    msg('Copy diagnostics log'),
     'bug report log debug problem',
     (c, st, s) {
       return ListTile(
         leading: const Icon(Icons.bug_report_rounded),
-        title: const Text('Copy diagnostics log'),
-        subtitle: const Text(
-          'Connection events from this app session, without '
+        title: Text(tr('Copy diagnostics log')),
+        subtitle: Text(
+          tr(
+            'Connection events from this app session, without '
           'passwords or codes. Paste it into a bug report.',
+          ),
         ),
         onTap: () async {
-          final text = DiagLog.isEmpty ? 'No events yet' : DiagLog.text;
+          final text = DiagLog.isEmpty ? tr('No events yet') : DiagLog.text;
           await Clipboard.setData(
             ClipboardData(text: 'BeamX ${AppPlatform.name}\n$text'),
           );
           if (c.mounted) {
             ScaffoldMessenger.of(c).showSnackBar(
-              const SnackBar(content: Text('Diagnostics log copied')),
+              SnackBar(content: Text(tr('Diagnostics log copied'))),
             );
           }
         },
       );
     },
   ),
-  SettingsEntry('About', 'Reset all settings', 'default restore', (c, st, s) {
+  SettingsEntry(msg('About'), msg('Reset all settings'), 'default restore', (c, st, s) {
     return ListTile(
       leading: Icon(
         Icons.restart_alt_rounded,
         color: Theme.of(c).colorScheme.error,
       ),
-      title: const Text('Reset all settings'),
+      title: Text(tr('Reset all settings')),
       onTap: () async {
         final ok = await showDialog<bool>(
           context: c,
           builder: (d) => AlertDialog(
-            title: const Text('Reset all settings?'),
-            content: const Text('Every option returns to its default value.'),
+            title: Text(tr('Reset all settings?')),
+            content: Text(tr('Every option returns to its default value.')),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(d, false),
-                child: const Text('Cancel'),
+                child: Text(tr('Cancel')),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(d, true),
-                child: const Text('Reset'),
+                child: Text(tr('Reset')),
               ),
             ],
           ),

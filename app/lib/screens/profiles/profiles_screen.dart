@@ -22,8 +22,8 @@ class ProfilesScreen extends StatelessWidget {
           slivers: [
             const SliverToBoxAdapter(
               child: PageHeader(
-                title: 'Profiles',
-                subtitle: 'Switch your whole setup with one tap',
+                title: tr('Profiles'),
+                subtitle: tr('Switch your whole setup with one tap'),
               ),
             ),
             SliverPadding(
@@ -46,7 +46,9 @@ class ProfilesScreen extends StatelessWidget {
                         ..hideCurrentSnackBar()
                         ..showSnackBar(
                           SnackBar(
-                            content: Text('${p.name} profile applied'),
+                            content: Text(
+                              tr('{name} profile applied', {'name': tr(p.name)}),
+                            ),
                             behavior: SnackBarBehavior.floating,
                           ),
                         );
@@ -59,8 +61,7 @@ class ProfilesScreen extends StatelessWidget {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(32, 24, 24, 12),
-                  child: Text(
-                    'YOUR PROFILES',
+                  child: Text(tr('YOUR PROFILES'),
                     style: Theme.of(context).textTheme.labelMedium?.copyWith(
                       color: Theme.of(context).colorScheme.primary,
                       fontWeight: FontWeight.w700,
@@ -98,7 +99,7 @@ class ProfilesScreen extends StatelessWidget {
                           top: 4,
                           right: 40,
                           child: IconButton(
-                            tooltip: 'Delete profile',
+                            tooltip: tr('Delete profile'),
                             icon: const Icon(Icons.delete_outline_rounded),
                             onPressed: () => store.deleteProfile(p.name),
                           ),
@@ -118,20 +119,20 @@ class ProfilesScreen extends StatelessWidget {
                   children: [
                     FilledButton.icon(
                       icon: const Icon(Icons.bookmark_add_rounded),
-                      label: const Text('Save current settings as profile'),
+                      label: Text(tr('Save current settings as profile')),
                       onPressed: () => _saveProfile(context, store),
                     ),
                     OutlinedButton.icon(
                       icon: const Icon(Icons.ios_share_rounded),
-                      label: const Text('Export settings'),
+                      label: Text(tr('Export settings')),
                       onPressed: () async {
                         await Clipboard.setData(
                           ClipboardData(text: store.exportJson()),
                         );
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Settings copied to clipboard'),
+                            SnackBar(
+                              content: Text(tr('Settings copied to clipboard')),
                             ),
                           );
                         }
@@ -139,7 +140,7 @@ class ProfilesScreen extends StatelessWidget {
                     ),
                     OutlinedButton.icon(
                       icon: const Icon(Icons.download_rounded),
-                      label: const Text('Import from clipboard'),
+                      label: Text(tr('Import from clipboard')),
                       onPressed: () async {
                         final data = await Clipboard.getData('text/plain');
                         final ok =
@@ -148,7 +149,9 @@ class ProfilesScreen extends StatelessWidget {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(
-                                ok ? 'Settings imported' : 'Clipboard does not contain BeamX settings',
+                                ok
+                                    ? tr('Settings imported')
+                                    : tr('Clipboard does not contain BeamX settings'),
                               ),
                             ),
                           );
@@ -171,22 +174,22 @@ Future<void> _saveProfile(BuildContext context, SettingsStore store) async {
   final name = await showDialog<String>(
     context: context,
     builder: (d) => AlertDialog(
-      title: const Text('Save profile'),
+      title: Text(tr('Save profile')),
       content: TextField(
         controller: c,
         autofocus: true,
         maxLength: 30,
-        decoration: const InputDecoration(hintText: 'e.g. Work laptop'),
+        decoration: InputDecoration(hintText: tr('e.g. Work laptop')),
         onSubmitted: (v) => Navigator.pop(d, v.trim()),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(d),
-          child: const Text('Cancel'),
+          child: Text(tr('Cancel')),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(d, c.text.trim()),
-          child: const Text('Save'),
+          child: Text(tr('Save')),
         ),
       ],
     ),
@@ -196,8 +199,8 @@ Future<void> _saveProfile(BuildContext context, SettingsStore store) async {
   if (StreamProfile.builtIn.any((p) => p.name == name)) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('That name is used by a built-in profile'),
+        SnackBar(
+          content: Text(tr('That name is used by a built-in profile')),
         ),
       );
     }
@@ -258,13 +261,13 @@ class _ProfileCard extends StatelessWidget {
             ),
             const Spacer(),
             Text(
-              profile.name,
+              tr(profile.name),
               style: Theme.of(context).textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 2),
             Text(
-              profile.description,
+              tr(profile.description),
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),
           ],

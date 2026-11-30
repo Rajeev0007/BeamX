@@ -8,6 +8,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../app/app_scope.dart';
 import '../../core/format.dart';
 import '../../core/platform.dart';
+import '../../l10n/strings.dart';
 import '../../models/peer_device.dart';
 import '../../services/connection/connection_service.dart';
 import '../../services/connection/signaling.dart';
@@ -88,12 +89,12 @@ class _MyCodeSheetState extends State<_MyCodeSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Pair a device',
+              tr('Pair a device'),
               style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 4),
             Text(
-              'On the other device, tap this device and enter the code',
+              tr('On the other device, tap this device and enter the code'),
               textAlign: TextAlign.center,
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),
@@ -113,7 +114,7 @@ class _MyCodeSheetState extends State<_MyCodeSheet> {
             TextButton.icon(
               onPressed: scope.pairing.regenerate,
               icon: const Icon(Icons.refresh_rounded),
-              label: const Text('New code'),
+              label: Text(tr('New code')),
             ),
             FutureBuilder<List<String>>(
               future: _addresses,
@@ -121,7 +122,9 @@ class _MyCodeSheetState extends State<_MyCodeSheet> {
                 final list = snap.data ?? const <String>[];
                 if (list.isEmpty) return const SizedBox.shrink();
                 return SelectableText(
-                  'This device\'s address: ${list.join(', ')}',
+                  tr('This device\'s address: {addresses}', {
+                    'addresses': list.join(', '),
+                  }),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: scheme.onSurfaceVariant),
                 );
@@ -152,7 +155,7 @@ class _MyCodeSheetState extends State<_MyCodeSheet> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Scan with BeamX on a phone, tablet or Mac',
+              tr('Scan with BeamX on a phone, tablet or Mac'),
               style: t.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
             ValueListenableBuilder<RelayStatus>(
@@ -164,15 +167,16 @@ class _MyCodeSheetState extends State<_MyCodeSheet> {
                       children: [
                         const Divider(height: 32),
                         Text(
-                          'Over the internet',
+                          tr('Over the internet'),
                           style: t.titleSmall?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(height: 4),
                         SelectableText(
-                          'This device\'s Internet ID: '
-                          '${InternetId.format(r.internetId ?? '')}',
+                          tr('This device\'s Internet ID: {id}', {
+                            'id': InternetId.format(r.internetId ?? ''),
+                          }),
                           style: TextStyle(color: scheme.onSurfaceVariant),
                         ),
                         const SizedBox(height: 8),
@@ -184,7 +188,7 @@ class _MyCodeSheetState extends State<_MyCodeSheet> {
                             LengthLimitingTextInputFormatter(9),
                           ],
                           decoration: InputDecoration(
-                            hintText: 'Other device\'s 9-digit Internet ID',
+                            hintText: tr('Other device\'s 9-digit Internet ID'),
                             prefixIcon: const Icon(Icons.public_rounded),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(16),
@@ -198,9 +202,9 @@ class _MyCodeSheetState extends State<_MyCodeSheet> {
                             onPressed: () {
                               final id = _internetId.text;
                               final problem = !InternetId.isValid(id)
-                                  ? 'Enter all 9 digits'
+                                  ? tr('Enter all 9 digits')
                                   : id == scope.connection.myId
-                                  ? 'That\'s this device\'s own ID'
+                                  ? tr('That\'s this device\'s own ID')
                                   : null;
                               if (problem != null) {
                                 ScaffoldMessenger.of(context).showSnackBar(
@@ -215,7 +219,7 @@ class _MyCodeSheetState extends State<_MyCodeSheet> {
                                 peer: PeerDevice.internet(id),
                               );
                             },
-                            child: const Text('Continue'),
+                            child: Text(tr('Continue')),
                           ),
                         ),
                       ],
@@ -225,7 +229,7 @@ class _MyCodeSheetState extends State<_MyCodeSheet> {
             Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                'Device not listed? Connect by address',
+                tr('Device not listed? Connect by address'),
                 style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
               ),
             ),
@@ -234,7 +238,7 @@ class _MyCodeSheetState extends State<_MyCodeSheet> {
               controller: _address,
               keyboardType: TextInputType.url,
               decoration: InputDecoration(
-                hintText: 'e.g. 192.168.1.20',
+                hintText: tr('e.g. {example}', {'example': '192.168.1.20'}),
                 prefixIcon: const Icon(Icons.lan_rounded),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
@@ -249,7 +253,7 @@ class _MyCodeSheetState extends State<_MyCodeSheet> {
                   final addr = _address.text.trim();
                   if (InternetAddress.tryParse(addr) == null) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Enter a valid IP address')),
+                      SnackBar(content: Text(tr('Enter a valid IP address'))),
                     );
                     return;
                   }
@@ -269,7 +273,7 @@ class _MyCodeSheetState extends State<_MyCodeSheet> {
                     ),
                   );
                 },
-                child: const Text('Continue'),
+                child: Text(tr('Continue')),
               ),
             ),
           ],
@@ -396,7 +400,9 @@ class _ConnectSheetState extends State<_ConnectSheet> {
                     ),
                     Text(
                       peer.viaInternet
-                          ? 'Over the internet · ID ${InternetId.format(peer.internetId!)}'
+                          ? tr('Over the internet · ID {id}', {
+                              'id': InternetId.format(peer.internetId!),
+                            })
                           : '${peer.platformLabel} · ${peer.address}',
                       style: TextStyle(color: scheme.onSurfaceVariant),
                     ),
@@ -412,13 +418,13 @@ class _ConnectSheetState extends State<_ConnectSheet> {
                 value: StreamMode.view,
                 enabled: _canView,
                 icon: const Icon(Icons.visibility_rounded),
-                label: const Text('View their screen'),
+                label: Text(tr('View their screen')),
               ),
               ButtonSegment(
                 value: StreamMode.share,
                 enabled: _canShare,
                 icon: const Icon(Icons.screen_share_rounded),
-                label: const Text('Share mine'),
+                label: Text(tr('Share mine')),
               ),
             ],
             selected: {_mode},
@@ -430,8 +436,8 @@ class _ConnectSheetState extends State<_ConnectSheet> {
             const SizedBox(height: 8),
             Text(
               !_canView
-                  ? 'iPhones and iPads can\'t share their screen yet.'
-                  : ScreenCapture.unsupportedReason,
+                  ? tr('iPhones and iPads can\'t share their screen yet.')
+                  : tr(ScreenCapture.unsupportedReason),
               style: t.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ],
@@ -442,15 +448,15 @@ class _ConnectSheetState extends State<_ConnectSheet> {
               onChanged: _connecting
                   ? null
                   : (v) => setState(() => _allowControl = v ?? false),
-              title: const Text('Let them control my screen'),
-              subtitle: const Text('You can turn it off any time.'),
+              title: Text(tr('Let them control my screen')),
+              subtitle: Text(tr('You can turn it off any time.')),
             ),
           const SizedBox(height: 20),
           if (_trusted) ...[
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: Icon(Icons.verified_user_rounded, color: scheme.primary),
-              title: const Text('Trusted: no code needed'),
+              title: Text(tr('Trusted: no code needed')),
               subtitle: _error == null
                   ? null
                   : Text(_error!, style: TextStyle(color: scheme.error)),
@@ -458,12 +464,14 @@ class _ConnectSheetState extends State<_ConnectSheet> {
                 onPressed: _connecting
                     ? null
                     : () => setState(() => _trusted = false),
-                child: const Text('Use code'),
+                child: Text(tr('Use code')),
               ),
             ),
           ] else ...[
             Text(
-              'Password, or the pairing code shown on ${peer.name}',
+              tr('Password, or the pairing code shown on {name}', {
+                'name': peer.name,
+              }),
               style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
@@ -483,9 +491,9 @@ class _ConnectSheetState extends State<_ConnectSheet> {
               style: t.titleLarge?.copyWith(letterSpacing: 2),
               decoration: InputDecoration(
                 counterText: '',
-                hintText: '123456 or password',
+                hintText: tr('123456 or password'),
                 suffixIcon: IconButton(
-                  tooltip: _showSecret ? 'Hide' : 'Show',
+                  tooltip: _showSecret ? tr('Hide') : tr('Show'),
                   icon: Icon(
                     _showSecret
                         ? Icons.visibility_off_rounded
@@ -513,7 +521,9 @@ class _ConnectSheetState extends State<_ConnectSheet> {
                     )
                   : const Icon(Icons.link_rounded),
               label: Text(
-                _connecting ? 'Waiting for ${peer.name} to accept…' : 'Connect',
+                _connecting
+                    ? tr('Waiting for {name} to accept…', {'name': peer.name})
+                    : tr('Connect'),
               ),
             ),
           ),

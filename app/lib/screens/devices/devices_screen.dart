@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
+import '../../l10n/strings.dart';
 import '../../models/peer_device.dart';
 import '../../services/connection/discovery_service.dart';
 import '../../widgets/app_footer.dart';
@@ -33,14 +34,14 @@ class DevicesScreen extends StatelessWidget {
       slivers: [
         SliverToBoxAdapter(
           child: PageHeader(
-            title: 'Devices',
-            subtitle: 'Connect to share or view a screen',
+            title: tr('Devices'),
+            subtitle: tr('Connect to share or view a screen'),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (qrScanSupported) ...[
                   IconButton.filledTonal(
-                    tooltip: 'Scan pairing QR',
+                    tooltip: tr('Scan pairing QR'),
                     onPressed: () => _scan(context),
                     icon: const Icon(Icons.qr_code_scanner_rounded),
                   ),
@@ -49,7 +50,7 @@ class DevicesScreen extends StatelessWidget {
                 FilledButton.tonalIcon(
                   onPressed: () => showPairingSheet(context),
                   icon: const Icon(Icons.qr_code_2_rounded),
-                  label: const Text('Pair'),
+                  label: Text(tr('Pair')),
                 ),
               ],
             ),
@@ -125,15 +126,17 @@ class _EmptyState extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             Text(
-              'Looking for devices…',
+              tr('Looking for devices…'),
               style: t.titleLarge?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             Text(
               DiscoveryService.canBroadcast
-                  ? 'Open BeamX on another device on the same Wi-Fi,\n'
-                        'or tap Pair to connect with a code.'
-                  : 'Tap Pair to connect with a code or QR.',
+                  ? tr(
+                      'Open BeamX on another device on the same Wi-Fi,\n'
+                      'or tap Pair to connect with a code.',
+                    )
+                  : tr('Tap Pair to connect with a code or QR.'),
               textAlign: TextAlign.center,
               style: t.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
             ),

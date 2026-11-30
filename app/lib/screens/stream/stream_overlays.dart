@@ -1,5 +1,8 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/strings.dart';
+import '../../services/platform/battery.dart';
 import '../../services/session/beam_session.dart';
 
 /// Dims the stream with a spinner while connecting or reconnecting.
@@ -18,7 +21,7 @@ class ConnectingOverlay extends StatelessWidget {
             const CircularProgressIndicator(),
             const SizedBox(height: 16),
             Text(
-              text,
+              tr(text),
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.white70),
             ),
@@ -43,13 +46,13 @@ class SharingPill extends StatelessWidget {
           color: Colors.red.shade600,
           borderRadius: BorderRadius.circular(999),
         ),
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.fiber_manual_record, size: 12, color: Colors.white),
-            SizedBox(width: 6),
+            const Icon(Icons.fiber_manual_record, size: 12, color: Colors.white),
+            const SizedBox(width: 6),
             Text(
-              'Your screen is being shared',
+              tr('Your screen is being shared'),
               style: TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.w600,
@@ -135,7 +138,8 @@ class ControlProblemBanner extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'Remote control needs permission. $problem',
+                        '${tr('Remote control needs permission.')} '
+                        '${tr(problem)}',
                         style: const TextStyle(color: Colors.white),
                       ),
                     ),
@@ -144,11 +148,60 @@ class ControlProblemBanner extends StatelessWidget {
                       style: TextButton.styleFrom(
                         foregroundColor: Colors.white,
                       ),
-                      child: const Text('Open settings'),
+                      child: Text(tr('Open settings')),
                     ),
                   ],
                 ),
               ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The other device's battery, when it's a phone or tablet that sends it.
+class BatteryChip extends StatelessWidget {
+  const BatteryChip({super.key, required this.battery});
+  final ValueListenable<BatteryLevel?> battery;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<BatteryLevel?>(
+      valueListenable: battery,
+      builder: (context, b, _) {
+        if (b == null) return const SizedBox.shrink();
+        final low = b.percent <= 15 && !b.charging;
+        final icon = b.charging
+            ? Icons.battery_charging_full_rounded
+            : low
+            ? Icons.battery_alert_rounded
+            : Icons.battery_std_rounded;
+        return Tooltip(
+          message: b.charging
+              ? tr('Other device: {percent}%, charging', {'percent': b.percent})
+              : tr('Other device: {percent}%', {'percent': b.percent}),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.6),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 16,
+                  color: low ? Colors.redAccent : Colors.white,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '${b.percent}%',
+                  style: const TextStyle(color: Colors.white, fontSize: 13),
+                ),
+              ],
             ),
           ),
         );

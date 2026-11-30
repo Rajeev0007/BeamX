@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import '../../core/format.dart';
 import '../../core/internet_id.dart';
 import '../../core/platform.dart';
+import '../../l10n/strings.dart';
 import '../../models/peer_device.dart';
 import '../storage/settings_store.dart';
 
@@ -63,7 +64,9 @@ class DiscoveryService {
       _timer = Timer.periodic(_interval, (_) => _tick());
       _tick();
     } on SocketException catch (e) {
-      error.value = 'Local discovery unavailable: ${e.message}';
+      error.value = tr('Local discovery unavailable: {error}', {
+        'error': e.message,
+      });
     }
   }
 

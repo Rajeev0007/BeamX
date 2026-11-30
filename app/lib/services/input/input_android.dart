@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 
+import '../../l10n/strings.dart';
 import 'input_injector.dart';
 
 /// Touch, text and media control of an Android phone through BeamX's
@@ -28,12 +29,12 @@ class AndroidInput implements InputInjector {
 
   @override
   String get permissionHelp => _controlEdition == false
-      ? 'This BeamX edition can\'t be controlled remotely (it installs '
+      ? msg('This BeamX edition can\'t be controlled remotely (it installs '
             'without Play Protect blocks). For remote control of this phone, '
-            'install "BeamX Control" from the Releases page.'
-      : 'Turn on BeamX in Settings → Accessibility → Installed apps (or '
+            'install "BeamX Control" from the Releases page.')
+      : msg('Turn on BeamX in Settings → Accessibility → Installed apps (or '
             'Downloaded apps). If Android says it\'s a restricted setting, open '
-            'Settings → Apps → BeamX → ⋮ → Allow restricted settings first.';
+            'Settings → Apps → BeamX → ⋮ → Allow restricted settings first.');
 
   @override
   Future<void> openPermissionSettings() async {

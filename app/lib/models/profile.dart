@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
 import 'settings.dart';
 
 /// A one-tap preset that applies a group of streaming settings.
@@ -18,8 +19,8 @@ class StreamProfile {
 
   static final builtIn = <StreamProfile>[
     StreamProfile(
-      name: 'Battery Saver',
-      description: '720p · 30 FPS · low data use',
+      name: msg('Battery Saver'),
+      description: msg('720p · 30 FPS · low data use'),
       icon: Icons.battery_saver_rounded,
       apply: (s) => s.copyWith(
         resolution: 720,
@@ -31,8 +32,8 @@ class StreamProfile {
       ),
     ),
     StreamProfile(
-      name: 'Balanced',
-      description: '1080p · 60 FPS · auto bitrate',
+      name: msg('Balanced'),
+      description: msg('1080p · 60 FPS · auto bitrate'),
       icon: Icons.tune_rounded,
       apply: (s) => s.copyWith(
         resolution: 1080,
@@ -43,8 +44,8 @@ class StreamProfile {
       ),
     ),
     StreamProfile(
-      name: 'High Quality',
-      description: '1440p · 60 FPS · sharp text for work',
+      name: msg('High Quality'),
+      description: msg('1440p · 60 FPS · sharp text for work'),
       icon: Icons.hd_rounded,
       apply: (s) => s.copyWith(
         resolution: 1440,
@@ -56,8 +57,8 @@ class StreamProfile {
       ),
     ),
     StreamProfile(
-      name: 'Gaming',
-      description: '1080p · 120 FPS · lowest lag',
+      name: msg('Gaming'),
+      description: msg('1080p · 120 FPS · lowest lag'),
       icon: Icons.sports_esports_rounded,
       apply: (s) => s.copyWith(
         resolution: 1080,
@@ -71,8 +72,8 @@ class StreamProfile {
       ),
     ),
     StreamProfile(
-      name: 'Movies',
-      description: '4K · 30 FPS · best picture and sound',
+      name: msg('Movies'),
+      description: msg('4K · 30 FPS · best picture and sound'),
       icon: Icons.movie_rounded,
       apply: (s) => s.copyWith(
         resolution: 2160,
@@ -101,7 +102,9 @@ class CustomProfile {
 
   String get summary {
     final r = values['resolution'], f = values['fps'];
-    return '${r == 2160 ? '4K' : '${r}p'} · $f FPS · '
-        '${values['autoBitrate'] == true ? 'auto bitrate' : '${(values['bitrateMbps'] as num?)?.round()} Mbps'}';
+    final rate = values['autoBitrate'] == true
+        ? tr('auto bitrate')
+        : '${(values['bitrateMbps'] as num?)?.round()} Mbps';
+    return '${r == 2160 ? '4K' : '${r}p'} · $f FPS · $rate';
   }
 }

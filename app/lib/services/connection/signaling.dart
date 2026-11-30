@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:async/async.dart';
 
+import '../../l10n/strings.dart';
+
 /// Carries signaling text messages: a direct WebSocket on the local network,
 /// or a session through the internet relay server.
 abstract class SignalingTransport {
@@ -94,15 +96,15 @@ class SignalingChannel {
     try {
       m = await _queue.next.timeout(timeout);
     } on TimeoutException {
-      throw SignalingException('The other device did not respond');
+      throw SignalingException(msg('The other device did not respond'));
     } on StateError {
-      throw SignalingException('Connection closed');
+      throw SignalingException(msg('Connection closed'));
     }
     if (m['t'] == type) return m;
     final reason = m['reason'];
     final code = m['code'];
     throw SignalingException(
-      reason is String && reason.length <= 200 ? reason : 'Connection refused',
+      reason is String && reason.length <= 200 ? reason : msg('Connection refused'),
       code: code is String && code.length <= 32 ? code : null,
     );
   }
@@ -138,6 +140,7 @@ class SignalingException implements Exception {
 
   /// Machine-readable reason, e.g. `untrusted` or `need-code`.
   final String? code;
+  /// The message in the app's language.
   @override
-  String toString() => message;
+  String toString() => tr(message);
 }

@@ -32,7 +32,7 @@ class _PasswordDialogState extends State<PasswordDialog> {
       return;
     }
     if (_a.text != _b.text) {
-      setState(() => _error = 'Passwords don\'t match');
+      setState(() => _error = tr('Passwords don\'t match'));
       return;
     }
     setState(() {
@@ -57,14 +57,16 @@ class _PasswordDialogState extends State<PasswordDialog> {
     );
     return AlertDialog(
       icon: const Icon(Icons.key_rounded, size: 36),
-      title: const Text('Set access password'),
+      title: Text(tr('Set access password')),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              'Anyone with this device\'s ID and this password can '
+            Text(
+              tr(
+                'Anyone with this device\'s ID and this password can '
               'connect. Use a long password you don\'t use anywhere else.',
+              ),
             ),
             const SizedBox(height: 16),
             TextField(
@@ -72,7 +74,7 @@ class _PasswordDialogState extends State<PasswordDialog> {
               obscureText: !_show,
               enabled: !_working,
               autofocus: true,
-              decoration: deco('Password'),
+              decoration: deco(tr('Password')),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -80,7 +82,7 @@ class _PasswordDialogState extends State<PasswordDialog> {
               obscureText: !_show,
               enabled: !_working,
               onSubmitted: (_) => _save(),
-              decoration: deco('Repeat password'),
+              decoration: deco(tr('Repeat password')),
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
@@ -95,7 +97,7 @@ class _PasswordDialogState extends State<PasswordDialog> {
       actions: [
         TextButton(
           onPressed: _working ? null : () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(tr('Cancel')),
         ),
         FilledButton(
           onPressed: _working ? null : _save,
@@ -104,7 +106,7 @@ class _PasswordDialogState extends State<PasswordDialog> {
                   dimension: 18,
                   child: CircularProgressIndicator(strokeWidth: 2.5),
                 )
-              : const Text('Save'),
+              : Text(tr('Save')),
         ),
       ],
     );

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:ffi/ffi.dart';
 
+import '../../l10n/strings.dart';
 import 'input_injector.dart';
 
 // CoreGraphics event bindings, written directly with dart:ffi.
@@ -165,8 +166,8 @@ class MacInput implements InputInjector {
 
   @override
   String get permissionHelp =>
-      'Allow BeamX in System Settings → Privacy & Security → Accessibility, '
-      'then turn remote control off and on again.';
+      msg('Allow BeamX in System Settings → Privacy & Security → Accessibility, '
+      'then turn remote control off and on again.');
 
   @override
   Future<void> openPermissionSettings() async {

@@ -23,15 +23,15 @@ class TransfersScreen extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 24),
       children: [
         PageHeader(
-          title: 'Transfers',
-          subtitle: 'Files and clipboard between connected devices',
+          title: tr('Transfers'),
+          subtitle: tr('Files and clipboard between connected devices'),
           trailing: ListenableBuilder(
             listenable: scope.transfers,
             builder: (context, _) => scope.transfers.items.isEmpty
                 ? const SizedBox.shrink()
                 : TextButton(
                     onPressed: scope.transfers.clearFinished,
-                    child: const Text('Clear'),
+                    child: Text(tr('Clear')),
                   ),
           ),
         ),
@@ -55,10 +55,13 @@ class TransfersScreen extends StatelessWidget {
                   vertical: 8,
                 ),
                 leading: const Icon(Icons.content_paste_rounded),
-                title: const Text('Shared clipboard'),
+                title: Text(tr('Shared clipboard')),
                 subtitle: Text(
-                  '${store.value.clipboardSync.label} · text copied on one '
-                  'device can be pasted on the other while connected',
+                  tr(
+                    '{mode} · text copied on one device can be pasted on the '
+                    'other while connected',
+                    {'mode': store.value.clipboardSync.label},
+                  ),
                 ),
                 trailing: Switch(
                   value: store.value.clipboardSync != ClipboardSync.off,
@@ -88,8 +91,7 @@ class TransfersScreen extends StatelessWidget {
                       color: scheme.onSurfaceVariant,
                     ),
                     const SizedBox(height: 8),
-                    Text(
-                      'No transfers yet',
+                    Text(tr('No transfers yet'),
                       style: TextStyle(color: scheme.onSurfaceVariant),
                     ),
                   ],
@@ -171,16 +173,21 @@ class _SendCardState extends State<_SendCard> {
           Icon(Icons.upload_file_rounded, size: 44, color: scheme.primary),
           const SizedBox(height: 12),
           Text(
-            s == null ? 'Not connected' : 'Send files to ${s.peerName}',
+            s == null
+                ? tr('Not connected')
+                : tr('Send files to {name}', {'name': s.peerName}),
             style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 4),
           Text(
             s == null
-                ? 'Start a session from Devices to send files'
+                ? tr('Start a session from Devices to send files')
                 : AppPlatform.isDesktop
-                ? 'Drop files here or choose them. They\'ll be asked to accept each one.'
-                : 'They\'ll be asked to accept each file',
+                ? tr(
+                    'Drop files here or choose them. They\'ll be asked to '
+                    'accept each one.',
+                  )
+                : tr('They\'ll be asked to accept each file'),
             textAlign: TextAlign.center,
             style: TextStyle(color: scheme.onSurfaceVariant),
           ),
@@ -191,7 +198,7 @@ class _SendCardState extends State<_SendCard> {
               builder: (context, ready, _) => FilledButton.icon(
                 onPressed: ready ? s.link.pickAndSend : null,
                 icon: const Icon(Icons.attach_file_rounded),
-                label: Text(ready ? 'Choose files' : 'Connecting…'),
+                label: Text(ready ? tr('Choose files') : tr('Connecting…')),
               ),
             ),
           ],
@@ -211,15 +218,24 @@ class _TransferTile extends StatelessWidget {
     final out = item.direction == TransferDirection.outgoing;
     final status = switch (item.status) {
       TransferStatus.waiting =>
-        out ? 'Waiting for ${item.peer} to accept' : 'Waiting',
-      TransferStatus.active =>
-        '${formatBytes(item.transferred)} of ${formatBytes(item.size)}',
+        out
+            ? tr('Waiting for {name} to accept', {'name': item.peer})
+            : tr('Waiting'),
+      TransferStatus.active => tr('{done} of {total}', {
+        'done': formatBytes(item.transferred),
+        'total': formatBytes(item.size),
+      }),
       TransferStatus.done =>
         out
-            ? 'Sent to ${item.peer} · ${formatBytes(item.size)}'
-            : 'Saved to ${item.path ?? 'Downloads'}',
-      TransferStatus.declined => '${item.peer} declined',
-      TransferStatus.failed => 'Failed: ${item.error ?? 'unknown error'}',
+            ? tr('Sent to {name} · {size}', {
+                'name': item.peer,
+                'size': formatBytes(item.size),
+              })
+            : tr('Saved to {path}', {'path': item.path ?? tr('Downloads')}),
+      TransferStatus.declined => tr('{name} declined', {'name': item.peer}),
+      TransferStatus.failed => tr('Failed: {error}', {
+        'error': tr(item.error ?? msg('unknown error')),
+      }),
     };
     final icon = switch (item.status) {
       TransferStatus.done => Icons.check_circle_rounded,

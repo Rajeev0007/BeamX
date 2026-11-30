@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
+import '../../l10n/strings.dart';
 import '../../models/peer_device.dart';
 import '../../services/internet/internet_relay.dart';
 import '../../services/security/trust_store.dart';
@@ -33,7 +34,7 @@ class InternetTrustedDevices extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
                         child: Text(
-                          'Your trusted devices · over the internet',
+                          tr('Your trusted devices · over the internet'),
                           style: Theme.of(context).textTheme.titleSmall
                               ?.copyWith(
                                 fontWeight: FontWeight.w700,
@@ -46,8 +47,9 @@ class InternetTrustedDevices extends StatelessWidget {
                           leading: const Icon(Icons.public_rounded),
                           title: Text(d.name),
                           subtitle: Text(
-                            'Internet ID '
-                            '${InternetId.format(InternetId.of(d.id))}',
+                            tr('Internet ID {id}', {
+                              'id': InternetId.format(InternetId.of(d.id)),
+                            }),
                           ),
                           trailing: const Icon(Icons.arrow_forward_rounded),
                           onTap: () => showPairingSheet(

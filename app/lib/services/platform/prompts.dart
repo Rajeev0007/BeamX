@@ -2,6 +2,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
+import '../../l10n/strings.dart';
 
 /// The app's navigator, so dialogs can be shown from outside widgets.
 final navigatorKey = GlobalKey<NavigatorState>();
@@ -43,16 +44,16 @@ class _DialogPrompts extends Prompts {
       context: ctx,
       builder: (d) => AlertDialog(
         icon: const Icon(Icons.file_download_rounded, size: 36),
-        title: Text('$from wants to send you a file'),
+        title: Text(tr('{name} wants to send you a file', {'name': from})),
         content: Text('$name\n${formatBytes(size)}'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(d, false),
-            child: const Text('Decline'),
+            child: Text(tr('Decline')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(d, true),
-            child: const Text('Save'),
+            child: Text(tr('Save')),
           ),
         ],
       ),
@@ -69,7 +70,7 @@ class _DialogPrompts extends Prompts {
     return showDialog<DesktopCapturerSource>(
       context: ctx,
       builder: (d) => SimpleDialog(
-        title: const Text('Which screen do you want to share?'),
+        title: Text(tr('Which screen do you want to share?')),
         children: [
           for (var i = 0; i < sources.length; i++)
             SimpleDialogOption(
@@ -77,9 +78,11 @@ class _DialogPrompts extends Prompts {
               child: ListTile(
                 leading: const Icon(Icons.monitor_rounded),
                 title: Text(
-                  sources[i].name.isEmpty ? 'Screen ${i + 1}' : sources[i].name,
+                  sources[i].name.isEmpty
+                      ? tr('Screen {number}', {'number': i + 1})
+                      : sources[i].name,
                 ),
-                subtitle: i == 0 ? const Text('Main screen') : null,
+                subtitle: i == 0 ? Text(tr('Main screen')) : null,
               ),
             ),
         ],

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:ffi/ffi.dart';
 
+import '../../l10n/strings.dart';
 import 'input_injector.dart';
 
 // X11 + XTest bindings, written directly with dart:ffi.
@@ -193,9 +194,9 @@ class LinuxInput implements InputInjector {
 
   @override
   String get permissionHelp => _isWayland
-      ? 'Remote control needs an X11 session. Log out and choose '
-            '"Ubuntu on Xorg" (or your desktop\'s X11 option) at the login screen.'
-      : 'Install the XTest library: sudo apt install libxtst6';
+      ? msg('Remote control needs an X11 session. Log out and choose '
+            '"Ubuntu on Xorg" (or your desktop\'s X11 option) at the login screen.')
+      : msg('Install the XTest library: sudo apt install libxtst6');
 
   @override
   Future<void> openPermissionSettings() async {}

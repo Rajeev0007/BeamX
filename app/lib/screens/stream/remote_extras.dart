@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/strings.dart';
 import '../../services/session/data_link.dart';
 
 void _press(DataLink link, String key) {
@@ -34,40 +35,43 @@ Future<void> showMediaRemote(BuildContext context, DataLink link) {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('Media remote', style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            tr('Media remote'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           const SizedBox(height: 16),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              btn(Icons.skip_previous_rounded, 'Previous', 'media_prev'),
+              btn(Icons.skip_previous_rounded, tr('Previous'), 'media_prev'),
               btn(
                 Icons.play_arrow_rounded,
-                'Play / pause',
+                tr('Play / pause'),
                 'media_play',
                 big: true,
               ),
-              btn(Icons.skip_next_rounded, 'Next', 'media_next'),
+              btn(Icons.skip_next_rounded, tr('Next'), 'media_next'),
             ],
           ),
           const SizedBox(height: 16),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              btn(Icons.volume_down_rounded, 'Volume −', 'vol_down'),
-              btn(Icons.volume_off_rounded, 'Mute', 'vol_mute'),
-              btn(Icons.volume_up_rounded, 'Volume +', 'vol_up'),
+              btn(Icons.volume_down_rounded, tr('Volume −'), 'vol_down'),
+              btn(Icons.volume_off_rounded, tr('Mute'), 'vol_mute'),
+              btn(Icons.volume_up_rounded, tr('Volume +'), 'vol_up'),
             ],
           ),
           const Divider(height: 32),
-          Text('Slides', style: Theme.of(context).textTheme.titleSmall),
+          Text(tr('Slides'), style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              btn(Icons.chevron_left_rounded, 'Back', 'left', big: true),
-              btn(Icons.slideshow_rounded, 'Start (F5)', 'f5'),
-              btn(Icons.close_fullscreen_rounded, 'End (Esc)', 'escape'),
-              btn(Icons.chevron_right_rounded, 'Next', 'right', big: true),
+              btn(Icons.chevron_left_rounded, tr('Back'), 'left', big: true),
+              btn(Icons.slideshow_rounded, tr('Start (F5)'), 'f5'),
+              btn(Icons.close_fullscreen_rounded, tr('End (Esc)'), 'escape'),
+              btn(Icons.chevron_right_rounded, tr('Next'), 'right', big: true),
             ],
           ),
         ],
@@ -198,7 +202,7 @@ class GamepadOverlay extends StatelessWidget {
                   key('Start', size: 56),
                   const SizedBox(width: 16),
                   IconButton.filled(
-                    tooltip: 'Close gamepad',
+                    tooltip: tr('Close gamepad'),
                     onPressed: onClose,
                     icon: const Icon(Icons.close_rounded),
                   ),

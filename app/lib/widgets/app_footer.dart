@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/credits.dart';
+import '../l10n/strings.dart';
 import '../screens/legal/legal_screen.dart';
 
 /// "BeamX 1.0.2 · © 2026 Rajeev Development · Terms · Privacy" plus the
@@ -44,7 +45,7 @@ class AppFooter extends StatelessWidget {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    'Official build',
+                    tr('Official build'),
                     style: small?.copyWith(color: Colors.green),
                   ),
                 ],
@@ -60,7 +61,9 @@ class AppFooter extends StatelessWidget {
                   const SizedBox(width: 4),
                   Flexible(
                     child: Text(
-                      'Unofficial build: not signed by ${Credits.developer}',
+                      tr('Unofficial build: not signed by {developer}', {
+                        'developer': Credits.developer,
+                      }),
                       style: small?.copyWith(color: scheme.error),
                     ),
                   ),
@@ -79,11 +82,11 @@ class AppFooter extends StatelessWidget {
                 'BeamX ${Credits.version} · ${Credits.copyright} ·',
                 style: small,
               ),
-              link('Terms', 'Terms of Service', 'TERMS.md'),
+              link(tr('Terms'), tr('Terms of Service'), 'TERMS.md'),
               Text('·', style: small),
-              link('Privacy', 'Privacy Policy', 'PRIVACY.md'),
+              link(tr('Privacy'), tr('Privacy Policy'), 'PRIVACY.md'),
               Text('·', style: small),
-              link('Licence', 'Licence and credits', 'NOTICE'),
+              link(tr('Licence'), tr('Licence and credits'), 'NOTICE'),
             ],
           ),
         ],

@@ -32,13 +32,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           padding: const EdgeInsets.only(bottom: 32),
           children: [
             PageHeader(
-              title: 'Settings',
-              subtitle: 'Profile: ${s.activeProfile}',
+              title: tr('Settings'),
+              subtitle: tr('Profile: {name}', {'name': tr(s.activeProfile)}),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
               child: SearchBar(
-                hintText: 'Search settings',
+                hintText: tr('Search settings'),
                 leading: const Icon(Icons.search_rounded),
                 elevation: const WidgetStatePropertyAll(0),
                 onChanged: (v) => setState(() => _query = v.trim()),
@@ -47,13 +47,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             if (sections.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(48),
-                child: Center(child: Text('No settings match your search')),
+                child: Center(child: Text(tr('No settings match your search'))),
               ),
             for (final entry in sections.entries) ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(32, 20, 24, 8),
                 child: Text(
-                  entry.key.toUpperCase(),
+                  tr(entry.key).toUpperCase(),
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
                     color: Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.w700,

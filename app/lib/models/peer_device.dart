@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/internet_id.dart';
+import '../l10n/strings.dart';
 
 /// Another BeamX device found on the network.
 @immutable
@@ -62,6 +63,6 @@ class PeerDevice {
     'macos' => 'macOS',
     'windows' => 'Windows',
     'linux' => 'Linux',
-    _ => 'Unknown',
+    _ => tr('Unknown'),
   };
 }
