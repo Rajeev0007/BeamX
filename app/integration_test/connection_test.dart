@@ -3,24 +3,23 @@
 // Run in CI under Xvfb:  flutter test integration_test -d linux
 import 'dart:async';
 import 'dart:io';
-
-import 'package:beamx/models/peer_device.dart';
-import 'package:beamx/models/settings.dart';
-import 'package:beamx/services/beam_session.dart';
-import 'package:beamx/services/connection_service.dart';
-import 'package:beamx/services/diag_log.dart';
-import 'package:beamx/services/discovery_service.dart';
-import 'package:beamx/services/pairing_service.dart';
-import 'package:beamx/services/password_auth.dart';
-import 'package:beamx/services/relay_client.dart';
-import 'package:beamx/services/settings_store.dart';
-import 'package:beamx/services/transfer_service.dart';
-import 'package:beamx/services/trust_store.dart';
 import 'dart:math';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:beamx/core/diag_log.dart';
+import 'package:beamx/models/peer_device.dart';
+import 'package:beamx/models/settings.dart';
+import 'package:beamx/services/connection/connection_service.dart';
+import 'package:beamx/services/connection/discovery_service.dart';
+import 'package:beamx/services/internet/internet_relay.dart';
+import 'package:beamx/services/security/pairing_service.dart';
+import 'package:beamx/services/security/password_auth.dart';
+import 'package:beamx/services/security/trust_store.dart';
+import 'package:beamx/services/session/beam_session.dart';
+import 'package:beamx/services/session/transfer_service.dart';
+import 'package:beamx/services/storage/settings_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Device {

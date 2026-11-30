@@ -27,7 +27,7 @@ function peer(id) {
   return { ws, next, close: () => (clearInterval(hb), ws.close()) };
 }
 
-// Same wrapping as app/lib/services/peerjs_relay.dart.
+// Same wrapping as app/lib/services/internet/peerjs_relay.dart.
 const wrap = (dst, msg) => JSON.stringify({
   type: 'CANDIDATE',
   dst,

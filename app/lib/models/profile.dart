@@ -85,3 +85,23 @@ class StreamProfile {
     ),
   ];
 }
+
+/// A user-saved set of streaming settings.
+class CustomProfile {
+  const CustomProfile(this.name, this.values);
+
+  /// The settings a profile stores.
+  static const keys = [
+    'resolution', 'fps', 'autoBitrate', 'bitrateMbps', 'codec', //
+    'audioEnabled', 'audioOutput', 'micSharing', 'showStatsOverlay', 'viewOnly',
+  ];
+
+  final String name;
+  final Map<String, dynamic> values;
+
+  String get summary {
+    final r = values['resolution'], f = values['fps'];
+    return '${r == 2160 ? '4K' : '${r}p'} · $f FPS · '
+        '${values['autoBitrate'] == true ? 'auto bitrate' : '${(values['bitrateMbps'] as num?)?.round()} Mbps'}';
+  }
+}

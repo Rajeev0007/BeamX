@@ -1,15 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../app_scope.dart';
-import '../services/beam_session.dart';
-import '../services/connection_service.dart';
-import 'devices_screen.dart';
-import 'incoming_request_dialog.dart';
-import 'profiles_screen.dart';
-import 'settings_screen.dart';
-import 'stream_screen.dart';
-import 'terms_gate.dart';
-import 'transfers_screen.dart';
+import '../app/app_scope.dart';
+import '../services/connection/connection_service.dart';
+import '../services/session/beam_session.dart';
+import 'devices/devices_screen.dart';
+import 'legal/terms_gate.dart';
+import 'pairing/incoming_request_dialog.dart';
+import 'profiles/profiles_screen.dart';
+import 'settings/settings_screen.dart';
+import 'stream/stream_screen.dart';
+import 'transfers/transfers_screen.dart';
 
 class _Destination {
   const _Destination(this.label, this.icon, this.selectedIcon);

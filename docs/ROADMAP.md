@@ -39,7 +39,7 @@
 - [x] Mute button on the viewing device
 - [x] Turn sound off in Settings → Audio
 - [ ] System sound from Android and macOS (needs native audio capture)
-- [ ] Microphone sharing
+- [x] Microphone sharing (added in v0.10)
 
 ## v0.6: Extras ✅
 - [x] Screenshots of the stream on every platform
@@ -115,11 +115,9 @@
 ## Later
 - [ ] Phone notifications, messages and battery on the PC
 - [ ] Calls through the PC
-- [ ] Phone as second monitor or webcam
+- [ ] Phone as webcam, microphone or second monitor
 - [ ] iPhone screen sharing; Android and Mac system sound
 - [ ] Recording on Windows and Linux
 - [ ] Whiteboard / drawing on the shared screen
 - [ ] More languages
-- [ ] Recording on Windows and Linux
-- [ ] Phone as webcam, microphone or second monitor
 - [ ] Linux AppImage and Flathub

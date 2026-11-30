@@ -38,6 +38,7 @@ iptables -C INPUT -p udp -m multiport --dports 3478,49160:49200 -j ACCEPT 2>/dev
 
 docker compose up -d --build
 echo
-echo "Done. In BeamX → Settings → Internet server, enter:"
+echo "Done. In BeamX → Settings, turn on Connect from anywhere and enter this"
+echo "under Your own internet server:"
 echo "  wss://$DOMAIN/beamx"
 echo "Check it works: https://$DOMAIN/health"

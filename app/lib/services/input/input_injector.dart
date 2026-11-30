@@ -111,6 +111,14 @@ abstract class InputInjector {
     return null;
   }
 
+  /// Whether this device can be remote-controlled at all (not iOS). Cheap to
+  /// call from build methods, unlike [create].
+  static bool get supported =>
+      Platform.isWindows ||
+      Platform.isMacOS ||
+      Platform.isLinux ||
+      Platform.isAndroid;
+
   /// True if the OS currently lets BeamX control this device.
   Future<bool> isReady();
 

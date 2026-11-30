@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../screens/legal_screen.dart';
-import '../services/credits.dart';
+import '../core/credits.dart';
+import '../screens/legal/legal_screen.dart';
 
 /// "BeamX 1.0.2 · © 2026 Rajeev Development · Terms · Privacy" plus the
 /// official-build badge.

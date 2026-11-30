@@ -267,14 +267,34 @@ class BeamSettings {
       return fallback;
     }
 
+    // Imported files are untrusted: numbers outside the range the app can
+    // use (e.g. port 0, which made the connection server fail to start)
+    // fall back to the default.
+    int pickInt(String key, int fallback, int min, int max) {
+      final v = pick(key, fallback);
+      return v >= min && v <= max ? v : fallback;
+    }
+
+    double pickDouble(String key, double fallback, double min, double max) {
+      final v = pick(key, fallback);
+      return v.isFinite && v >= min && v <= max ? v : fallback;
+    }
+
+    String pickOneOf(String key, String fallback, Set<String> allowed) {
+      final v = pick(key, fallback);
+      return allowed.contains(v) ? v : fallback;
+    }
+
+    final name = pick('deviceName', d.deviceName).trim();
     return BeamSettings(
-      deviceName: pick('deviceName', d.deviceName),
+      deviceName:
+          name.isEmpty ? d.deviceName : (name.length > 40 ? name.substring(0, 40) : name),
       themeMode: pickEnum('themeMode', ThemeMode.values, d.themeMode),
-      accentIndex: pick('accentIndex', d.accentIndex),
-      resolution: pick('resolution', d.resolution),
-      fps: pick('fps', d.fps),
+      accentIndex: pickInt('accentIndex', d.accentIndex, 0, 63),
+      resolution: pickInt('resolution', d.resolution, 360, 2160),
+      fps: pickInt('fps', d.fps, 10, 120),
       autoBitrate: pick('autoBitrate', d.autoBitrate),
-      bitrateMbps: pick('bitrateMbps', d.bitrateMbps),
+      bitrateMbps: pickDouble('bitrateMbps', d.bitrateMbps, 1, 80),
       codec: pickEnum('codec', VideoCodec.values, d.codec),
       encoder: pickEnum('encoder', Encoder.values, d.encoder),
       audioEnabled: pick('audioEnabled', d.audioEnabled),
@@ -282,10 +302,10 @@ class BeamSettings {
       micSharing: pick('micSharing', d.micSharing),
       connectionMode:
           pickEnum('connectionMode', ConnectionMode.values, d.connectionMode),
-      port: pick('port', d.port),
+      port: pickInt('port', d.port, 1024, 65535),
       signalingServer: pick('signalingServer', d.signalingServer),
       autoConnectTrusted: pick('autoConnectTrusted', d.autoConnectTrusted),
-      pointerSpeed: pick('pointerSpeed', d.pointerSpeed),
+      pointerSpeed: pickDouble('pointerSpeed', d.pointerSpeed, 0.2, 3),
       viewOnly: pick('viewOnly', d.viewOnly),
       showStatsOverlay: pick('showStatsOverlay', d.showStatsOverlay),
       screenOffWhileMirroring:
@@ -301,8 +321,10 @@ class BeamSettings {
       passwordControl: pick('passwordControl', d.passwordControl),
       internetEnabled: pick('internetEnabled', d.internetEnabled),
       saveFolder: pick('saveFolder', d.saveFolder),
-      orientation: pick('orientation', d.orientation),
-      gamepadPreset: pick('gamepadPreset', d.gamepadPreset),
+      orientation: pickOneOf(
+          'orientation', d.orientation, const {'auto', 'portrait', 'landscape'}),
+      gamepadPreset:
+          pickOneOf('gamepadPreset', d.gamepadPreset, const {'arrows', 'wasd'}),
     );
   }
 }

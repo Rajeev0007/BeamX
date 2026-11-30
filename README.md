@@ -86,14 +86,31 @@ Planned work: [roadmap](docs/ROADMAP.md).
 ## For developers
 
 ```
-app/                Flutter app (one codebase for all 5 platforms)
-  lib/services/     Connections, WebRTC sessions, pairing, input, transfers
-  lib/screens/      Devices, streaming, transfers, profiles, settings
-  native/android/   Accessibility service for remote control (Kotlin)
-  tool/             Platform setup, installers, version numbers
-server/             Optional internet server (Node.js, no dependencies)
-.github/workflows/  Builds, releases, tests, security scorecard
-docs/               Install guide, owner setup guide, roadmap
+app/                      Flutter app (one codebase for all 5 platforms)
+  lib/
+    main.dart             Creates the services and starts the app
+    app/                  App widget, theme, service container (AppScope)
+    core/                 Small shared helpers: log, credits, formatting,
+                          platform checks, Internet ID
+    models/               Plain data: settings, devices, profiles, quality
+    services/
+      connection/         Local server, handshake, signaling, discovery
+      internet/           "Connect from anywhere": own server and PeerJS
+      security/           Pairing codes, passwords, trusted devices
+      session/            WebRTC session, data channel (files, clipboard,
+                          input), encoder settings, transfer list
+      input/              Remote control per OS (Win32, X11, macOS, Android)
+      platform/           Screen capture, windows, save folder, dialogs
+      storage/            Saved settings and profiles
+    screens/              One folder per screen: devices, pairing, stream,
+                          settings, profiles, transfers, legal
+    widgets/              Widgets shared by several screens
+  integration_test/       Two-device connection and quality tests
+  native/android/         Accessibility service for remote control (Kotlin)
+  tool/                   Platform setup, installers, version numbers
+server/                   Optional internet server (Node.js, no dependencies)
+.github/workflows/        Builds, releases, tests, security scorecard
+docs/                     Install guide, owner setup guide, roadmap
 ```
 
 Build it yourself with the [Flutter SDK](https://docs.flutter.dev/get-started/install) (stable):

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/internet_id.dart';
+
 /// Another BeamX device found on the network.
 @immutable
 class PeerDevice {
@@ -13,6 +15,24 @@ class PeerDevice {
     this.internetId,
     this.hidden = false,
   });
+
+  /// A device reached through the internet server by its 9-digit ID.
+  /// [id] and [name] are known for trusted devices; otherwise placeholders.
+  factory PeerDevice.internet(
+    String internetId, {
+    String? id,
+    String? name,
+    String platform = 'unknown',
+  }) =>
+      PeerDevice(
+        id: id ?? 'internet-$internetId',
+        name: name ?? 'BeamX ${InternetId.format(internetId)}',
+        platform: platform,
+        address: 'internet',
+        port: 0,
+        lastSeen: DateTime.now(),
+        internetId: internetId,
+      );
 
   final String id;
   final String name;
