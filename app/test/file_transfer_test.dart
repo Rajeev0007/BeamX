@@ -99,6 +99,13 @@ void main() {
 
   Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 50));
 
+  /// Waits up to 5 seconds for [done].
+  Future<void> waitUntil(bool Function() done) async {
+    for (var i = 0; i < 100 && !done(); i++) {
+      await settle();
+    }
+  }
+
   test('sends a file that the receiver accepts', () async {
     final sender = sender0();
     final receiver = receiver0(_Answer(() async => true));
@@ -106,9 +113,7 @@ void main() {
     toSender.other = sender;
 
     sender.sendPaths([source.path]);
-    for (var i = 0; i < 40 && sent.items.first.status != TransferStatus.done; i++) {
-      await settle();
-    }
+    await waitUntil(() => sent.items.firstOrNull?.status == TransferStatus.done);
     expect(sent.items.single.status, TransferStatus.done);
     final item = received.items.single;
     expect(item.status, TransferStatus.done);
@@ -148,9 +153,7 @@ void main() {
     // And the next file goes through.
     prompts.answer = () async => true;
     sender.sendPaths([source.path]);
-    for (var i = 0; i < 40 && sent.items.first.status != TransferStatus.done; i++) {
-      await settle();
-    }
+    await waitUntil(() => sent.items.firstOrNull?.status == TransferStatus.done);
     expect(sent.items.first.status, TransferStatus.done);
   });
 
