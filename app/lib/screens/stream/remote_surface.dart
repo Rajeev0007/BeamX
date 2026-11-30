@@ -348,7 +348,7 @@ class _RemoteSurfaceState extends State<RemoteSurface> {
     if (named == null && printable && (!shortcut || altGr)) {
       // The other device must not see Ctrl+Alt held while the text arrives.
       if (altGr) _releaseModifiers(const {'ctrl', 'alt'});
-      _send({'e': 'text', 's': char!});
+      _send({'e': 'text', 's': char});
       return KeyEventResult.handled;
     }
     final name = named ?? _shortcutName(e.logicalKey);

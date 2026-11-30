@@ -30,19 +30,14 @@ abstract class FileTransferChannel {
 class FileTransfer {
   FileTransfer({
     required this.peerName,
-    required FileTransferChannel channel,
-    required TransferService transfers,
-    required String Function() saveFolder,
-    Prompts prompts = Prompts.dialogs,
+    required this._channel,
+    required this._transfers,
+    required this._saveFolder,
+    this._prompts = Prompts.dialogs,
     // Shorter in tests.
-    Duration answerTimeout = const Duration(seconds: 120),
-    Duration incomingTimeout = const Duration(seconds: 90),
-  })  : _channel = channel,
-        _transfers = transfers,
-        _saveFolder = saveFolder,
-        _prompts = prompts,
-        _answerTimeout = answerTimeout,
-        _incomingTimeout = incomingTimeout;
+    this._answerTimeout = const Duration(seconds: 120),
+    this._incomingTimeout = const Duration(seconds: 90),
+  });
 
   static const _chunk = 16 * 1024;
   static const _maxBuffered = 1024 * 1024;
