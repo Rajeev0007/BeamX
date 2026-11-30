@@ -54,8 +54,9 @@ sealed class RemoteInput {
         );
       case 'key':
         final k = m['k'], d = m['d'];
-        if (k is! String || !remoteKeyNames.contains(k) || d is! bool)
+        if (k is! String || !remoteKeyNames.contains(k) || d is! bool) {
           return null;
+        }
         return KeyPress(k, d);
       case 'text':
         final s = m['s'];
@@ -63,8 +64,9 @@ sealed class RemoteInput {
         return TypeText(s);
       case 'nav':
         final a = m['a'];
-        if (a is! String || !const {'back', 'home', 'recents'}.contains(a))
+        if (a is! String || !const {'back', 'home', 'recents'}.contains(a)) {
           return null;
+        }
         return NavAction(a);
     }
     return null;

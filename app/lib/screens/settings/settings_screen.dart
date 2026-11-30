@@ -46,8 +46,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
             if (sections.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(48),
+              Padding(
+                padding: const EdgeInsets.all(48),
                 child: Center(child: Text(tr('No settings match your search'))),
               ),
             for (final entry in sections.entries) ...[

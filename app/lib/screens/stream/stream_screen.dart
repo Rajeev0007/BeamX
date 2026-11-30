@@ -79,8 +79,9 @@ class _StreamScreenState extends State<StreamScreen> {
     if (_settings != null) return;
     _settings = AppScope.of(context).settings..addListener(_onSettings);
     _controlOn = !_settings!.value.viewOnly;
-    if (!s.isSharer && _settings!.value.alwaysOnTop)
+    if (!s.isSharer && _settings!.value.alwaysOnTop) {
       WindowControl.setOnTop(true);
+    }
   }
 
   @override

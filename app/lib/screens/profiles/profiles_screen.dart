@@ -21,7 +21,7 @@ class ProfilesScreen extends StatelessWidget {
         final custom = store.customProfiles.value;
         return CustomScrollView(
           slivers: [
-            const SliverToBoxAdapter(
+            SliverToBoxAdapter(
               child: PageHeader(
                 title: tr('Profiles'),
                 subtitle: tr('Switch your whole setup with one tap'),

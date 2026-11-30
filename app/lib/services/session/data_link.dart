@@ -254,8 +254,9 @@ class DataLink implements FileTransferChannel {
     final secret = m['secret'];
     if (id is! String || id != expectedPeerId) return;
     if (name is! String || platform is! String) return;
-    if (secret is! String || !RegExp(r'^[0-9a-f]{64}$').hasMatch(secret))
+    if (secret is! String || !RegExp(r'^[0-9a-f]{64}$').hasMatch(secret)) {
       return;
+    }
     _trust.rememberKey(
       id: id,
       name: cleanText(name, 40),

@@ -521,11 +521,11 @@ final settingsEntries = <SettingsEntry>[
     msg('End-to-end encryption'),
     'secure encrypt',
     (c, st, s) {
-      return const ListTile(
-        leading: Icon(Icons.lock_rounded),
+      return ListTile(
+        leading: const Icon(Icons.lock_rounded),
         title: Text(tr('End-to-end encryption')),
         subtitle: Text(tr('Always on. BeamX never sends unencrypted streams.')),
-        trailing: Icon(Icons.check_circle_rounded, color: Colors.green),
+        trailing: const Icon(Icons.check_circle_rounded, color: Colors.green),
       );
     },
   ),

@@ -197,8 +197,9 @@ class PeerJsRelay implements InternetRelay {
     if (payload is! Map) return null;
     final c = payload['candidate'];
     final text = c is Map ? c['candidate'] : null;
-    if (text is! String || text.length > SignalingChannel.maxMessageBytes)
+    if (text is! String || text.length > SignalingChannel.maxMessageBytes) {
       return null;
+    }
     try {
       final m = jsonDecode(text);
       return m is Map && m['beamx'] == 1 ? m : null;
@@ -246,10 +247,10 @@ class PeerJsRelay implements InternetRelay {
         return;
       case 'ERROR':
         final p = m['payload'];
-        final msg = p is Map && p['msg'] is String
+        final text = p is Map && p['msg'] is String
             ? p['msg'] as String
             : msg('Server error');
-        _lost(msg.length > 120 ? msg.substring(0, 120) : msg);
+        _lost(text.length > 120 ? text.substring(0, 120) : text);
         return;
       case 'EXPIRE':
         // A message to a device that isn't online expired.
@@ -300,8 +301,9 @@ class PeerJsRelay implements InternetRelay {
             t.peer != from ||
             i is! int ||
             n is! int ||
-            d is! String)
+            d is! String) {
           return;
+        }
         if (n < 2 || n > 8 || i < 0 || i >= n) return;
         if (i == 0) t._parts.clear();
         if (t._parts.length != i) return; // out of order: drop
@@ -309,8 +311,9 @@ class PeerJsRelay implements InternetRelay {
         if (t._parts.length == n) {
           final whole = t._parts.join();
           t._parts.clear();
-          if (whole.length <= SignalingChannel.maxMessageBytes)
+          if (whole.length <= SignalingChannel.maxMessageBytes) {
             t._incoming.add(whole);
+          }
         }
       case 'hangup':
         final t = _sessions[sid];
@@ -323,9 +326,10 @@ class PeerJsRelay implements InternetRelay {
     }
   }
 
-  static const _offline =
-      msg('That device is not online. Check that BeamX is open on it and '
-      '"Connect from anywhere" is on.');
+  static String get _offline => msg(
+    'That device is not online. Check that BeamX is open on it and '
+    '"Connect from anywhere" is on.',
+  );
 
   @override
   Future<SignalingTransport> dial(String targetId) async {

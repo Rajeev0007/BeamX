@@ -160,8 +160,9 @@ class BeamSession extends ChangeNotifier {
       // Find the mid of the audio section the sharer offered as recvonly.
       String? mid;
       for (final section in offerSdp.split(RegExp(r'\r?\nm=')).skip(1)) {
-        if (!section.startsWith('audio') || !section.contains('a=recvonly'))
+        if (!section.startsWith('audio') || !section.contains('a=recvonly')) {
           continue;
+        }
         mid = RegExp(r'a=mid:(\S+)').firstMatch(section)?.group(1);
       }
       if (mid == null) return; // older BeamX on the other side
