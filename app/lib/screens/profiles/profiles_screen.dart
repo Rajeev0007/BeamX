@@ -35,36 +35,38 @@ class ProfilesScreen extends StatelessWidget {
                   crossAxisSpacing: 16,
                   mainAxisSpacing: 16,
                 ),
-                delegate: SliverChildBuilderDelegate(
-                  (context, i) {
-                    final p = StreamProfile.builtIn[i];
-                    return _ProfileCard(
-                      profile: p,
-                      selected: p.name == active,
-                      onTap: () {
-                        store.update(p.apply);
-                        ScaffoldMessenger.of(context)
-                          ..hideCurrentSnackBar()
-                          ..showSnackBar(SnackBar(
+                delegate: SliverChildBuilderDelegate((context, i) {
+                  final p = StreamProfile.builtIn[i];
+                  return _ProfileCard(
+                    profile: p,
+                    selected: p.name == active,
+                    onTap: () {
+                      store.update(p.apply);
+                      ScaffoldMessenger.of(context)
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(
+                          SnackBar(
                             content: Text('${p.name} profile applied'),
                             behavior: SnackBarBehavior.floating,
-                          ));
-                      },
-                    );
-                  },
-                  childCount: StreamProfile.builtIn.length,
-                ),
+                          ),
+                        );
+                    },
+                  );
+                }, childCount: StreamProfile.builtIn.length),
               ),
             ),
             if (custom.isNotEmpty) ...[
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(32, 24, 24, 12),
-                  child: Text('YOUR PROFILES',
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.primary,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.2)),
+                  child: Text(
+                    'YOUR PROFILES',
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.primary,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
                 ),
               ),
               SliverPadding(
@@ -76,37 +78,34 @@ class ProfilesScreen extends StatelessWidget {
                     crossAxisSpacing: 16,
                     mainAxisSpacing: 16,
                   ),
-                  delegate: SliverChildBuilderDelegate(
-                    (context, i) {
-                      final p = custom[i];
-                      return Stack(
-                        children: [
-                          Positioned.fill(
-                            child: _ProfileCard(
-                              profile: StreamProfile(
-                                name: p.name,
-                                description: p.summary,
-                                icon: Icons.bookmark_rounded,
-                                apply: (s) => s,
-                              ),
-                              selected: p.name == active,
-                              onTap: () => store.applyProfile(p),
+                  delegate: SliverChildBuilderDelegate((context, i) {
+                    final p = custom[i];
+                    return Stack(
+                      children: [
+                        Positioned.fill(
+                          child: _ProfileCard(
+                            profile: StreamProfile(
+                              name: p.name,
+                              description: p.summary,
+                              icon: Icons.bookmark_rounded,
+                              apply: (s) => s,
                             ),
+                            selected: p.name == active,
+                            onTap: () => store.applyProfile(p),
                           ),
-                          Positioned(
-                            top: 4,
-                            right: 40,
-                            child: IconButton(
-                              tooltip: 'Delete profile',
-                              icon: const Icon(Icons.delete_outline_rounded),
-                              onPressed: () => store.deleteProfile(p.name),
-                            ),
+                        ),
+                        Positioned(
+                          top: 4,
+                          right: 40,
+                          child: IconButton(
+                            tooltip: 'Delete profile',
+                            icon: const Icon(Icons.delete_outline_rounded),
+                            onPressed: () => store.deleteProfile(p.name),
                           ),
-                        ],
-                      );
-                    },
-                    childCount: custom.length,
-                  ),
+                        ),
+                      ],
+                    );
+                  }, childCount: custom.length),
                 ),
               ),
             ],
@@ -127,12 +126,14 @@ class ProfilesScreen extends StatelessWidget {
                       label: const Text('Export settings'),
                       onPressed: () async {
                         await Clipboard.setData(
-                            ClipboardData(text: store.exportJson()));
+                          ClipboardData(text: store.exportJson()),
+                        );
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                  content:
-                                      Text('Settings copied to clipboard')));
+                            const SnackBar(
+                              content: Text('Settings copied to clipboard'),
+                            ),
+                          );
                         }
                       },
                     ),
@@ -141,13 +142,16 @@ class ProfilesScreen extends StatelessWidget {
                       label: const Text('Import from clipboard'),
                       onPressed: () async {
                         final data = await Clipboard.getData('text/plain');
-                        final ok = data?.text != null &&
-                            store.importJson(data!.text!);
+                        final ok =
+                            data?.text != null && store.importJson(data!.text!);
                         if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                              content: Text(ok
-                                  ? 'Settings imported'
-                                  : 'Clipboard does not contain BeamX settings')));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                ok ? 'Settings imported' : 'Clipboard does not contain BeamX settings',
+                              ),
+                            ),
+                          );
                         }
                       },
                     ),
@@ -176,10 +180,14 @@ Future<void> _saveProfile(BuildContext context, SettingsStore store) async {
         onSubmitted: (v) => Navigator.pop(d, v.trim()),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
+        TextButton(
+          onPressed: () => Navigator.pop(d),
+          child: const Text('Cancel'),
+        ),
         FilledButton(
-            onPressed: () => Navigator.pop(d, c.text.trim()),
-            child: const Text('Save')),
+          onPressed: () => Navigator.pop(d, c.text.trim()),
+          child: const Text('Save'),
+        ),
       ],
     ),
   );
@@ -188,7 +196,10 @@ Future<void> _saveProfile(BuildContext context, SettingsStore store) async {
   if (StreamProfile.builtIn.any((p) => p.name == name)) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('That name is used by a built-in profile')));
+        const SnackBar(
+          content: Text('That name is used by a built-in profile'),
+        ),
+      );
     }
     return;
   }
@@ -216,7 +227,9 @@ class _ProfileCard extends StatelessWidget {
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          color: selected ? scheme.primaryContainer : scheme.surfaceContainerLow,
+          color: selected
+              ? scheme.primaryContainer
+              : scheme.surfaceContainerLow,
           border: Border.all(
             color: selected ? scheme.primary : Colors.transparent,
             width: 2,
@@ -227,26 +240,33 @@ class _ProfileCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(profile.icon,
-                    color: selected ? scheme.primary : scheme.onSurfaceVariant),
+                Icon(
+                  profile.icon,
+                  color: selected ? scheme.primary : scheme.onSurfaceVariant,
+                ),
                 const Spacer(),
                 AnimatedScale(
                   scale: selected ? 1 : 0,
                   duration: const Duration(milliseconds: 250),
                   curve: Curves.easeOutBack,
-                  child: Icon(Icons.check_circle_rounded, color: scheme.primary),
+                  child: Icon(
+                    Icons.check_circle_rounded,
+                    color: scheme.primary,
+                  ),
                 ),
               ],
             ),
             const Spacer(),
-            Text(profile.name,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700)),
+            Text(
+              profile.name,
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
             const SizedBox(height: 2),
-            Text(profile.description,
-                style: TextStyle(color: scheme.onSurfaceVariant)),
+            Text(
+              profile.description,
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
           ],
         ),
       ),

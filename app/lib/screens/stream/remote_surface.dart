@@ -133,8 +133,10 @@ class _RemoteSurfaceState extends State<RemoteSurface> {
     widget.link.sendInput(e);
   }
 
-  bool get _gestures => const {'windows', 'macos', 'linux'}.contains(widget.platform);
-  bool _isTouch(PointerEvent e) => _gestures && e.kind == PointerDeviceKind.touch;
+  bool get _gestures =>
+      const {'windows', 'macos', 'linux'}.contains(widget.platform);
+  bool _isTouch(PointerEvent e) =>
+      _gestures && e.kind == PointerDeviceKind.touch;
 
   // ---------- Touch gestures (controlling a computer from a phone) ----------
 
@@ -209,7 +211,8 @@ class _RemoteSurfaceState extends State<RemoteSurface> {
       _scrollAccum += (last - c) * (2.0 * widget.scrollSpeed);
       if (_scrollAccum.distance > 6) _scrolled = true;
       final now = DateTime.now();
-      if (now.difference(_lastMove).inMilliseconds >= 16 && _scrollAccum != Offset.zero) {
+      if (now.difference(_lastMove).inMilliseconds >= 16 &&
+          _scrollAccum != Offset.zero) {
         _lastMove = now;
         _send({'e': 'wheel', 'dx': _scrollAccum.dx, 'dy': _scrollAccum.dy});
         _scrollAccum = Offset.zero;
@@ -260,7 +263,13 @@ class _RemoteSurfaceState extends State<RemoteSurface> {
       _keys(d.dx > 0 ? [base, 'tab'] : [base, 'shift', 'tab']);
     } else if (d.dy < 0) {
       // All windows: Task View / Mission Control / Activities.
-      _keys(mac ? ['ctrl', 'up'] : widget.platform == 'linux' ? ['meta'] : ['meta', 'tab']);
+      _keys(
+        mac
+            ? ['ctrl', 'up']
+            : widget.platform == 'linux'
+            ? ['meta']
+            : ['meta', 'tab'],
+      );
     } else {
       // Show the desktop / app windows.
       _keys(mac ? ['ctrl', 'down'] : ['meta', 'd']);
@@ -278,8 +287,8 @@ class _RemoteSurfaceState extends State<RemoteSurface> {
     final b = (e.buttons & kSecondaryMouseButton) != 0
         ? 1
         : (e.buttons & kMiddleMouseButton) != 0
-            ? 2
-            : 0;
+        ? 2
+        : 0;
     _buttonForPointer[e.pointer] = b;
     _send({'e': 'down', 'b': b, 'x': p.dx, 'y': p.dy});
   }
@@ -308,7 +317,11 @@ class _RemoteSurfaceState extends State<RemoteSurface> {
   void _onSignal(PointerSignalEvent e) {
     if (e is PointerScrollEvent) {
       final k = widget.scrollSpeed;
-      _send({'e': 'wheel', 'dx': e.scrollDelta.dx * k, 'dy': e.scrollDelta.dy * k});
+      _send({
+        'e': 'wheel',
+        'dx': e.scrollDelta.dx * k,
+        'dy': e.scrollDelta.dy * k,
+      });
     }
   }
 
@@ -323,8 +336,7 @@ class _RemoteSurfaceState extends State<RemoteSurface> {
   KeyEventResult _onKey(FocusNode node, KeyEvent e) {
     final named = _keyNames[e.logicalKey];
     final hw = HardwareKeyboard.instance;
-    final shortcut =
-        hw.isControlPressed || hw.isAltPressed || hw.isMetaPressed;
+    final shortcut = hw.isControlPressed || hw.isAltPressed || hw.isMetaPressed;
 
     if (e is KeyUpEvent) {
       final name = named ?? _shortcutName(e.logicalKey);
@@ -341,7 +353,8 @@ class _RemoteSurfaceState extends State<RemoteSurface> {
     // Windows reports AltGr (used for @, €, { on many keyboards) as
     // Ctrl+Alt. With a printable character it's typing, not a shortcut.
     // Other systems report AltGr as its own key, so only Windows needs this.
-    final altGr = Platform.isWindows &&
+    final altGr =
+        Platform.isWindows &&
         hw.isControlPressed &&
         hw.isAltPressed &&
         !hw.isMetaPressed;
@@ -363,27 +376,29 @@ class _RemoteSurfaceState extends State<RemoteSurface> {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, c) {
-      _size = c.biggest;
-      return Focus(
-        focusNode: _focus,
-        autofocus: true,
-        onKeyEvent: _onKey,
-        child: Listener(
-          behavior: HitTestBehavior.opaque,
-          onPointerDown: _onDown,
-          onPointerMove: _onPointerMove,
-          onPointerHover: _onMove,
-          onPointerUp: _onUp,
-          onPointerCancel: _onUp,
-          onPointerSignal: _onSignal,
-          child: MouseRegion(
-            cursor: SystemMouseCursors.precise,
-            child: widget.child,
+    return LayoutBuilder(
+      builder: (context, c) {
+        _size = c.biggest;
+        return Focus(
+          focusNode: _focus,
+          autofocus: true,
+          onKeyEvent: _onKey,
+          child: Listener(
+            behavior: HitTestBehavior.opaque,
+            onPointerDown: _onDown,
+            onPointerMove: _onPointerMove,
+            onPointerHover: _onMove,
+            onPointerUp: _onUp,
+            onPointerCancel: _onUp,
+            onPointerSignal: _onSignal,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.precise,
+              child: widget.child,
+            ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 }
 
@@ -407,7 +422,11 @@ Future<void> showRemoteKeyboard(BuildContext context, DataLink link) {
     showDragHandle: true,
     builder: (ctx) => Padding(
       padding: EdgeInsets.fromLTRB(
-          16, 0, 16, 16 + MediaQuery.viewInsetsOf(ctx).bottom),
+        16,
+        0,
+        16,
+        16 + MediaQuery.viewInsetsOf(ctx).bottom,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -421,7 +440,9 @@ Future<void> showRemoteKeyboard(BuildContext context, DataLink link) {
             },
             decoration: InputDecoration(
               hintText: 'Type here, then tap Send',
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
               suffixIcon: IconButton(
                 tooltip: 'Send',
                 icon: const Icon(Icons.send_rounded),

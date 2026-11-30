@@ -43,8 +43,11 @@ class TransferService extends ChangeNotifier {
   void changed() => notifyListeners();
 
   void clearFinished() {
-    _items.removeWhere((i) =>
-        i.status != TransferStatus.waiting && i.status != TransferStatus.active);
+    _items.removeWhere(
+      (i) =>
+          i.status != TransferStatus.waiting &&
+          i.status != TransferStatus.active,
+    );
     notifyListeners();
   }
 }

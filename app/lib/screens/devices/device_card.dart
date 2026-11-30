@@ -41,32 +41,40 @@ class DeviceCard extends StatelessWidget {
                 ],
               ),
               const Spacer(),
-              Text(peer.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700)),
+              Text(
+                peer.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
               const SizedBox(height: 2),
-              Text('${peer.platformLabel} · ${peer.address}',
-                  style: TextStyle(color: scheme.onSurfaceVariant)),
+              Text(
+                '${peer.platformLabel} · ${peer.address}',
+                style: TextStyle(color: scheme.onSurfaceVariant),
+              ),
               const SizedBox(height: 10),
               Row(
                 children: [
                   Icon(
-                      trusted
-                          ? Icons.verified_user_rounded
-                          : Icons.wifi_rounded,
-                      size: 16,
-                      color: scheme.primary),
+                    trusted ? Icons.verified_user_rounded : Icons.wifi_rounded,
+                    size: 16,
+                    color: scheme.primary,
+                  ),
                   const SizedBox(width: 6),
-                  Text(trusted ? 'Trusted · no code' : 'Same Wi-Fi',
-                      style: TextStyle(
-                          color: scheme.primary, fontWeight: FontWeight.w600)),
+                  Text(
+                    trusted ? 'Trusted · no code' : 'Same Wi-Fi',
+                    style: TextStyle(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                   const Spacer(),
-                  Icon(Icons.arrow_forward_rounded,
-                      size: 18, color: scheme.onSurfaceVariant),
+                  Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 18,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ],
               ),
             ],
@@ -110,8 +118,8 @@ class _SignalDotState extends State<_SignalDot> {
     final color = age <= 3
         ? Colors.green
         : age <= 6
-            ? Colors.orange
-            : Colors.red;
+        ? Colors.orange
+        : Colors.red;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 400),
       width: 10,

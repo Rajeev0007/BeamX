@@ -13,7 +13,8 @@ class DiagLog {
   static void add(String event) {
     final t = DateTime.now();
     String two(int v) => v.toString().padLeft(2, '0');
-    final line = '${two(t.hour)}:${two(t.minute)}:${two(t.second)}.'
+    final line =
+        '${two(t.hour)}:${two(t.minute)}:${two(t.second)}.'
         '${t.millisecond.toString().padLeft(3, '0')} $event';
     _lines.add(line);
     if (_lines.length > _max) _lines.removeAt(0);

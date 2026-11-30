@@ -23,7 +23,8 @@ abstract class Prompts {
 
   /// Lets the user pick which monitor to share. Null if cancelled.
   Future<DesktopCapturerSource?> chooseScreen(
-      List<DesktopCapturerSource> sources);
+    List<DesktopCapturerSource> sources,
+  );
 }
 
 class _DialogPrompts extends Prompts {
@@ -46,11 +47,13 @@ class _DialogPrompts extends Prompts {
         content: Text('$name\n${formatBytes(size)}'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(d, false),
-              child: const Text('Decline')),
+            onPressed: () => Navigator.pop(d, false),
+            child: const Text('Decline'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(d, true),
-              child: const Text('Save')),
+            onPressed: () => Navigator.pop(d, true),
+            child: const Text('Save'),
+          ),
         ],
       ),
     );
@@ -59,7 +62,8 @@ class _DialogPrompts extends Prompts {
 
   @override
   Future<DesktopCapturerSource?> chooseScreen(
-      List<DesktopCapturerSource> sources) async {
+    List<DesktopCapturerSource> sources,
+  ) async {
     final ctx = navigatorKey.currentContext;
     if (ctx == null) return sources.first;
     return showDialog<DesktopCapturerSource>(
@@ -72,9 +76,9 @@ class _DialogPrompts extends Prompts {
               onPressed: () => Navigator.pop(d, sources[i]),
               child: ListTile(
                 leading: const Icon(Icons.monitor_rounded),
-                title: Text(sources[i].name.isEmpty
-                    ? 'Screen ${i + 1}'
-                    : sources[i].name),
+                title: Text(
+                  sources[i].name.isEmpty ? 'Screen ${i + 1}' : sources[i].name,
+                ),
                 subtitle: i == 0 ? const Text('Main screen') : null,
               ),
             ),

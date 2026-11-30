@@ -54,8 +54,9 @@ class DataLink implements FileTransferChannel {
   final ValueNotifier<String?> controlProblem = ValueNotifier(null);
 
   /// Viewer: whether the other device lets us control it, and its platform.
-  final ValueNotifier<RemoteControlStatus> remote =
-      ValueNotifier(const RemoteControlStatus(allowed: false, platform: ''));
+  final ValueNotifier<RemoteControlStatus> remote = ValueNotifier(
+    const RemoteControlStatus(allowed: false, platform: ''),
+  );
 
   /// Session messages (quality, bye) arriving over the data channel.
   Future<void> Function(Map<String, dynamic>)? onSessionMessage;
@@ -78,6 +79,7 @@ class DataLink implements FileTransferChannel {
     _controlledScreen = id;
     _injector?.setScreen(id);
   }
+
   Timer? _controlTimer;
 
   static const _maxText = 256 * 1024;
@@ -140,8 +142,10 @@ class DataLink implements FileTransferChannel {
       // Re-check, so control starts working right after the user grants
       // the OS permission.
       _controlTimer?.cancel();
-      _controlTimer =
-          Timer.periodic(const Duration(seconds: 2), (_) => _checkControl());
+      _controlTimer = Timer.periodic(
+        const Duration(seconds: 2),
+        (_) => _checkControl(),
+      );
     }
     _tickTimer?.cancel();
     _tickTimer = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -227,7 +231,8 @@ class DataLink implements FileTransferChannel {
     final secret = m['secret'];
     if (id is! String || id != expectedPeerId) return;
     if (name is! String || platform is! String) return;
-    if (secret is! String || !RegExp(r'^[0-9a-f]{64}$').hasMatch(secret)) return;
+    if (secret is! String || !RegExp(r'^[0-9a-f]{64}$').hasMatch(secret))
+      return;
     _trust.rememberKey(
       id: id,
       name: cleanText(name, 40),
@@ -266,10 +271,10 @@ class DataLink implements FileTransferChannel {
     controlProblem.value = !controlAllowed.value
         ? null
         : inj == null
-            ? 'This device can\'t be controlled remotely.'
-            : _injectorReady
-                ? null
-                : inj.permissionHelp;
+        ? 'This device can\'t be controlled remotely.'
+        : _injectorReady
+        ? null
+        : inj.permissionHelp;
     final effective = controlAllowed.value && _injectorReady;
     if (force || effective != _lastSentAllowed) {
       _lastSentAllowed = effective;
@@ -292,7 +297,8 @@ class DataLink implements FileTransferChannel {
   void sendInput(Map<String, Object> event) {
     if (isSharer || !remote.value.allowed) return;
     final input = _inputDc;
-    if (input != null && input.state == RTCDataChannelState.RTCDataChannelOpen) {
+    if (input != null &&
+        input.state == RTCDataChannelState.RTCDataChannelOpen) {
       input.send(RTCDataChannelMessage(jsonEncode({'t': 'in', ...event})));
     } else {
       sendJson({'t': 'in', ...event});

@@ -20,7 +20,12 @@ const remoteKeyNames = <String>{
 
 /// Media keys, sent as a press (down + up) by the media remote.
 const mediaKeyNames = <String>{
-  'media_play', 'media_next', 'media_prev', 'vol_up', 'vol_down', 'vol_mute',
+  'media_play',
+  'media_next',
+  'media_prev',
+  'vol_up',
+  'vol_down',
+  'vol_mute',
 };
 
 /// A validated input event from the viewing device.
@@ -43,10 +48,14 @@ sealed class RemoteInput {
       case 'wheel':
         final dx = m['dx'], dy = m['dy'];
         if (dx is! num || dy is! num) return null;
-        return Wheel(dx.toDouble().clamp(-2000, 2000), dy.toDouble().clamp(-2000, 2000));
+        return Wheel(
+          dx.toDouble().clamp(-2000, 2000),
+          dy.toDouble().clamp(-2000, 2000),
+        );
       case 'key':
         final k = m['k'], d = m['d'];
-        if (k is! String || !remoteKeyNames.contains(k) || d is! bool) return null;
+        if (k is! String || !remoteKeyNames.contains(k) || d is! bool)
+          return null;
         return KeyPress(k, d);
       case 'text':
         final s = m['s'];
@@ -54,7 +63,8 @@ sealed class RemoteInput {
         return TypeText(s);
       case 'nav':
         final a = m['a'];
-        if (a is! String || !const {'back', 'home', 'recents'}.contains(a)) return null;
+        if (a is! String || !const {'back', 'home', 'recents'}.contains(a))
+          return null;
         return NavAction(a);
     }
     return null;

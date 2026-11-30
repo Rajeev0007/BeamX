@@ -16,8 +16,11 @@ import '../../services/internet/internet_relay.dart';
 import '../../services/platform/screen_capture.dart';
 import '../../services/security/password_auth.dart';
 
-Future<void> showPairingSheet(BuildContext context,
-    {PeerDevice? peer, String? code}) {
+Future<void> showPairingSheet(
+  BuildContext context, {
+  PeerDevice? peer,
+  String? code,
+}) {
   final Widget sheet = peer == null
       ? const _MyCodeSheet()
       : _ConnectSheet(peer: peer, initialCode: code);
@@ -74,18 +77,26 @@ class _MyCodeSheetState extends State<_MyCodeSheet> {
 
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
-          24, 0, 24, 24 + MediaQuery.viewInsetsOf(context).bottom),
+        24,
+        0,
+        24,
+        24 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
       child: ValueListenableBuilder<String>(
         valueListenable: scope.pairing.code,
         builder: (context, code, _) => Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Pair a device',
-                style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(
+              'Pair a device',
+              style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+            ),
             const SizedBox(height: 4),
-            Text('On the other device, tap this device and enter the code',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: scheme.onSurfaceVariant)),
+            Text(
+              'On the other device, tap this device and enter the code',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
             const SizedBox(height: 20),
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 250),
@@ -93,8 +104,10 @@ class _MyCodeSheetState extends State<_MyCodeSheet> {
               child: SelectableText(
                 formatCode(code),
                 key: ValueKey(code),
-                style: t.displaySmall
-                    ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 6),
+                style: t.displaySmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 6,
+                ),
               ),
             ),
             TextButton.icon(
@@ -138,8 +151,10 @@ class _MyCodeSheetState extends State<_MyCodeSheet> {
               ),
             ),
             const SizedBox(height: 6),
-            Text('Scan with BeamX on a phone, tablet or Mac',
-                style: t.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+            Text(
+              'Scan with BeamX on a phone, tablet or Mac',
+              style: t.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            ),
             ValueListenableBuilder<RelayStatus>(
               valueListenable: scope.connection.relayStatus,
               builder: (context, r, _) => r.state != RelayState.online
@@ -148,14 +163,18 @@ class _MyCodeSheetState extends State<_MyCodeSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Divider(height: 32),
-                        Text('Over the internet',
-                            style: t.titleSmall
-                                ?.copyWith(fontWeight: FontWeight.w700)),
+                        Text(
+                          'Over the internet',
+                          style: t.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                         const SizedBox(height: 4),
                         SelectableText(
-                            'This device\'s Internet ID: '
-                            '${InternetId.format(r.internetId ?? '')}',
-                            style: TextStyle(color: scheme.onSurfaceVariant)),
+                          'This device\'s Internet ID: '
+                          '${InternetId.format(r.internetId ?? '')}',
+                          style: TextStyle(color: scheme.onSurfaceVariant),
+                        ),
                         const SizedBox(height: 8),
                         TextField(
                           controller: _internetId,
@@ -168,7 +187,8 @@ class _MyCodeSheetState extends State<_MyCodeSheet> {
                             hintText: 'Other device\'s 9-digit Internet ID',
                             prefixIcon: const Icon(Icons.public_rounded),
                             border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16)),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -180,17 +200,20 @@ class _MyCodeSheetState extends State<_MyCodeSheet> {
                               final problem = !InternetId.isValid(id)
                                   ? 'Enter all 9 digits'
                                   : id == scope.connection.myId
-                                      ? 'That\'s this device\'s own ID'
-                                      : null;
+                                  ? 'That\'s this device\'s own ID'
+                                  : null;
                               if (problem != null) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text(problem)));
+                                  SnackBar(content: Text(problem)),
+                                );
                                 return;
                               }
                               final nav = Navigator.of(context);
                               nav.pop();
-                              showPairingSheet(nav.context,
-                                  peer: PeerDevice.internet(id));
+                              showPairingSheet(
+                                nav.context,
+                                peer: PeerDevice.internet(id),
+                              );
                             },
                             child: const Text('Continue'),
                           ),
@@ -201,8 +224,10 @@ class _MyCodeSheetState extends State<_MyCodeSheet> {
             const Divider(height: 32),
             Align(
               alignment: Alignment.centerLeft,
-              child: Text('Device not listed? Connect by address',
-                  style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+              child: Text(
+                'Device not listed? Connect by address',
+                style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+              ),
             ),
             const SizedBox(height: 8),
             TextField(
@@ -211,8 +236,9 @@ class _MyCodeSheetState extends State<_MyCodeSheet> {
               decoration: InputDecoration(
                 hintText: 'e.g. 192.168.1.20',
                 prefixIcon: const Icon(Icons.lan_rounded),
-                border:
-                    OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
               ),
             ),
             const SizedBox(height: 12),
@@ -222,23 +248,26 @@ class _MyCodeSheetState extends State<_MyCodeSheet> {
                 onPressed: () {
                   final addr = _address.text.trim();
                   if (InternetAddress.tryParse(addr) == null) {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                        content: Text('Enter a valid IP address')));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Enter a valid IP address')),
+                    );
                     return;
                   }
                   // The sheet's own context dies on pop, so reopen from the
                   // navigator's context.
                   final nav = Navigator.of(context);
                   nav.pop();
-                  showPairingSheet(nav.context,
-                      peer: PeerDevice(
-                        id: 'manual-$addr',
-                        name: addr,
-                        platform: 'unknown',
-                        address: addr,
-                        port: s.port,
-                        lastSeen: DateTime.now(),
-                      ));
+                  showPairingSheet(
+                    nav.context,
+                    peer: PeerDevice(
+                      id: 'manual-$addr',
+                      name: addr,
+                      platform: 'unknown',
+                      address: addr,
+                      port: s.port,
+                      lastSeen: DateTime.now(),
+                    ),
+                  );
                 },
                 child: const Text('Continue'),
               ),
@@ -261,15 +290,15 @@ class _ConnectSheet extends StatefulWidget {
 }
 
 class _ConnectSheetState extends State<_ConnectSheet> {
-  late StreamMode _mode =
-      _canView ? StreamMode.view : StreamMode.share;
+  late StreamMode _mode = _canView ? StreamMode.view : StreamMode.share;
   late final _code = TextEditingController(text: widget.initialCode);
   bool _connecting = false;
   bool _allowControl = false;
   String? _error;
 
   /// The other device trusts this one, so no code is needed.
-  late bool _trusted = widget.initialCode == null &&
+  late bool _trusted =
+      widget.initialCode == null &&
       AppScope.of(context).connection.isTrustedBy(widget.peer);
 
   bool get _canView => widget.peer.platform != 'ios';
@@ -309,12 +338,12 @@ class _ConnectSheetState extends State<_ConnectSheet> {
     final route = ModalRoute.of(context);
     try {
       await AppScope.of(context).connection.connect(
-            peer: widget.peer,
-            code: _trusted || !_isCode ? null : _code.text,
-            password: _trusted || _isCode ? null : _code.text,
-            mode: _mode,
-            allowControl: _allowControl,
-          );
+        peer: widget.peer,
+        code: _trusted || !_isCode ? null : _code.text,
+        password: _trusted || _isCode ? null : _code.text,
+        mode: _mode,
+        allowControl: _allowControl,
+      );
       _connecting = false;
       // The app has already opened the streaming screen on top, so remove
       // this sheet's own route rather than popping the top one.
@@ -342,7 +371,11 @@ class _ConnectSheetState extends State<_ConnectSheet> {
 
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
-          24, 0, 24, 24 + MediaQuery.viewInsetsOf(context).bottom),
+        24,
+        0,
+        24,
+        24 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -355,14 +388,18 @@ class _ConnectSheetState extends State<_ConnectSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(peer.name,
-                        style:
-                            t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
                     Text(
-                        peer.viaInternet
-                            ? 'Over the internet · ID ${InternetId.format(peer.internetId!)}'
-                            : '${peer.platformLabel} · ${peer.address}',
-                        style: TextStyle(color: scheme.onSurfaceVariant)),
+                      peer.name,
+                      style: t.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      peer.viaInternet
+                          ? 'Over the internet · ID ${InternetId.format(peer.internetId!)}'
+                          : '${peer.platformLabel} · ${peer.address}',
+                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    ),
                   ],
                 ),
               ),
@@ -425,37 +462,44 @@ class _ConnectSheetState extends State<_ConnectSheet> {
               ),
             ),
           ] else ...[
-          Text('Password, or the pairing code shown on ${peer.name}',
-              style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _code,
-            enabled: !_connecting,
-            autofocus: true,
-            keyboardType: TextInputType.visiblePassword,
-            obscureText: !_showSecret && !_isCode,
-            autocorrect: false,
-            enableSuggestions: false,
-            maxLength: 128,
-            onChanged: (_) => setState(() => _error = null),
-            onSubmitted: (_) => _codeValid && !_connecting ? _connect() : null,
-            textAlign: TextAlign.center,
-            style: t.titleLarge?.copyWith(letterSpacing: 2),
-            decoration: InputDecoration(
-              counterText: '',
-              hintText: '123456 or password',
-              suffixIcon: IconButton(
-                tooltip: _showSecret ? 'Hide' : 'Show',
-                icon: Icon(_showSecret
-                    ? Icons.visibility_off_rounded
-                    : Icons.visibility_rounded),
-                onPressed: () => setState(() => _showSecret = !_showSecret),
-              ),
-              errorText: _error,
-              errorMaxLines: 4,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+            Text(
+              'Password, or the pairing code shown on ${peer.name}',
+              style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
             ),
-          ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _code,
+              enabled: !_connecting,
+              autofocus: true,
+              keyboardType: TextInputType.visiblePassword,
+              obscureText: !_showSecret && !_isCode,
+              autocorrect: false,
+              enableSuggestions: false,
+              maxLength: 128,
+              onChanged: (_) => setState(() => _error = null),
+              onSubmitted: (_) =>
+                  _codeValid && !_connecting ? _connect() : null,
+              textAlign: TextAlign.center,
+              style: t.titleLarge?.copyWith(letterSpacing: 2),
+              decoration: InputDecoration(
+                counterText: '',
+                hintText: '123456 or password',
+                suffixIcon: IconButton(
+                  tooltip: _showSecret ? 'Hide' : 'Show',
+                  icon: Icon(
+                    _showSecret
+                        ? Icons.visibility_off_rounded
+                        : Icons.visibility_rounded,
+                  ),
+                  onPressed: () => setState(() => _showSecret = !_showSecret),
+                ),
+                errorText: _error,
+                errorMaxLines: 4,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+            ),
           ],
           const SizedBox(height: 16),
           SizedBox(
@@ -465,11 +509,12 @@ class _ConnectSheetState extends State<_ConnectSheet> {
               icon: _connecting
                   ? const SizedBox.square(
                       dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2.5))
+                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                    )
                   : const Icon(Icons.link_rounded),
-              label: Text(_connecting
-                  ? 'Waiting for ${peer.name} to accept…'
-                  : 'Connect'),
+              label: Text(
+                _connecting ? 'Waiting for ${peer.name} to accept…' : 'Connect',
+              ),
             ),
           ),
         ],

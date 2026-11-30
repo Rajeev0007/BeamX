@@ -20,15 +20,16 @@ class WebSocketTransport implements SignalingTransport {
   final WebSocket _ws;
 
   @override
-  Stream<String> get messages =>
-      _ws.map((d) => d is String ? d : ''); // binary → invalid → closed
+  Stream<String> get messages => _ws.map((d) => d is String ? d : ''); // binary → invalid → closed
 
   @override
   void send(String data) => _ws.add(data);
 
   @override
-  void close(String reason) => _ws.close(WebSocketStatus.normalClosure,
-      reason.length > 100 ? reason.substring(0, 100) : reason);
+  void close(String reason) => _ws.close(
+    WebSocketStatus.normalClosure,
+    reason.length > 100 ? reason.substring(0, 100) : reason,
+  );
 
   @override
   String? get closeReason => _ws.closeReason;
@@ -85,8 +86,10 @@ class SignalingChannel {
 
   /// Reads the next message, which must be of [type]. A `reject` or `bye`
   /// message, a different type, a timeout or a closed connection all throw.
-  Future<Map<String, dynamic>> next(String type,
-      {Duration timeout = const Duration(seconds: 60)}) async {
+  Future<Map<String, dynamic>> next(
+    String type, {
+    Duration timeout = const Duration(seconds: 60),
+  }) async {
     final Map<String, dynamic> m;
     try {
       m = await _queue.next.timeout(timeout);
@@ -99,8 +102,9 @@ class SignalingChannel {
     final reason = m['reason'];
     final code = m['code'];
     throw SignalingException(
-        reason is String && reason.length <= 200 ? reason : 'Connection refused',
-        code: code is String && code.length <= 32 ? code : null);
+      reason is String && reason.length <= 200 ? reason : 'Connection refused',
+      code: code is String && code.length <= 32 ? code : null,
+    );
   }
 
   /// All remaining messages, for the WebRTC session after the handshake.

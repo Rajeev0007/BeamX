@@ -28,24 +28,30 @@ Future<bool> ensureTermsAccepted(BuildContext context) async {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Before you start, please read and accept the Terms '
-                  'of Service and Privacy Policy.\n\n'
-                  'Only connect to devices you own or are allowed to use. '
-                  'Never give your ID and password to strangers.'),
+              const Text(
+                'Before you start, please read and accept the Terms '
+                'of Service and Privacy Policy.\n\n'
+                'Only connect to devices you own or are allowed to use. '
+                'Never give your ID and password to strangers.',
+              ),
               const SizedBox(height: 12),
-              Wrap(spacing: 8, children: [
-                OutlinedButton(
-                  onPressed: () => LegalScreen.open(d, 'Terms of Service', 'TERMS.md'),
-                  child: const Text('Terms of Service'),
-                ),
-                OutlinedButton(
-                  onPressed: () => LegalScreen.open(d, 'Privacy Policy', 'PRIVACY.md'),
-                  child: const Text('Privacy Policy'),
-                ),
-              ]),
+              Wrap(
+                spacing: 8,
+                children: [
+                  OutlinedButton(
+                    onPressed: () =>
+                        LegalScreen.open(d, 'Terms of Service', 'TERMS.md'),
+                    child: const Text('Terms of Service'),
+                  ),
+                  OutlinedButton(
+                    onPressed: () =>
+                        LegalScreen.open(d, 'Privacy Policy', 'PRIVACY.md'),
+                    child: const Text('Privacy Policy'),
+                  ),
+                ],
+              ),
               const SizedBox(height: 12),
-              Text(Credits.copyright,
-                  style: Theme.of(d).textTheme.bodySmall),
+              Text(Credits.copyright, style: Theme.of(d).textTheme.bodySmall),
             ],
           ),
         ),

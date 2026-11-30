@@ -6,10 +6,10 @@ import '../../models/settings.dart';
 
 /// The WebRTC MIME type of [codec].
 String codecMimeType(VideoCodec codec) => switch (codec) {
-      VideoCodec.h264 => 'video/h264',
-      VideoCodec.h265 => 'video/h265',
-      VideoCodec.av1 => 'video/av1',
-    };
+  VideoCodec.h264 => 'video/h264',
+  VideoCodec.h265 => 'video/h265',
+  VideoCodec.av1 => 'video/av1',
+};
 
 final _videoRtpmap = RegExp(r'^a=rtpmap:(\d+) (H264|VP8|VP9|AV1|H265)/');
 final _anyRtpmap = RegExp(r'^a=rtpmap:(\d+) ');
@@ -20,8 +20,11 @@ final _fmtp = RegExp(r'^a=fmtp:(\d+) ');
 /// Only the start bitrate is set here; the ceiling stays adjustable at any
 /// time through encodings[0].maxBitrate. A low floor lets congestion
 /// control back off on weak Wi-Fi instead of building up delay.
-String withStartBitrate(String sdp,
-    {required int startKbps, int minKbps = 300}) {
+String withStartBitrate(
+  String sdp, {
+  required int startKbps,
+  int minKbps = 300,
+}) {
   final lines = sdp.split('\r\n');
   final video = <String>{};
   var inVideo = false;

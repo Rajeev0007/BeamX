@@ -10,11 +10,14 @@ class Credits {
   static const developer = 'Rajeev Development';
   static const copyright = '© 2026 Rajeev Development';
   static const repo = 'https://github.com/Rajeev0007/BeamX';
-  static const version =
-      String.fromEnvironment('BEAMX_VERSION', defaultValue: 'dev');
+  static const version = String.fromEnvironment(
+    'BEAMX_VERSION',
+    defaultValue: 'dev',
+  );
 
   /// SHA-1 of Rajeev Development's Android signing certificate (public).
-  static const _officialAndroidCert = '31178dde1a8ccd30d683ad5d0ff28cb0ff417386';
+  static const _officialAndroidCert =
+      '31178dde1a8ccd30d683ad5d0ff28cb0ff417386';
 
   static OfficialStatus? _status;
 

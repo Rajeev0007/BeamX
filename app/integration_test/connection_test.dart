@@ -30,25 +30,38 @@ class _Device {
   final PairingService pairing;
   final ConnectionService connection;
 
-  static Future<_Device> create(String name, String id, int port,
-      {bool internet = false, int resolution = 720, int fps = 30}) async {
-    final settings = SettingsStore.memory(BeamSettings(
-      internetEnabled: internet,
-      passwordAccess: internet,
-      deviceName: name,
-      port: port,
-      requireApproval: false,
-      audioEnabled: false,
-      clipboardSync: ClipboardSync.off,
-      discoverable: false,
-      resolution: resolution,
-      fps: fps,
-    ));
+  static Future<_Device> create(
+    String name,
+    String id,
+    int port, {
+    bool internet = false,
+    int resolution = 720,
+    int fps = 30,
+  }) async {
+    final settings = SettingsStore.memory(
+      BeamSettings(
+        internetEnabled: internet,
+        passwordAccess: internet,
+        deviceName: name,
+        port: port,
+        requireApproval: false,
+        audioEnabled: false,
+        clipboardSync: ClipboardSync.off,
+        discoverable: false,
+        resolution: resolution,
+        fps: fps,
+      ),
+    );
     final trust = await TrustStore.forTest(id);
     final pairing = PairingService();
     final discovery = DiscoveryService(settings, trust.deviceId);
     final connection = ConnectionService(
-        settings, pairing, trust, TransferService(), discovery);
+      settings,
+      pairing,
+      trust,
+      TransferService(),
+      discovery,
+    );
     await connection.start();
     return _Device(name, settings, trust, pairing, connection);
   }
@@ -80,8 +93,10 @@ class _Motion extends StatefulWidget {
 }
 
 class _MotionState extends State<_Motion> {
-  late final Timer _t =
-      Timer.periodic(const Duration(milliseconds: 33), (_) => setState(() => _seed++));
+  late final Timer _t = Timer.periodic(
+    const Duration(milliseconds: 33),
+    (_) => setState(() => _seed++),
+  );
   int _seed = 0;
   @override
   void dispose() {
@@ -102,8 +117,12 @@ class _Blocks extends CustomPainter {
     final r = Random(seed);
     for (var i = 0; i < 300; i++) {
       canvas.drawRect(
-        Rect.fromLTWH(r.nextDouble() * size.width, r.nextDouble() * size.height,
-            20 + r.nextDouble() * 120, 20 + r.nextDouble() * 120),
+        Rect.fromLTWH(
+          r.nextDouble() * size.width,
+          r.nextDouble() * size.height,
+          20 + r.nextDouble() * 120,
+          20 + r.nextDouble() * 120,
+        ),
         Paint()..color = Color(0xFF000000 | r.nextInt(0xFFFFFF)),
       );
     }
@@ -117,21 +136,38 @@ void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
 
-  testWidgets('quality: sharp picture and real bitrate with motion', (tester) async {
+  testWidgets('quality: sharp picture and real bitrate with motion', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const MaterialApp(home: _Motion()));
     final host = await _Device.create('Host PC', 'e' * 32, 47920);
-    final client = await _Device.create('Client', 'f' * 32, 47921, resolution: 1080);
+    final client = await _Device.create(
+      'Client',
+      'f' * 32,
+      47921,
+      resolution: 1080,
+    );
     final address = await _lanAddress();
     final viewer = await client.connection.connect(
-      peer: PeerDevice(id: 'host', name: 'Host PC', platform: 'linux',
-          address: address, port: 47920, lastSeen: DateTime.now()),
+      peer: PeerDevice(
+        id: 'host',
+        name: 'Host PC',
+        platform: 'linux',
+        address: address,
+        port: 47920,
+        lastSeen: DateTime.now(),
+      ),
       code: host.pairing.code.value,
       mode: StreamMode.view,
     );
     final sharer = host.connection.session.value!;
     try {
-      await _waitFor(() => viewer.phase == SessionPhase.live, const Duration(seconds: 30), 'connect');
+      await _waitFor(
+        () => viewer.phase == SessionPhase.live,
+        const Duration(seconds: 30),
+        'connect',
+      );
       int short() {
         final st = viewer.stats.value;
         return min(st.width ?? 0, st.height ?? 0);
@@ -145,21 +181,39 @@ void main() {
         bestKbps = max(bestKbps, st.kbps ?? 0);
         bestShort = max(bestShort, short());
         fps = st.fps;
-        DiagLog.add('test: 1080p t=${i + 1}s ${st.width}x${st.height} fps=${st.fps} '
-            'kbps=${st.kbps?.round()} codec=${st.codec}');
+        DiagLog.add(
+          'test: 1080p t=${i + 1}s ${st.width}x${st.height} fps=${st.fps} '
+          'kbps=${st.kbps?.round()} codec=${st.codec}',
+        );
       }
       // The old bugs: ~486 px pictures and a ~2.5 Mbps ceiling.
       expect(bestShort, greaterThanOrEqualTo(720), reason: 'picture too small');
-      expect(bestKbps, greaterThan(1000), reason: 'bitrate too low with motion');
+      expect(
+        bestKbps,
+        greaterThan(1000),
+        reason: 'bitrate too low with motion',
+      );
       expect(fps ?? 0, greaterThanOrEqualTo(10), reason: 'frame rate too low');
 
       // Changing the quality on the viewer takes effect on the sharer.
-      viewer.requestQuality(const StreamQuality(
-          resolution: 480, fps: 30, autoBitrate: true, mbps: 8,
-          codec: VideoCodec.h264, audio: false));
-      await _waitFor(() => short() > 0 && short() <= 480,
-          const Duration(seconds: 15), 'switch to 480p');
-      DiagLog.add('test: switched to ${viewer.stats.value.width}x${viewer.stats.value.height}');
+      viewer.requestQuality(
+        const StreamQuality(
+          resolution: 480,
+          fps: 30,
+          autoBitrate: true,
+          mbps: 8,
+          codec: VideoCodec.h264,
+          audio: false,
+        ),
+      );
+      await _waitFor(
+        () => short() > 0 && short() <= 480,
+        const Duration(seconds: 15),
+        'switch to 480p',
+      );
+      DiagLog.add(
+        'test: switched to ${viewer.stats.value.width}x${viewer.stats.value.height}',
+      );
     } finally {
       // ignore: avoid_print
       print('===== BeamX diagnostics log =====\n${DiagLog.text}\n=====');
@@ -194,19 +248,34 @@ void main() {
     await _streamFor(viewer, sharer, const Duration(seconds: 60));
   }, timeout: const Timeout(Duration(minutes: 3)));
 
-  testWidgets('connect from anywhere: ID + password over the public server', (tester) async {
+  testWidgets('connect from anywhere: ID + password over the public server', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
-    final host = await _Device.create('Remote PC', TrustStore.randomHex(16), 47910, internet: true);
-    final client = await _Device.create('Phone', TrustStore.randomHex(16), 47911, internet: true);
+    final host = await _Device.create(
+      'Remote PC',
+      TrustStore.randomHex(16),
+      47910,
+      internet: true,
+    );
+    final client = await _Device.create(
+      'Phone',
+      TrustStore.randomHex(16),
+      47911,
+      internet: true,
+    );
     const password = 'correct horse battery';
     await host.trust.setPasswordKey(
-        await PasswordAuth.deriveKey(password, host.trust.deviceId));
+      await PasswordAuth.deriveKey(password, host.trust.deviceId),
+    );
 
     await _waitFor(
-        () => host.connection.relayStatus.value.state == RelayState.online &&
-            client.connection.relayStatus.value.state == RelayState.online,
-        const Duration(seconds: 30),
-        'both devices online on the public server');
+      () =>
+          host.connection.relayStatus.value.state == RelayState.online &&
+          client.connection.relayStatus.value.state == RelayState.online,
+      const Duration(seconds: 30),
+      'both devices online on the public server',
+    );
     DiagLog.add('test: both online, host ID ${host.connection.myId}');
 
     // Wrong password is refused.
@@ -214,48 +283,81 @@ void main() {
     expect(peer.viaInternet, isTrue);
     await expectLater(
       client.connection.connect(
-          peer: peer, code: null, password: 'wrong password!', mode: StreamMode.view),
+        peer: peer,
+        code: null,
+        password: 'wrong password!',
+        mode: StreamMode.view,
+      ),
       throwsA(predicate((e) => '$e'.contains('Wrong password'))),
     );
 
     final viewer = await client.connection.connect(
-        peer: peer, code: null, password: password, mode: StreamMode.view);
+      peer: peer,
+      code: null,
+      password: password,
+      mode: StreamMode.view,
+    );
     final sharer = host.connection.session.value!;
     await _streamFor(viewer, sharer, const Duration(seconds: 30));
   }, timeout: const Timeout(Duration(minutes: 3)));
 }
 
-Future<void> _streamFor(BeamSession viewer, BeamSession sharer, Duration time) async {
-    try {
-      await _waitFor(() => viewer.phase == SessionPhase.live || viewer.phase == SessionPhase.ended,
-          const Duration(seconds: 30), 'viewer connecting');
-      expect(viewer.endReason, isNull, reason: 'viewer ended: ${viewer.endReason}');
-      expect(viewer.phase, SessionPhase.live);
-      DiagLog.add('test: connected');
+Future<void> _streamFor(
+  BeamSession viewer,
+  BeamSession sharer,
+  Duration time,
+) async {
+  try {
+    await _waitFor(
+      () =>
+          viewer.phase == SessionPhase.live ||
+          viewer.phase == SessionPhase.ended,
+      const Duration(seconds: 30),
+      'viewer connecting',
+    );
+    expect(
+      viewer.endReason,
+      isNull,
+      reason: 'viewer ended: ${viewer.endReason}',
+    );
+    expect(viewer.phase, SessionPhase.live);
+    DiagLog.add('test: connected');
 
-      // Video frames arrive and keep arriving.
-      double? lastFps;
-      for (var i = 0; i < time.inSeconds ~/ 5; i++) {
-        await Future<void>.delayed(const Duration(seconds: 5));
-        final st = viewer.stats.value;
-        lastFps = st.fps;
-        DiagLog.add('test: t=${(i + 1) * 5}s viewer ${st.width}x${st.height} '
-            'fps=${st.fps?.toStringAsFixed(1)} '
-            'kbps=${st.kbps?.round()} rtt=${st.rttMs?.round()} '
-            'viewer=${viewer.phase.name} sharer=${sharer.phase.name}');
-        expect(viewer.phase, isNot(SessionPhase.ended),
-            reason: 'viewer ended: ${viewer.endReason}');
-        expect(sharer.phase, isNot(SessionPhase.ended),
-            reason: 'sharer ended: ${sharer.endReason}');
-      }
-      expect(viewer.stats.value.width, greaterThan(0), reason: 'no video received');
-      expect(lastFps, isNotNull);
-      expect(viewer.link.ready.value, isTrue, reason: 'data channel not open');
-    } finally {
-      // ignore: avoid_print
-      print('===== BeamX diagnostics log =====\n${DiagLog.text}\n=====');
-      await viewer.close('test done');
-      await sharer.close('test done');
-      await Future<void>.delayed(const Duration(seconds: 2));
+    // Video frames arrive and keep arriving.
+    double? lastFps;
+    for (var i = 0; i < time.inSeconds ~/ 5; i++) {
+      await Future<void>.delayed(const Duration(seconds: 5));
+      final st = viewer.stats.value;
+      lastFps = st.fps;
+      DiagLog.add(
+        'test: t=${(i + 1) * 5}s viewer ${st.width}x${st.height} '
+        'fps=${st.fps?.toStringAsFixed(1)} '
+        'kbps=${st.kbps?.round()} rtt=${st.rttMs?.round()} '
+        'viewer=${viewer.phase.name} sharer=${sharer.phase.name}',
+      );
+      expect(
+        viewer.phase,
+        isNot(SessionPhase.ended),
+        reason: 'viewer ended: ${viewer.endReason}',
+      );
+      expect(
+        sharer.phase,
+        isNot(SessionPhase.ended),
+        reason: 'sharer ended: ${sharer.endReason}',
+      );
     }
+    expect(
+      viewer.stats.value.width,
+      greaterThan(0),
+      reason: 'no video received',
+    );
+    expect(lastFps, isNotNull);
+    expect(viewer.link.ready.value, isTrue, reason: 'data channel not open');
+  } finally {
+    // ignore: avoid_print
+    print('===== BeamX diagnostics log =====\n${DiagLog.text}\n=====');
+    await viewer.close('test done');
+    await sharer.close('test done');
+    await Future<void>.delayed(const Duration(seconds: 2));
+  }
 }

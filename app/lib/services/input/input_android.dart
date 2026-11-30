@@ -29,11 +29,11 @@ class AndroidInput implements InputInjector {
   @override
   String get permissionHelp => _controlEdition == false
       ? 'This BeamX edition can\'t be controlled remotely (it installs '
-          'without Play Protect blocks). For remote control of this phone, '
-          'install "BeamX Control" from the Releases page.'
+            'without Play Protect blocks). For remote control of this phone, '
+            'install "BeamX Control" from the Releases page.'
       : 'Turn on BeamX in Settings → Accessibility → Installed apps (or '
-          'Downloaded apps). If Android says it\'s a restricted setting, open '
-          'Settings → Apps → BeamX → ⋮ → Allow restricted settings first.';
+            'Downloaded apps). If Android says it\'s a restricted setting, open '
+            'Settings → Apps → BeamX → ⋮ → Allow restricted settings first.';
 
   @override
   Future<void> openPermissionSettings() async {
@@ -68,7 +68,8 @@ class AndroidInput implements InputInjector {
           await _touch('touchUp', x, y);
         case TypeText(:final text):
           await _ch.invokeMethod<bool>('text', {'text': text});
-        case KeyPress(:final key, :final down) when down && mediaKeyNames.contains(key):
+        case KeyPress(:final key, :final down)
+            when down && mediaKeyNames.contains(key):
           await _ch.invokeMethod<bool>('media', {'key': key});
         case KeyPress(:final key, :final down) when down:
           if (key == 'backspace' || key == 'enter') {

@@ -22,10 +22,15 @@ https://github.com/Rajeev0007/BeamX/releases.
   HMAC-SHA256 over a random challenge.
 - **Access password:** set by the device owner, at least 8 characters.
   The password is never stored or sent. Both devices derive a key with
-  PBKDF2-HMAC-SHA256 (150,000 iterations, salted with the device ID), and
-  the connecting device proves it has the key with HMAC over a random
-  challenge. After 5 wrong passwords in 10 minutes, password access is
-  refused for 10 minutes, and each wrong try waits 2 seconds.
+  PBKDF2-HMAC-SHA256 (150,000 iterations, salted with the device ID). The
+  devices then run SRP-6a (RFC 5054 2048-bit group, SHA-256) with that key:
+  each proves to the other that it knows the key, and a device pretending
+  to be the host learns nothing it could use to guess the password offline.
+  The offer and answer are then authenticated with SRP's fresh session key.
+  A connecting device only sends a password to hosts that support SRP
+  (versions after 1.0.3). After 5 wrong passwords in 10 minutes, password
+  access is refused for 10 minutes, and each wrong try waits 2 seconds, as
+  does each wrong pairing code.
 - **Hidden devices:** when "Visible nearby" is off, the device is never
   listed. It answers only a request for its exact 9-digit ID.
 - **Approval:** by default every connection must be accepted on the other
@@ -60,18 +65,21 @@ https://github.com/Rajeev0007/BeamX/releases.
   For more privacy and reliability, use your own server (self-hosted, see
   `server/README.md`). Over the internet, the connecting device checks that
   the answering device really owns the dialed ID before sending any proof.
-  Either server It relays setup messages and, when needed, encrypted
+  Either server relays setup messages and, when needed, encrypted
   media through TURN. It can't read the stream, and it can't alter the
   setup messages because they're authenticated with the pairing code or
   trust key. Each device claims its ID on the server with a secret key.
 
-### Known limitations (v0.2)
+### Known limitations
 
 - The local signaling connection (port 47800) is not itself encrypted. Someone
   actively attacking your Wi-Fi network during pairing could capture the
-  pairing exchange and try all 1,000,000 codes offline to impersonate a
-  device. The approval prompt still has to be accepted. A stronger pairing
-  method (PAKE) is planned before internet connections are added.
+  pairing-code exchange and try all 1,000,000 codes offline to impersonate a
+  device. The approval prompt still has to be accepted. Passwords are
+  protected by SRP (see above); moving pairing codes to SRP too is planned.
+- Internet IDs have 9 digits, so with very many users two devices can end
+  up with the same ID. BeamX then says so; use your own server or the
+  pairing code.
 - Use BeamX on networks you trust, such as your home Wi-Fi.
 - **No telemetry:** BeamX does not collect or send usage data.
 - **Supply chain:** releases are built only by GitHub Actions, with pinned

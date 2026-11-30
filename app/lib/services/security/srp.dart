@@ -17,15 +17,16 @@ import 'package:crypto/crypto.dart';
 /// which the host stores, so no new setup is needed.
 abstract final class Srp {
   static final BigInt n = BigInt.parse(
-      'AC6BDB41324A9A9BF166DE5E1389582FAF72B6651987EE07FC3192943DB56050'
-      'A37329CBB4A099ED8193E0757767A13DD52312AB4B03310DCD7F48A9DA04FD50'
-      'E8083969EDB767B0CF6095179A163AB3661A05FBD5FAAAE82918A9962F0B93B8'
-      '55F97993EC975EEAA80D740ADBF4FF747359D041D5C33EA71D281E446B14773B'
-      'CA97B43A23FB801676BD207A436C6481F1D2B9078717461A5B9D32E688F87748'
-      '544523B524B0D57D5EA77A2775D2ECFA032CFBDBF52FB3786160279004E57AE6'
-      'AF874E7303CE53299CCC041C7BC308D82A5698F3A8D0C38271AE35F8E9DBFBB6'
-      '94B5C803D89F7AE435DE236D525F54759B65E372FCD68EF20FA7111F9E4AFF73',
-      radix: 16);
+    'AC6BDB41324A9A9BF166DE5E1389582FAF72B6651987EE07FC3192943DB56050'
+    'A37329CBB4A099ED8193E0757767A13DD52312AB4B03310DCD7F48A9DA04FD50'
+    'E8083969EDB767B0CF6095179A163AB3661A05FBD5FAAAE82918A9962F0B93B8'
+    '55F97993EC975EEAA80D740ADBF4FF747359D041D5C33EA71D281E446B14773B'
+    'CA97B43A23FB801676BD207A436C6481F1D2B9078717461A5B9D32E688F87748'
+    '544523B524B0D57D5EA77A2775D2ECFA032CFBDBF52FB3786160279004E57AE6'
+    'AF874E7303CE53299CCC041C7BC308D82A5698F3A8D0C38271AE35F8E9DBFBB6'
+    '94B5C803D89F7AE435DE236D525F54759B65E372FCD68EF20FA7111F9E4AFF73',
+    radix: 16,
+  );
   static final BigInt g = BigInt.two;
 
   /// Length of a group element in bytes.
@@ -41,7 +42,7 @@ abstract final class Srp {
     final hex = v.toRadixString(16).padLeft(_len * 2, '0');
     return [
       for (var i = 0; i < hex.length; i += 2)
-        int.parse(hex.substring(i, i + 2), radix: 16)
+        int.parse(hex.substring(i, i + 2), radix: 16),
     ];
   }
 
@@ -93,8 +94,8 @@ class SrpClient {
     required this.nonce,
     // Fixed only in tests; random otherwise.
     BigInt? secret,
-  })  : _x = Srp._x(passwordKey, hostId),
-        _a = secret ?? Srp._random() {
+  }) : _x = Srp._x(passwordKey, hostId),
+       _a = secret ?? Srp._random() {
     _bigA = Srp.g.modPow(_a, Srp.n);
   }
 
@@ -119,11 +120,18 @@ class SrpClient {
     final base = (b - Srp.k * Srp.g.modPow(_x, Srp.n)) % Srp.n;
     final s = base.modPow(_a + u * _x, Srp.n);
     final key = sha256.convert(Srp._pad(s)).bytes;
-    _sessionKey = sha256
-        .convert([...utf8.encode('beamx-srp-session|'), ...key]).toString();
+    _sessionKey = sha256.convert([
+      ...utf8.encode('beamx-srp-session|'),
+      ...key,
+    ]).toString();
     final ctx = Srp._context(hostId, clientId, nonce);
-    return _m1 = Srp._proof(
-        [utf8.encode('m1|'), ctx, Srp._pad(_bigA), Srp._pad(b), key]);
+    return _m1 = Srp._proof([
+      utf8.encode('m1|'),
+      ctx,
+      Srp._pad(_bigA),
+      Srp._pad(b),
+      key,
+    ]);
   }
 
   /// True if the host's proof M2 shows that it knows the password key too.
@@ -162,11 +170,18 @@ class SrpServer {
     if (u == BigInt.zero) return null;
     final s = (a * v.modPow(u, Srp.n)).modPow(bSecret, Srp.n);
     final key = sha256.convert(Srp._pad(s)).bytes;
-    final sessionKey = sha256
-        .convert([...utf8.encode('beamx-srp-session|'), ...key]).toString();
+    final sessionKey = sha256.convert([
+      ...utf8.encode('beamx-srp-session|'),
+      ...key,
+    ]).toString();
     final ctx = Srp._context(hostId, clientId, nonce);
-    final m1 = Srp._proof(
-        [utf8.encode('m1|'), ctx, Srp._pad(a), Srp._pad(b), key]);
+    final m1 = Srp._proof([
+      utf8.encode('m1|'),
+      ctx,
+      Srp._pad(a),
+      Srp._pad(b),
+      key,
+    ]);
     return SrpServer._(m1, _m2(m1, sessionKey), sessionKey, b);
   }
 

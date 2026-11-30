@@ -32,11 +32,12 @@ class RelayClient implements InternetRelay {
 
   /// Called when another device rings us.
   final void Function(SignalingTransport transport, String fromInternetId)
-      onIncoming;
+  onIncoming;
 
   @override
-  final ValueNotifier<RelayStatus> status =
-      ValueNotifier(const RelayStatus(RelayState.off));
+  final ValueNotifier<RelayStatus> status = ValueNotifier(
+    const RelayStatus(RelayState.off),
+  );
 
   /// STUN/TURN servers from the relay, used for internet sessions.
   @override
@@ -62,9 +63,11 @@ class RelayClient implements InternetRelay {
     try {
       ws = await WebSocket.connect(url).timeout(const Duration(seconds: 10));
     } catch (e) {
-      _lost(e is TimeoutException
-          ? 'Server did not respond'
-          : 'Can\'t reach the server');
+      _lost(
+        e is TimeoutException
+            ? 'Server did not respond'
+            : 'Can\'t reach the server',
+      );
       return;
     }
     // Stopped while connecting (e.g. the setting was switched off): don't
@@ -75,8 +78,14 @@ class RelayClient implements InternetRelay {
     }
     ws.pingInterval = const Duration(seconds: 20);
     _ws = ws;
-    ws.add(jsonEncode(
-        {'t': 'hello', 'v': protocolVersion, 'id': deviceId, 'key': key}));
+    ws.add(
+      jsonEncode({
+        't': 'hello',
+        'v': protocolVersion,
+        'id': deviceId,
+        'key': key,
+      }),
+    );
     ws.listen(
       (d) {
         if (d is String &&
@@ -89,9 +98,11 @@ class RelayClient implements InternetRelay {
       onDone: () {
         if (!identical(_ws, ws)) return;
         final reason = ws.closeReason;
-        _lost(reason == 'ID collision'
-            ? 'Another device has the same Internet ID on this server'
-            : reason);
+        _lost(
+          reason == 'ID collision'
+              ? 'Another device has the same Internet ID on this server'
+              : reason,
+        );
       },
       onError: (Object _) {
         if (identical(_ws, ws)) _lost(null);
@@ -114,10 +125,12 @@ class RelayClient implements InternetRelay {
       status.value = const RelayStatus(RelayState.off);
       return;
     }
-    status.value = RelayStatus(RelayState.error,
-        message: reason == null || reason.isEmpty
-            ? 'Disconnected, retrying…'
-            : reason);
+    status.value = RelayStatus(
+      RelayState.error,
+      message: reason == null || reason.isEmpty
+          ? 'Disconnected, retrying…'
+          : reason,
+    );
     // Retry with backoff: 2, 4, 8 … 60 seconds.
     final delay = min(60, 2 << min(_attempt++, 5));
     _retry?.cancel();
@@ -142,12 +155,14 @@ class RelayClient implements InternetRelay {
         iceServers = ice is List
             ? [
                 for (final s in ice)
-                  if (s is Map) Map<String, dynamic>.from(s)
+                  if (s is Map) Map<String, dynamic>.from(s),
               ]
             : const [];
         final id = m['shortId'];
-        status.value = RelayStatus(RelayState.online,
-            internetId: id is String ? id : InternetId.of(deviceId));
+        status.value = RelayStatus(
+          RelayState.online,
+          internetId: id is String ? id : InternetId.of(deviceId),
+        );
       case 'ring' when sid is String:
         final from = m['from'];
         final t = RelayTransport._(this, sid);
@@ -182,8 +197,10 @@ class RelayClient implements InternetRelay {
     final answer = Completer<String?>();
     _dialing[sid] = answer;
     _send({'t': 'dial', 'sid': sid, 'to': internetId});
-    final error = await answer.future.timeout(const Duration(seconds: 10),
-        onTimeout: () => 'The internet server did not respond');
+    final error = await answer.future.timeout(
+      const Duration(seconds: 10),
+      onTimeout: () => 'The internet server did not respond',
+    );
     _dialing.remove(sid);
     if (error != null) {
       _sessions.remove(sid);

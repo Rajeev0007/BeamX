@@ -62,6 +62,7 @@ class BeamSession extends ChangeNotifier {
   bool _remoteSet = false;
   Timer? _statsTimer;
   StreamSubscription<Map<String, dynamic>>? _messages;
+
   /// The captured screen's short side in pixels (e.g. 1080 for a
   /// 2400×1080 phone or a 1920×1080 PC), learned from the local preview.
   int? _sourceShortSide;
@@ -83,12 +84,15 @@ class BeamSession extends ChangeNotifier {
       final byId = {for (final r in reports) r.id: r};
       for (final r in reports) {
         final v = r.values;
-        if (r.type == 'candidate-pair' && v['state'] == 'succeeded' &&
+        if (r.type == 'candidate-pair' &&
+            v['state'] == 'succeeded' &&
             (v['nominated'] == true || v['nominated'] == 'true')) {
           final l = byId[v['localCandidateId']]?.values;
           final rm = byId[v['remoteCandidateId']]?.values;
-          DiagLog.add('route: local ${l?['candidateType']}/${l?['protocol']} '
-              '${l?['networkType'] ?? ''} → remote ${rm?['candidateType']}/${rm?['protocol']}');
+          DiagLog.add(
+            'route: local ${l?['candidateType']}/${l?['protocol']} '
+            '${l?['networkType'] ?? ''} → remote ${rm?['candidateType']}/${rm?['protocol']}',
+          );
           return;
         }
       }
@@ -105,7 +109,8 @@ class BeamSession extends ChangeNotifier {
   static Future<void> _pcLock = Future.value();
 
   static Future<RTCPeerConnection> _createPeerConnectionSerialized(
-      Map<String, dynamic> config) {
+    Map<String, dynamic> config,
+  ) {
     final c = Completer<RTCPeerConnection>();
     _pcLock = _pcLock.then((_) async {
       try {
@@ -153,7 +158,8 @@ class BeamSession extends ChangeNotifier {
       // Find the mid of the audio section the sharer offered as recvonly.
       String? mid;
       for (final section in offerSdp.split(RegExp(r'\r?\nm=')).skip(1)) {
-        if (!section.startsWith('audio') || !section.contains('a=recvonly')) continue;
+        if (!section.startsWith('audio') || !section.contains('a=recvonly'))
+          continue;
         mid = RegExp(r'a=mid:(\S+)').firstMatch(section)?.group(1);
       }
       if (mid == null) return; // older BeamX on the other side
@@ -195,8 +201,9 @@ class BeamSession extends ChangeNotifier {
     if (track == null) throw StateError('No video yet');
     final bytes = await track.captureFrame();
     final file = await SaveLocation.uniqueFile(
-        await SaveLocation.dir(custom: link.saveFolder),
-        SaveLocation.timestamped(peerName, 'png'));
+      await SaveLocation.dir(custom: link.saveFolder),
+      SaveLocation.timestamped(peerName, 'png'),
+    );
     await file.writeAsBytes(bytes.asUint8List(), flush: true);
     return file.path;
   }
@@ -206,8 +213,9 @@ class BeamSession extends ChangeNotifier {
     final track = _remoteVideo;
     if (track == null || _recorder != null) return;
     final file = await SaveLocation.uniqueFile(
-        await SaveLocation.dir(custom: link.saveFolder),
-        SaveLocation.timestamped(peerName, 'mp4'));
+      await SaveLocation.dir(custom: link.saveFolder),
+      SaveLocation.timestamped(peerName, 'mp4'),
+    );
     final r = MediaRecorder();
     await r.start(
       file.path,
@@ -248,6 +256,7 @@ class BeamSession extends ChangeNotifier {
     }
     notifyListeners();
   }
+
   String? endReason;
   final ValueNotifier<StreamStats> stats = ValueNotifier(const StreamStats());
   final _ended = Completer<String>();
@@ -273,9 +282,13 @@ class BeamSession extends ChangeNotifier {
 
       pc.onIceCandidate = (c) {
         if (c.candidate == null) return;
-        final type = RegExp(r' typ (\w+)').firstMatch(c.candidate!)?.group(1) ?? '?';
-        final proto = c.candidate!.toLowerCase().contains(' tcp ') ? 'tcp' : 'udp';
-        _localCandidates['$type/$proto'] = (_localCandidates['$type/$proto'] ?? 0) + 1;
+        final type =
+            RegExp(r' typ (\w+)').firstMatch(c.candidate!)?.group(1) ?? '?';
+        final proto = c.candidate!.toLowerCase().contains(' tcp ')
+            ? 'tcp'
+            : 'udp';
+        _localCandidates['$type/$proto'] =
+            (_localCandidates['$type/$proto'] ?? 0) + 1;
         _channel.send({
           't': 'ice',
           'candidate': c.candidate,
@@ -299,8 +312,10 @@ class BeamSession extends ChangeNotifier {
         }
       };
       pc.onIceConnectionState = (s) {
-        DiagLog.add('ice state: ${s.name} (local candidates: $_localCandidates, '
-            'remote: $_remoteCandidates)');
+        DiagLog.add(
+          'ice state: ${s.name} (local candidates: $_localCandidates, '
+          'remote: $_remoteCandidates)',
+        );
         if (s == RTCIceConnectionState.RTCIceConnectionStateConnected) {
           unawaited(_logRoute());
         }
@@ -326,7 +341,10 @@ class BeamSession extends ChangeNotifier {
       // channel, which keeps working if the setup connection drops.
       DiagLog.add('step: handlers set');
       link.onSessionMessage = _enqueueMessage;
-      _messages = _channel.rest().listen(_enqueueMessage, onDone: _signalingLost);
+      _messages = _channel.rest().listen(
+        _enqueueMessage,
+        onDone: _signalingLost,
+      );
       unawaited(_channel.closed.then((_) => _signalingLost()));
 
       if (isSharer) await _startSharing(pc);
@@ -335,8 +353,10 @@ class BeamSession extends ChangeNotifier {
       _connectTimer = Timer(const Duration(seconds: 40), () {
         if (!_everConnected) close(couldNotConnect);
       });
-      _statsTimer =
-          Timer.periodic(const Duration(seconds: 1), (_) => _pollStats());
+      _statsTimer = Timer.periodic(
+        const Duration(seconds: 1),
+        (_) => _pollStats(),
+      );
     } catch (e) {
       close(e is CaptureDenied ? e.toString() : 'Could not start: $e');
     }
@@ -344,13 +364,17 @@ class BeamSession extends ChangeNotifier {
 
   Future<void> _startSharing(RTCPeerConnection pc) async {
     DiagLog.add('step: starting screen capture');
-    final capture =
-        await ScreenCapture.start(fps: _quality.fps, audio: _quality.audio);
+    final capture = await ScreenCapture.start(
+      fps: _quality.fps,
+      audio: _quality.audio,
+    );
     final stream = capture.stream;
     // Remote control aims at the monitor being shown.
     link.controlledScreen = capture.screenId;
-    DiagLog.add('step: capture started (${stream.getVideoTracks().length} video, '
-        '${stream.getAudioTracks().length} audio)');
+    DiagLog.add(
+      'step: capture started (${stream.getVideoTracks().length} video, '
+      '${stream.getAudioTracks().length} audio)',
+    );
     _localStream = stream;
     renderer.srcObject = stream; // local preview
     final track = stream.getVideoTracks().first;
@@ -363,10 +387,15 @@ class BeamSession extends ChangeNotifier {
     sendingAudio = stream.getAudioTracks().isNotEmpty;
     await _preferCodec(pc, _quality.codec);
     DiagLog.add('step: codec set');
-    link.attach(await pc.createDataChannel(
-        'beamx', RTCDataChannelInit()..ordered = true));
-    link.attachInput(await pc.createDataChannel(
-        'beamx-input', RTCDataChannelInit()..ordered = true));
+    link.attach(
+      await pc.createDataChannel('beamx', RTCDataChannelInit()..ordered = true),
+    );
+    link.attachInput(
+      await pc.createDataChannel(
+        'beamx-input',
+        RTCDataChannelInit()..ordered = true,
+      ),
+    );
     DiagLog.add('step: data channels created');
     // A receive-only audio slot, so the viewer can send its microphone.
     await pc.addTransceiver(
@@ -390,12 +419,16 @@ class BeamSession extends ChangeNotifier {
   /// session; afterwards it's not needed, so streaming carries on.
   void _signalingLost() {
     if (phase == SessionPhase.ended) return;
-    DiagLog.add('setup connection closed (${_everConnected ? 'stream continues' : 'before connecting'})');
+    DiagLog.add(
+      'setup connection closed (${_everConnected ? 'stream continues' : 'before connecting'})',
+    );
     if (!_everConnected) close('The other device disconnected');
   }
 
   Future<void> _enqueueMessage(Map<String, dynamic> m) {
-    _messageChain = _messageChain.then((_) => _onMessage(m)).catchError((Object _) {});
+    _messageChain = _messageChain
+        .then((_) => _onMessage(m))
+        .catchError((Object _) {});
     return _messageChain;
   }
 
@@ -435,7 +468,9 @@ class BeamSession extends ChangeNotifier {
       unawaited(_restartIce());
       // The first restart can be lost with the network; keep trying.
       _restartTimer = Timer.periodic(
-          const Duration(seconds: 5), (_) => unawaited(_restartIce()));
+        const Duration(seconds: 5),
+        (_) => unawaited(_restartIce()),
+      );
     }
   }
 
@@ -482,10 +517,13 @@ class BeamSession extends ChangeNotifier {
           final original = _verifiedSdp(m);
           try {
             await pc.setRemoteDescription(
-                RTCSessionDescription(_boostStartBitrate(original), 'answer'));
+              RTCSessionDescription(_boostStartBitrate(original), 'answer'),
+            );
           } catch (e) {
             DiagLog.add('start-bitrate hint rejected, using plain answer ($e)');
-            await pc.setRemoteDescription(RTCSessionDescription(original, 'answer'));
+            await pc.setRemoteDescription(
+              RTCSessionDescription(original, 'answer'),
+            );
           }
           await _flushIce(pc);
         case 'ice':
@@ -496,7 +534,10 @@ class BeamSession extends ChangeNotifier {
           final type = RegExp(r' typ (\w+)').firstMatch(c)?.group(1) ?? '?';
           _remoteCandidates[type] = (_remoteCandidates[type] ?? 0) + 1;
           final cand = RTCIceCandidate(
-              c, mid is String ? mid : null, idx is int ? idx : null);
+            c,
+            mid is String ? mid : null,
+            idx is int ? idx : null,
+          );
           if (_remoteSet) {
             await pc.addCandidate(cand);
           } else if (_pendingIce.length < 100) {
@@ -525,7 +566,10 @@ class BeamSession extends ChangeNotifier {
     final mac = m['mac'];
     if (sdp is! String ||
         mac is! String ||
-        !PairingService.constantTimeEquals(PairingService.mac(_code, sdp), mac)) {
+        !PairingService.constantTimeEquals(
+          PairingService.mac(_code, sdp),
+          mac,
+        )) {
       throw SignalingException('Security check failed: connection rejected');
     }
     return sdp;
@@ -546,11 +590,13 @@ class BeamSession extends ChangeNotifier {
     try {
       final caps = await getRtpSenderCapabilities('video');
       final all = caps.codecs ?? [];
-      final preferred =
-          all.where((c) => c.mimeType.toLowerCase() == mime).toList();
+      final preferred = all
+          .where((c) => c.mimeType.toLowerCase() == mime)
+          .toList();
       if (preferred.isEmpty) return;
-      final others =
-          all.where((c) => c.mimeType.toLowerCase() != mime).toList();
+      final others = all
+          .where((c) => c.mimeType.toLowerCase() != mime)
+          .toList();
       for (final t in await pc.getTransceivers()) {
         if (t.sender.senderId == _sender?.senderId) {
           await t.setCodecPreferences([...preferred, ...others]);
@@ -574,21 +620,23 @@ class BeamSession extends ChangeNotifier {
     }
     try {
       final params = sender.parameters;
-      final cached = (params.encodings?.isNotEmpty ?? false) ? params.encodings!.first : null;
+      final cached = (params.encodings?.isNotEmpty ?? false)
+          ? params.encodings!.first
+          : null;
       final maxBitrate = q.maxBitrate.round();
       // A clean encoding with only the limits we want. Copying the cached
       // one sent fields (ssrc, rid, temporal layers) that WebRTC refuses to
       // change, so every update was rejected and the default ~2.5 Mbps,
       // full-size stream was used instead.
       RTCRtpEncoding clean() => RTCRtpEncoding(
-            active: true,
-            numTemporalLayers: null,
-            maxFramerate: q.fps,
-            // Without a limit, WebRTC caps screen sharing at ~2.5 Mbps.
-            maxBitrate: maxBitrate,
-            scaleResolutionDownBy: _scale,
-            priority: RTCPriorityType.high,
-          );
+        active: true,
+        numTemporalLayers: null,
+        maxFramerate: q.fps,
+        // Without a limit, WebRTC caps screen sharing at ~2.5 Mbps.
+        maxBitrate: maxBitrate,
+        scaleResolutionDownBy: _scale,
+        priority: RTCPriorityType.high,
+      );
       final e = clean();
       params.encodings = [e];
       // Screens default to "keep resolution, drop frames", which felt laggy.
@@ -606,13 +654,15 @@ class BeamSession extends ChangeNotifier {
         DiagLog.add('encoding attempt 2 rejected');
         params.encodings = [
           RTCRtpEncoding(numTemporalLayers: null, maxBitrate: maxBitrate)
-            ..scaleResolutionDownBy = _scale
+            ..scaleResolutionDownBy = _scale,
         ];
         ok = await sender.setParameters(params);
       }
-      DiagLog.add('encoding ${ok ? 'applied' : 'REJECTED'}: short side ${short ?? '?'} → ${q.resolution}p '
-          '(scale ${_scale.toStringAsFixed(2)}), ${q.fps} FPS, '
-          'max ${(e.maxBitrate! / 1e6).toStringAsFixed(1)} Mbps');
+      DiagLog.add(
+        'encoding ${ok ? 'applied' : 'REJECTED'}: short side ${short ?? '?'} → ${q.resolution}p '
+        '(scale ${_scale.toStringAsFixed(2)}), ${q.fps} FPS, '
+        'max ${(e.maxBitrate! / 1e6).toStringAsFixed(1)} Mbps',
+      );
     } catch (err) {
       DiagLog.add('could not apply encoding ($err)');
     }
@@ -625,7 +675,10 @@ class BeamSession extends ChangeNotifier {
     final maxKbps = (_quality.maxBitrate / 1000).round();
     // Internet paths are less predictable, so start lower there.
     final target = iceServers.isEmpty ? (maxKbps * 0.6).round() : 2500;
-    return withStartBitrate(sdp, startKbps: target < maxKbps ? target : maxKbps);
+    return withStartBitrate(
+      sdp,
+      startKbps: target < maxKbps ? target : maxKbps,
+    );
   }
 
   /// Viewer side: ask the sharing device for a new quality.
@@ -650,8 +703,9 @@ class BeamSession extends ChangeNotifier {
     if (pc == null || phase == SessionPhase.ended) return;
     try {
       final reports = await pc.getStats();
-      final next = _statsReader.read(
-          [for (final r in reports) StatsEntry(r.id, r.type, r.values)]);
+      final next = _statsReader.read([
+        for (final r in reports) StatsEntry(r.id, r.type, r.values),
+      ]);
 
       // Learn the real screen size once from the local preview (the
       // captured frames), then scale to the target.
@@ -702,10 +756,7 @@ class BeamSession extends ChangeNotifier {
     await _quietly(() async => _messages?.cancel());
     await _quietly(stopRecording);
     await _quietly(link.close);
-    for (final t in [
-      ...?_localStream?.getTracks(),
-      ...?_mic?.getTracks(),
-    ]) {
+    for (final t in [...?_localStream?.getTracks(), ...?_mic?.getTracks()]) {
       await _quietly(t.stop);
     }
     await _quietly(() async => _mic?.dispose());

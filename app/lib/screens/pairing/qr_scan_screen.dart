@@ -23,9 +23,14 @@ class ScannedPairing {
       if (j is! Map || j['app'] != 'beamx') return null;
       final id = j['id'], name = j['name'], port = j['port'];
       final code = j['code'], addrs = j['addrs'];
-      if (id is! String || id.length > 64 || name is! String ||
-          port is! int || port < 1 || port > 65535 ||
-          code is! String || !RegExp(r'^\d{6}$').hasMatch(code) ||
+      if (id is! String ||
+          id.length > 64 ||
+          name is! String ||
+          port is! int ||
+          port < 1 ||
+          port > 65535 ||
+          code is! String ||
+          !RegExp(r'^\d{6}$').hasMatch(code) ||
           addrs is! List) {
         return null;
       }

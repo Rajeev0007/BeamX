@@ -45,7 +45,10 @@ class InfoBannerListener extends StatelessWidget {
       valueListenable: message,
       builder: (context, text, _) => text == null
           ? const SizedBox.shrink()
-          : Padding(padding: padding, child: InfoBanner(text: text)),
+          : Padding(
+              padding: padding,
+              child: InfoBanner(text: text),
+            ),
     );
   }
 }

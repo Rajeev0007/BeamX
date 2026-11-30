@@ -35,13 +35,20 @@ class PasswordAuth {
 
   static String _derive(List<String> args) {
     final key = pbkdf2Sha256(
-        utf8.encode(args[0]), utf8.encode('beamx-password|${args[1]}'), iterations);
+      utf8.encode(args[0]),
+      utf8.encode('beamx-password|${args[1]}'),
+      iterations,
+    );
     return key.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
   }
 
   /// PBKDF2-HMAC-SHA256 producing one 32-byte block (RFC 8018).
   @visibleForTesting
-  static Uint8List pbkdf2Sha256(List<int> password, List<int> salt, int iterations) {
+  static Uint8List pbkdf2Sha256(
+    List<int> password,
+    List<int> salt,
+    int iterations,
+  ) {
     final hmac = Hmac(sha256, password);
     var u = hmac.convert([...salt, 0, 0, 0, 1]).bytes;
     final out = Uint8List.fromList(u);
@@ -58,7 +65,10 @@ class PasswordAuth {
 /// Limits password guessing: after [maxFailures] wrong passwords within
 /// [window], password access is refused until the window passes.
 class PasswordLockout {
-  PasswordLockout({this.maxFailures = 5, this.window = const Duration(minutes: 10)});
+  PasswordLockout({
+    this.maxFailures = 5,
+    this.window = const Duration(minutes: 10),
+  });
 
   final int maxFailures;
   final Duration window;

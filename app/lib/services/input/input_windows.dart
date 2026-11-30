@@ -50,9 +50,17 @@ typedef _SendInputDart = int Function(int, Pointer<_Input>, int);
 typedef _MetricsC = Int32 Function(Int32);
 typedef _MetricsDart = int Function(int);
 typedef _EnumDevicesC = Int32 Function(
-    Pointer<Utf16>, Uint32, Pointer<Uint8>, Uint32);
+  Pointer<Utf16>,
+  Uint32,
+  Pointer<Uint8>,
+  Uint32,
+);
 typedef _EnumDevicesDart = int Function(
-    Pointer<Utf16>, int, Pointer<Uint8>, int);
+  Pointer<Utf16>,
+  int,
+  Pointer<Uint8>,
+  int,
+);
 typedef _EnumSettingsC = Int32 Function(Pointer<Utf16>, Uint32, Pointer<Uint8>);
 typedef _EnumSettingsDart = int Function(Pointer<Utf16>, int, Pointer<Uint8>);
 
@@ -65,7 +73,10 @@ const _enumCurrentSettings = 0xFFFFFFFF;
 const _displayDeviceSize = 840, _deviceNameOffset = 4;
 const _stateFlagsOffset = 324, _displayActive = 0x1;
 const _devModeSize = 220, _dmSizeOffset = 68;
-const _dmPositionX = 76, _dmPositionY = 80, _dmPelsWidth = 172, _dmPelsHeight = 176;
+const _dmPositionX = 76,
+    _dmPositionY = 80,
+    _dmPelsWidth = 172,
+    _dmPelsHeight = 176;
 
 /// A monitor's position and size in virtual-desktop pixels.
 typedef _MonitorRect = ({int left, int top, int width, int height});
@@ -119,10 +130,10 @@ int? _vkFor(String key) {
 /// also runs as administrator.
 class WindowsInput implements InputInjector {
   static final _user32 = DynamicLibrary.open('user32.dll');
-  late final _SendInputDart _send =
-      _user32.lookupFunction<_SendInputC, _SendInputDart>('SendInput');
-  late final _MetricsDart _metrics =
-      _user32.lookupFunction<_MetricsC, _MetricsDart>('GetSystemMetrics');
+  late final _SendInputDart _send = _user32
+      .lookupFunction<_SendInputC, _SendInputDart>('SendInput');
+  late final _MetricsDart _metrics = _user32
+      .lookupFunction<_MetricsC, _MetricsDart>('GetSystemMetrics');
 
   /// The shared monitor, or null for the main one.
   _MonitorRect? _target;
@@ -179,10 +190,14 @@ class WindowsInput implements InputInjector {
     final dd = calloc<Uint8>(_displayDeviceSize);
     final dm = calloc<Uint8>(_devModeSize);
     try {
-      final enumDevices = _user32.lookupFunction<_EnumDevicesC,
-          _EnumDevicesDart>('EnumDisplayDevicesW');
-      final enumSettings = _user32.lookupFunction<_EnumSettingsC,
-          _EnumSettingsDart>('EnumDisplaySettingsW');
+      final enumDevices = _user32
+          .lookupFunction<_EnumDevicesC, _EnumDevicesDart>(
+            'EnumDisplayDevicesW',
+          );
+      final enumSettings = _user32
+          .lookupFunction<_EnumSettingsC, _EnumSettingsDart>(
+            'EnumDisplaySettingsW',
+          );
       dd.cast<Uint32>().value = _displayDeviceSize;
       if (enumDevices(nullptr, index, dd, 0) == 0) return null;
       final flags = (dd + _stateFlagsOffset).cast<Uint32>().value;
@@ -211,8 +226,11 @@ class WindowsInput implements InputInjector {
     final t = _target;
     if (t == null) {
       // 0–65535 across the main monitor.
-      _mouse(_move | _absolute,
-          dx: (x * 65535).round(), dy: (y * 65535).round());
+      _mouse(
+        _move | _absolute,
+        dx: (x * 65535).round(),
+        dy: (y * 65535).round(),
+      );
       return;
     }
     // A pixel on the shared monitor, as 0–65535 across the virtual desktop.
@@ -220,9 +238,11 @@ class WindowsInput implements InputInjector {
     final vw = _metrics(_smCxVirtual), vh = _metrics(_smCyVirtual);
     if (vw <= 1 || vh <= 1) return;
     final px = t.left + x * (t.width - 1), py = t.top + y * (t.height - 1);
-    _mouse(_move | _absolute | _virtualDesk,
-        dx: ((px - vx) * 65535 / (vw - 1)).round(),
-        dy: ((py - vy) * 65535 / (vh - 1)).round());
+    _mouse(
+      _move | _absolute | _virtualDesk,
+      dx: ((px - vx) * 65535 / (vw - 1)).round(),
+      dy: ((py - vy) * 65535 / (vh - 1)).round(),
+    );
   }
 
   @override

@@ -17,9 +17,11 @@ class ConnectingOverlay extends StatelessWidget {
           children: [
             const CircularProgressIndicator(),
             const SizedBox(height: 16),
-            Text(text,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70)),
+            Text(
+              text,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white70),
+            ),
           ],
         ),
       ),
@@ -46,9 +48,13 @@ class SharingPill extends StatelessWidget {
           children: [
             Icon(Icons.fiber_manual_record, size: 12, color: Colors.white),
             SizedBox(width: 6),
-            Text('Your screen is being shared',
-                style:
-                    TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+            Text(
+              'Your screen is being shared',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ],
         ),
       ),
@@ -64,15 +70,18 @@ class StatsOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const style = TextStyle(
-        color: Colors.white,
-        fontSize: 13,
-        fontFeatures: [FontFeature.tabularFigures()]);
+      color: Colors.white,
+      fontSize: 13,
+      fontFeatures: [FontFeature.tabularFigures()],
+    );
     return ValueListenableBuilder<StreamStats>(
       valueListenable: session.stats,
       builder: (context, st, _) {
         String n(num? v, [String unit = '']) =>
             v == null ? '—' : '${v.round()}$unit';
-        final mbps = st.kbps == null ? '—' : (st.kbps! / 1000).toStringAsFixed(1);
+        final mbps = st.kbps == null
+            ? '—'
+            : (st.kbps! / 1000).toStringAsFixed(1);
         return Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
@@ -83,9 +92,10 @@ class StatsOverlay extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                  'Video  ${st.width ?? '—'}×${st.height ?? '—'}'
-                  '${st.codec == null ? '' : ' · ${st.codec}'}',
-                  style: style),
+                'Video  ${st.width ?? '—'}×${st.height ?? '—'}'
+                '${st.codec == null ? '' : ' · ${st.codec}'}',
+                style: style,
+              ),
               Text('FPS    ${n(st.fps)}', style: style),
               Text('Rate   $mbps Mbps', style: style),
               Text('Ping   ${n(st.rttMs, ' ms')}', style: style),
@@ -118,7 +128,10 @@ class ControlProblemBanner extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 child: Row(
                   children: [
-                    const Icon(Icons.warning_amber_rounded, color: Colors.white),
+                    const Icon(
+                      Icons.warning_amber_rounded,
+                      color: Colors.white,
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
@@ -128,7 +141,9 @@ class ControlProblemBanner extends StatelessWidget {
                     ),
                     TextButton(
                       onPressed: session.link.openControlSettings,
-                      style: TextButton.styleFrom(foregroundColor: Colors.white),
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.white,
+                      ),
                       child: const Text('Open settings'),
                     ),
                   ],

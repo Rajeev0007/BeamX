@@ -80,6 +80,8 @@ Details and how to report a problem: [SECURITY.md](SECURITY.md).
 - Sound sharing works from Windows and Linux; Android and Mac send video only.
 - Recording works on Android, iPhone/iPad and Mac.
 - Linux screen sharing and remote control need an X11 session.
+- Connecting with a password needs a BeamX version newer than 1.0.3 on
+  the device you connect to (older ones still accept the pairing code).
 
 Planned work: [roadmap](docs/ROADMAP.md).
 

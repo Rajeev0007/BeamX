@@ -32,7 +32,7 @@
 - [x] Consent: off by default, switchable any time on the shared device
 - [x] Smaller Android APKs per phone type
 - [ ] Custom gesture shortcuts
-- [ ] Control of a second monitor (main screen only for now)
+- [x] Control of a second monitor (follows the monitor you chose to share)
 
 ## v0.5: Sound ✅
 - [x] Stream the system sound of Windows (WASAPI loopback) and Linux (PulseAudio / PipeWire)
@@ -53,7 +53,8 @@
 - [x] 9-digit Internet ID, connect from anywhere with ID + pairing code
 - [x] One-tap internet connect to trusted devices
 - [x] Server tests in CI
-- [ ] Stronger pairing (PAKE) against active attackers
+- [x] Stronger password login (SRP) against devices pretending to be the host
+- [ ] Pairing codes over SRP too
 
 ## v0.8: ID + password access ✅
 - [x] Permanent 9-digit ID on the main screen, with a Connect to ID box

@@ -21,8 +21,11 @@ class _Destination {
 const _destinations = [
   _Destination('Devices', Icons.devices_outlined, Icons.devices_rounded),
   _Destination('Transfers', Icons.swap_vert_outlined, Icons.swap_vert_rounded),
-  _Destination('Profiles', Icons.dashboard_customize_outlined,
-      Icons.dashboard_customize_rounded),
+  _Destination(
+    'Profiles',
+    Icons.dashboard_customize_outlined,
+    Icons.dashboard_customize_rounded,
+  ),
   _Destination('Settings', Icons.settings_outlined, Icons.settings_rounded),
 ];
 
@@ -74,26 +77,31 @@ class _AppShellState extends State<AppShell> {
     final s = _connection?.session.value;
     if (s == null || s == _shownSession || !mounted) return;
     _shownSession = s;
-    Navigator.of(context).push(PageRouteBuilder<void>(
-      transitionDuration: const Duration(milliseconds: 400),
-      pageBuilder: (context, animation, secondary) => StreamScreen(session: s),
-      transitionsBuilder: (context, a, secondary, child) => FadeTransition(
-        opacity: a,
-        child: ScaleTransition(
-          scale: Tween(begin: 0.96, end: 1.0)
-              .animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
-          child: child,
+    Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        transitionDuration: const Duration(milliseconds: 400),
+        pageBuilder: (context, animation, secondary) =>
+            StreamScreen(session: s),
+        transitionsBuilder: (context, a, secondary, child) => FadeTransition(
+          opacity: a,
+          child: ScaleTransition(
+            scale: Tween(
+              begin: 0.96,
+              end: 1.0,
+            ).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
+            child: child,
+          ),
         ),
       ),
-    ));
+    );
   }
 
   Widget _page(int i) => switch (i) {
-        0 => const DevicesScreen(),
-        1 => const TransfersScreen(),
-        2 => const ProfilesScreen(),
-        _ => const SettingsScreen(),
-      };
+    0 => const DevicesScreen(),
+    1 => const TransfersScreen(),
+    2 => const ProfilesScreen(),
+    _ => const SettingsScreen(),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -108,8 +116,10 @@ class _AppShellState extends State<AppShell> {
       transitionBuilder: (child, anim) => FadeTransition(
         opacity: anim,
         child: SlideTransition(
-          position: Tween(begin: const Offset(0, 0.02), end: Offset.zero)
-              .animate(anim),
+          position: Tween(
+            begin: const Offset(0, 0.02),
+            end: Offset.zero,
+          ).animate(anim),
           child: child,
         ),
       ),
@@ -193,11 +203,11 @@ class _Logo extends StatelessWidget {
       children: [
         mark,
         const SizedBox(width: 12),
-        Text('BeamX',
-            style: Theme.of(context)
-                .textTheme
-                .titleLarge
-                ?.copyWith(fontWeight: FontWeight.w800)),
+        Text(
+          'BeamX',
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(fontWeight: FontWeight.w800),
+        ),
       ],
     );
   }

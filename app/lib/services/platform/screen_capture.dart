@@ -43,13 +43,16 @@ class ScreenCapture {
           notificationTitle: 'BeamX is sharing your screen',
           notificationText: 'Open BeamX to stop sharing.',
           notificationImportance: AndroidNotificationImportance.normal,
-          notificationIcon:
-              AndroidResource(name: 'ic_launcher', defType: 'mipmap'),
+          notificationIcon: AndroidResource(
+            name: 'ic_launcher',
+            defType: 'mipmap',
+          ),
         ),
       );
       if (ok) await FlutterBackground.enableBackgroundExecution();
-      final stream = await navigator.mediaDevices
-          .getDisplayMedia(<String, dynamic>{'video': true, 'audio': false});
+      final stream = await navigator.mediaDevices.getDisplayMedia(
+        <String, dynamic>{'video': true, 'audio': false},
+      );
       return (stream: stream, screenId: null);
     }
 
@@ -58,8 +61,9 @@ class ScreenCapture {
       final granted = await Helper.requestCapturePermission();
       if (!granted) throw CaptureDenied();
     }
-    final sources =
-        await desktopCapturer.getSources(types: [SourceType.Screen]);
+    final sources = await desktopCapturer.getSources(
+      types: [SourceType.Screen],
+    );
     if (sources.isEmpty) {
       throw StateError('No screen found to share');
     }
@@ -67,13 +71,15 @@ class ScreenCapture {
         ? sources.first
         : await prompts.chooseScreen(sources);
     if (source == null) throw CaptureDenied();
-    final stream = await navigator.mediaDevices.getDisplayMedia(<String, dynamic>{
-      'video': {
-        'deviceId': {'exact': source.id},
-        'mandatory': {'frameRate': fps.toDouble()},
+    final stream = await navigator.mediaDevices.getDisplayMedia(
+      <String, dynamic>{
+        'video': {
+          'deviceId': {'exact': source.id},
+          'mandatory': {'frameRate': fps.toDouble()},
+        },
+        'audio': audio && audioSupported,
       },
-      'audio': audio && audioSupported,
-    });
+    );
     return (stream: stream, screenId: sources.length > 1 ? source.id : null);
   }
 

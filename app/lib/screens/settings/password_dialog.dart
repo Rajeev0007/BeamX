@@ -46,13 +46,15 @@ class _PasswordDialogState extends State<PasswordDialog> {
   @override
   Widget build(BuildContext context) {
     InputDecoration deco(String label) => InputDecoration(
-          labelText: label,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-          suffixIcon: IconButton(
-            icon: Icon(_show ? Icons.visibility_off_rounded : Icons.visibility_rounded),
-            onPressed: () => setState(() => _show = !_show),
-          ),
-        );
+      labelText: label,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+      suffixIcon: IconButton(
+        icon: Icon(
+          _show ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+        ),
+        onPressed: () => setState(() => _show = !_show),
+      ),
+    );
     return AlertDialog(
       icon: const Icon(Icons.key_rounded, size: 36),
       title: const Text('Set access password'),
@@ -60,8 +62,10 @@ class _PasswordDialogState extends State<PasswordDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Anyone with this device\'s ID and this password can '
-                'connect. Use a long password you don\'t use anywhere else.'),
+            const Text(
+              'Anyone with this device\'s ID and this password can '
+              'connect. Use a long password you don\'t use anywhere else.',
+            ),
             const SizedBox(height: 16),
             TextField(
               controller: _a,
@@ -80,7 +84,10 @@ class _PasswordDialogState extends State<PasswordDialog> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
-              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              Text(
+                _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             ],
           ],
         ),
@@ -94,7 +101,9 @@ class _PasswordDialogState extends State<PasswordDialog> {
           onPressed: _working ? null : _save,
           child: _working
               ? const SizedBox.square(
-                  dimension: 18, child: CircularProgressIndicator(strokeWidth: 2.5))
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                )
               : const Text('Save'),
         ),
       ],

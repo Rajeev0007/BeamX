@@ -127,13 +127,20 @@ class FileTransfer {
 
     final answer = Completer<bool>();
     _answers[id] = answer;
-    await _channel
-        .sendJson({'t': 'file-offer', 'id': id, 'name': f.name, 'size': size});
-    var timedOut = false;
-    final ok = await answer.future.timeout(_answerTimeout, onTimeout: () {
-      timedOut = true;
-      return false;
+    await _channel.sendJson({
+      't': 'file-offer',
+      'id': id,
+      'name': f.name,
+      'size': size,
     });
+    var timedOut = false;
+    final ok = await answer.future.timeout(
+      _answerTimeout,
+      onTimeout: () {
+        timedOut = true;
+        return false;
+      },
+    );
     _answers.remove(id);
     if (_closed) {
       _finish(item, TransferStatus.failed, 'Disconnected');
@@ -141,8 +148,11 @@ class FileTransfer {
     }
     if (timedOut) {
       // Tell the other device to stop waiting for this file.
-      await _channel
-          .sendJson({'t': 'file-cancel', 'id': id, 'reason': 'No answer'});
+      await _channel.sendJson({
+        't': 'file-cancel',
+        'id': id,
+        'reason': 'No answer',
+      });
       _finish(item, TransferStatus.failed, 'No answer from $peerName');
       return;
     }
@@ -179,8 +189,11 @@ class FileTransfer {
       await _channel.sendJson({'t': 'file-done', 'id': id});
       _finish(item, TransferStatus.done, null);
     } catch (e) {
-      await _channel
-          .sendJson({'t': 'file-cancel', 'id': id, 'reason': 'Sending failed'});
+      await _channel.sendJson({
+        't': 'file-cancel',
+        'id': id,
+        'reason': 'Sending failed',
+      });
       // StateError's text starts with "Bad state:", which reads badly.
       _finish(item, TransferStatus.failed, e is StateError ? e.message : '$e');
     } finally {
@@ -245,7 +258,10 @@ class FileTransfer {
     final safe = safeFileName(name);
     _offerId = id;
     final ok = await _prompts.confirmIncomingFile(
-        from: peerName, name: safe, size: size);
+      from: peerName,
+      name: safe,
+      size: size,
+    );
     // Cleared if the sender cancelled the offer while we were asking.
     final stillOffered = _offerId == id;
     _offerId = null;
@@ -258,15 +274,16 @@ class FileTransfer {
       final file = await SaveLocation.uniqueFile(dir, safe);
       _sink = file.openWrite();
       _file = file;
-      final item = TransferItem(
-        id: id,
-        name: safe,
-        size: size,
-        direction: TransferDirection.incoming,
-        peer: peerName,
-      )
-        ..status = TransferStatus.active
-        ..path = file.path;
+      final item =
+          TransferItem(
+              id: id,
+              name: safe,
+              size: size,
+              direction: TransferDirection.incoming,
+              peer: peerName,
+            )
+            ..status = TransferStatus.active
+            ..path = file.path;
       _incoming = item;
       _incomingActivity = DateTime.now();
       _transfers.add(item);
@@ -282,8 +299,11 @@ class FileTransfer {
     final sink = _sink;
     if (item == null || sink == null) return;
     if (item.transferred + data.length > item.size) {
-      await _channel.sendJson(
-          {'t': 'file-cancel', 'id': item.id, 'reason': 'Too much data'});
+      await _channel.sendJson({
+        't': 'file-cancel',
+        'id': item.id,
+        'reason': 'Too much data',
+      });
       await _failIncoming('Received more data than announced');
       return;
     }
@@ -301,8 +321,11 @@ class FileTransfer {
     final item = _incoming;
     if (item != null &&
         DateTime.now().difference(_incomingActivity) > _incomingTimeout) {
-      await _channel
-          .sendJson({'t': 'file-cancel', 'id': item.id, 'reason': 'Timed out'});
+      await _channel.sendJson({
+        't': 'file-cancel',
+        'id': item.id,
+        'reason': 'Timed out',
+      });
       await _failIncoming('The sender stopped sending');
     }
   }
@@ -366,11 +389,12 @@ class FileTransfer {
     _answers.clear();
     for (final f in _queue) {
       final item = TransferItem(
-          id: TrustStore.randomHex(8),
-          name: f.name,
-          size: 0,
-          direction: TransferDirection.outgoing,
-          peer: peerName);
+        id: TrustStore.randomHex(8),
+        name: f.name,
+        size: 0,
+        direction: TransferDirection.outgoing,
+        peer: peerName,
+      );
       _transfers.add(item);
       _finish(item, TransferStatus.failed, 'Disconnected before sending');
     }
@@ -390,17 +414,13 @@ class _OutFile {
 
   factory _OutFile.path(String p) {
     final f = File(p);
-    return _OutFile(
-      p.split(RegExp(r'[\\/]')).last,
-      () async {
-        try {
-          return await f.length();
-        } catch (_) {
-          return null;
-        }
-      },
-      f.openRead,
-    );
+    return _OutFile(p.split(RegExp(r'[\\/]')).last, () async {
+      try {
+        return await f.length();
+      } catch (_) {
+        return null;
+      }
+    }, f.openRead);
   }
 
   final String name;

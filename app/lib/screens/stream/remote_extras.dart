@@ -40,7 +40,12 @@ Future<void> showMediaRemote(BuildContext context, DataLink link) {
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
               btn(Icons.skip_previous_rounded, 'Previous', 'media_prev'),
-              btn(Icons.play_arrow_rounded, 'Play / pause', 'media_play', big: true),
+              btn(
+                Icons.play_arrow_rounded,
+                'Play / pause',
+                'media_play',
+                big: true,
+              ),
               btn(Icons.skip_next_rounded, 'Next', 'media_next'),
             ],
           ),
@@ -110,11 +115,14 @@ class GamepadOverlay extends StatelessWidget {
           color: color,
           child: icon != null
               ? Icon(icon, color: Colors.white, size: size * 0.5)
-              : Text(name,
+              : Text(
+                  name,
                   style: TextStyle(
-                      color: Colors.white,
-                      fontSize: size * 0.3,
-                      fontWeight: FontWeight.w800)),
+                    color: Colors.white,
+                    fontSize: size * 0.3,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
         );
 
     return ColoredBox(
@@ -130,10 +138,22 @@ class GamepadOverlay extends StatelessWidget {
                 height: 216,
                 child: Stack(
                   children: [
-                    Align(alignment: Alignment.topCenter, child: key('up', icon: Icons.arrow_drop_up_rounded)),
-                    Align(alignment: Alignment.bottomCenter, child: key('down', icon: Icons.arrow_drop_down_rounded)),
-                    Align(alignment: Alignment.centerLeft, child: key('left', icon: Icons.arrow_left_rounded)),
-                    Align(alignment: Alignment.centerRight, child: key('right', icon: Icons.arrow_right_rounded)),
+                    Align(
+                      alignment: Alignment.topCenter,
+                      child: key('up', icon: Icons.arrow_drop_up_rounded),
+                    ),
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: key('down', icon: Icons.arrow_drop_down_rounded),
+                    ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: key('left', icon: Icons.arrow_left_rounded),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: key('right', icon: Icons.arrow_right_rounded),
+                    ),
                   ],
                 ),
               ),
@@ -146,10 +166,22 @@ class GamepadOverlay extends StatelessWidget {
                 height: 216,
                 child: Stack(
                   children: [
-                    Align(alignment: Alignment.topCenter, child: key('Y', color: Colors.amber)),
-                    Align(alignment: Alignment.bottomCenter, child: key('A', color: Colors.green)),
-                    Align(alignment: Alignment.centerLeft, child: key('X', color: Colors.blue)),
-                    Align(alignment: Alignment.centerRight, child: key('B', color: Colors.red)),
+                    Align(
+                      alignment: Alignment.topCenter,
+                      child: key('Y', color: Colors.amber),
+                    ),
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: key('A', color: Colors.green),
+                    ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: key('X', color: Colors.blue),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: key('B', color: Colors.red),
+                    ),
                   ],
                 ),
               ),
@@ -248,8 +280,9 @@ class _HoldButtonState extends State<_HoldButton> {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: (widget.color ?? Colors.white24)
-                .withValues(alpha: pressed ? 0.9 : 0.55),
+            color: (widget.color ?? Colors.white24).withValues(
+              alpha: pressed ? 0.9 : 0.55,
+            ),
             border: Border.all(color: Colors.white54, width: 2),
           ),
           child: widget.child,

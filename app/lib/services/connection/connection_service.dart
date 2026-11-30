@@ -35,8 +35,13 @@ export 'incoming_request.dart';
 /// or of a trust key) → user approval → accept. After that the
 /// [BeamSession] takes over the channel.
 class ConnectionService {
-  ConnectionService(this._settings, this._pairing, this._trust,
-      this._transfers, this._discovery) {
+  ConnectionService(
+    this._settings,
+    this._pairing,
+    this._trust,
+    this._transfers,
+    this._discovery,
+  ) {
     _port = _settings.value.port;
     _relayUrl = _relayTarget();
     _settings.addListener(_onSettings);
@@ -64,8 +69,9 @@ class ConnectionService {
   String get myId => InternetId.of(_trust.deviceId);
 
   /// Internet server connection state (off if no server is set).
-  final ValueNotifier<RelayStatus> relayStatus =
-      ValueNotifier(const RelayStatus(RelayState.off));
+  final ValueNotifier<RelayStatus> relayStatus = ValueNotifier(
+    const RelayStatus(RelayState.off),
+  );
 
   void _startRelay() {
     _relay?.status.removeListener(_onRelayStatus);
@@ -98,14 +104,19 @@ class ConnectionService {
 
   void _onRelayStatus() {
     final st = _relay!.status.value;
-    DiagLog.add('internet: ${st.state.name}${st.message == null ? '' : ' (${st.message})'}');
+    DiagLog.add(
+      'internet: ${st.state.name}${st.message == null ? '' : ' (${st.message})'}',
+    );
     relayStatus.value = st;
   }
 
   Future<void> _onRelayIncoming(SignalingTransport t, String from) async {
     final ch = SignalingChannel(t);
-    await _hostChannel(ch, 'Internet · ID ${InternetId.format(from)}',
-        iceServers: _relay?.iceServers ?? const []);
+    await _hostChannel(
+      ch,
+      'Internet · ID ${InternetId.format(from)}',
+      iceServers: _relay?.iceServers ?? const [],
+    );
   }
 
   final SettingsStore _settings;
@@ -177,7 +188,8 @@ class ConnectionService {
   }
 
   Future<void> _onRequest(HttpRequest req) async {
-    if (req.uri.path != '/beamx' || !WebSocketTransformer.isUpgradeRequest(req)) {
+    if (req.uri.path != '/beamx' ||
+        !WebSocketTransformer.isUpgradeRequest(req)) {
       req.response.statusCode = HttpStatus.notFound;
       await req.response.close();
       return;
@@ -198,10 +210,16 @@ class ConnectionService {
 
   /// Runs the host side of the handshake on [ch], from the local network or
   /// the internet relay.
-  Future<void> _hostChannel(SignalingChannel ch, String address,
-      {List<Map<String, dynamic>> iceServers = const []}) async {
+  Future<void> _hostChannel(
+    SignalingChannel ch,
+    String address, {
+    List<Map<String, dynamic>> iceServers = const [],
+  }) async {
     if (busy) {
-      ch.send({'t': 'reject', 'reason': 'The device is busy with another session'});
+      ch.send({
+        't': 'reject',
+        'reason': 'The device is busy with another session',
+      });
       ch.close('busy');
       return;
     }
@@ -228,10 +246,13 @@ class ConnectionService {
   final ValueNotifier<String?> versionMismatch = ValueNotifier(null);
 
   void _checkVersion(Object? theirs, String name) {
-    final v = theirs is String && theirs.length <= 32 ? theirs : 'older than 1.0.1';
+    final v = theirs is String && theirs.length <= 32
+        ? theirs
+        : 'older than 1.0.1';
     if (v != _appVersion && v != 'dev' && _appVersion != 'dev') {
       DiagLog.add('version mismatch: this device $_appVersion, $name $v');
-      versionMismatch.value = '$name runs BeamX $v and this device runs '
+      versionMismatch.value =
+          '$name runs BeamX $v and this device runs '
           '$_appVersion. Install the same version on both if anything goes wrong.';
     } else {
       versionMismatch.value = null;
@@ -248,8 +269,11 @@ class ConnectionService {
     };
   }
 
-  Future<void> _handshakeAsHost(SignalingChannel ch, String address,
-      List<Map<String, dynamic>> iceServers) async {
+  Future<void> _handshakeAsHost(
+    SignalingChannel ch,
+    String address,
+    List<Map<String, dynamic>> iceServers,
+  ) async {
     final s = _settings.value;
     final nonce = PairingService.newNonce();
     ch.send({
@@ -274,8 +298,12 @@ class ConnectionService {
     if (hello['v'] != SignalingChannel.protocolVersion) {
       _reject(ch, 'Update BeamX on both devices to the same version');
     }
-    if (id is! String || id.length > 64 || name is! String ||
-        platform is! String || proof is! String || mode == null) {
+    if (id is! String ||
+        id.length > 64 ||
+        name is! String ||
+        platform is! String ||
+        proof is! String ||
+        mode == null) {
       _reject(ch, 'Invalid request');
     }
     final safeName = cleanText(name, 40);
@@ -291,12 +319,19 @@ class ConnectionService {
     if (auth == 'srp') {
       final pk = _trust.passwordKey;
       if (!s.passwordAccess || pk == null) {
-        _reject(ch, '${s.deviceName} doesn\'t accept passwords. '
-            'Use its pairing code.', code: 'no-password');
+        _reject(
+          ch,
+          '${s.deviceName} doesn\'t accept passwords. '
+          'Use its pairing code.',
+          code: 'no-password',
+        );
       }
       if (_lockout.locked) {
-        _reject(ch, 'Too many wrong passwords. Try again in 10 minutes.',
-            code: 'locked');
+        _reject(
+          ch,
+          'Too many wrong passwords. Try again in 10 minutes.',
+          code: 'locked',
+        );
       }
       final aHex = hello['srpA'];
       final srp = aHex is String
@@ -305,7 +340,8 @@ class ConnectionService {
               hostId: _trust.deviceId,
               clientId: id,
               nonce: nonce,
-              aHex: aHex)
+              aHex: aHex,
+            )
           : null;
       if (srp == null) _reject(ch, 'Invalid request');
       ch.send({'t': 'srp-b', 'B': srp.publicValue});
@@ -327,15 +363,24 @@ class ConnectionService {
       // is at risk with this proof.
       final pk = _trust.passwordKey;
       if (!s.passwordAccess || pk == null) {
-        _reject(ch, '${s.deviceName} doesn\'t accept passwords. '
-            'Use its pairing code.', code: 'no-password');
+        _reject(
+          ch,
+          '${s.deviceName} doesn\'t accept passwords. '
+          'Use its pairing code.',
+          code: 'no-password',
+        );
       }
       if (_lockout.locked) {
-        _reject(ch, 'Too many wrong passwords. Try again in 10 minutes.',
-            code: 'locked');
+        _reject(
+          ch,
+          'Too many wrong passwords. Try again in 10 minutes.',
+          code: 'locked',
+        );
       }
       if (!PairingService.constantTimeEquals(
-          PairingService.proof(pk, nonce, id), proof)) {
+        PairingService.proof(pk, nonce, id),
+        proof,
+      )) {
         _lockout.fail();
         // A short delay slows down guessing even before the lock.
         await Future<void>.delayed(const Duration(seconds: 2));
@@ -349,9 +394,15 @@ class ConnectionService {
       final secret = _trust.secretFor(id);
       if (secret == null ||
           !PairingService.constantTimeEquals(
-              PairingService.proof(secret, nonce, id), proof)) {
-        _reject(ch, '${s.deviceName} no longer trusts this device. '
-            'Enter its pairing code.', code: 'untrusted');
+            PairingService.proof(secret, nonce, id),
+            proof,
+          )) {
+        _reject(
+          ch,
+          '${s.deviceName} no longer trusts this device. '
+          'Enter its pairing code.',
+          code: 'untrusted',
+        );
       }
       key = secret;
       usedTrust = true;
@@ -370,8 +421,8 @@ class ConnectionService {
 
     var grantTrust = false;
     var allowControl = usedPassword && s.passwordControl;
-    final skipApproval = (usedTrust && s.autoConnectTrusted) ||
-        (usedPassword && !s.passwordAsk);
+    final skipApproval =
+        (usedTrust && s.autoConnectTrusted) || (usedPassword && !s.passwordAsk);
     if (s.requireApproval && !skipApproval) {
       final req = IncomingRequest(
         name: safeName,
@@ -383,11 +434,13 @@ class ConnectionService {
       pending.value = req;
       // If the other device gives up while waiting, close the prompt.
       unawaited(ch.closed.then((_) => req.decline()));
-      final ok = await req.decided
-          .timeout(const Duration(seconds: 60), onTimeout: () {
-        req.decline();
-        return false;
-      });
+      final ok = await req.decided.timeout(
+        const Duration(seconds: 60),
+        onTimeout: () {
+          req.decline();
+          return false;
+        },
+      );
       pending.value = null;
       if (!ok) _reject(ch, '${s.deviceName} declined the request');
       grantTrust = req.trust && !usedTrust;
@@ -405,33 +458,41 @@ class ConnectionService {
       if (mode == StreamMode.share) 'quality': own.toJson(),
     });
 
-    final role = mode == StreamMode.view ? SessionRole.sharer : SessionRole.viewer;
+    final role = mode == StreamMode.view
+        ? SessionRole.sharer
+        : SessionRole.viewer;
     Map<String, Object>? trustPayload;
     if (grantTrust) {
-      final secret = _trust.trust(id: id, name: safeName, platform: safePlatform);
+      final secret = _trust.trust(
+        id: id,
+        name: safeName,
+        platform: safePlatform,
+      );
       trustPayload = {..._me(), 'secret': secret};
     }
-    _begin(BeamSession(
-      role: role,
-      peerName: safeName,
-      channel: ch,
-      code: key,
-      quality: role == SessionRole.sharer
-          ? StreamQuality.fromJson(hello['quality'], own)
-          : own,
-      link: DataLink(
+    _begin(
+      BeamSession(
+        role: role,
         peerName: safeName,
-        settings: _settings,
-        transfers: _transfers,
-        trust: _trust,
-        isSharer: role == SessionRole.sharer,
-        allowControl: allowControl && role == SessionRole.sharer,
-        expectedPeerId: id,
-        trustToSend: trustPayload,
+        channel: ch,
+        code: key,
+        quality: role == SessionRole.sharer
+            ? StreamQuality.fromJson(hello['quality'], own)
+            : own,
+        link: DataLink(
+          peerName: safeName,
+          settings: _settings,
+          transfers: _transfers,
+          trust: _trust,
+          isSharer: role == SessionRole.sharer,
+          allowControl: allowControl && role == SessionRole.sharer,
+          expectedPeerId: id,
+          trustToSend: trustPayload,
+        ),
+        iceServers: iceServers,
+        wantMic: role == SessionRole.viewer && s.micSharing,
       ),
-      iceServers: iceServers,
-      wantMic: role == SessionRole.viewer && s.micSharing,
-    ));
+    );
   }
 
   /// Finds the device with [internetId]: on the local network first (even
@@ -446,11 +507,12 @@ class ConnectionService {
       return PeerDevice.internet(internetId);
     }
     throw SignalingException(
-        relayStatus.value.state == RelayState.off
-            ? 'No device with that ID on this network. To reach devices '
+      relayStatus.value.state == RelayState.off
+          ? 'No device with that ID on this network. To reach devices '
                 'elsewhere, turn on Connect from anywhere in Settings.'
-            : 'No device with that ID on this network, and the internet '
-                'server isn\'t connected right now.');
+          : 'No device with that ID on this network, and the internet '
+                'server isn\'t connected right now.',
+    );
   }
 
   /// True if [peer] gave this device a trust key, so no code is needed.
@@ -472,8 +534,14 @@ class ConnectionService {
     }
     _handshaking = true;
     final attempt = ++_attempt;
-    DiagLog.add('connecting to ${peer.viaInternet ? 'internet ID ${peer.internetId}' : peer.address} '
-        '(${mode.name}, ${password != null ? 'password' : code != null ? 'code' : 'trusted'})');
+    DiagLog.add(
+      'connecting to ${peer.viaInternet ? 'internet ID ${peer.internetId}' : peer.address} '
+      '(${mode.name}, ${password != null
+          ? 'password'
+          : code != null
+          ? 'code'
+          : 'trusted'})',
+    );
     try {
       final SignalingChannel ch;
       final internetId = peer.internetId;
@@ -481,7 +549,8 @@ class ConnectionService {
         final relay = _relay;
         if (relay == null) {
           throw SignalingException(
-              'Turn on Connect from anywhere in Settings first');
+            'Turn on Connect from anywhere in Settings first',
+          );
         }
         ch = SignalingChannel(await relay.dial(internetId));
       } else {
@@ -489,8 +558,9 @@ class ConnectionService {
           ch = await SignalingChannel.connect(peer.address, peer.port);
         } catch (_) {
           throw SignalingException(
-              'Can\'t reach ${peer.name}. Check that both devices are on the '
-              'same Wi-Fi and BeamX is open on it.');
+            'Can\'t reach ${peer.name}. Check that both devices are on the '
+            'same Wi-Fi and BeamX is open on it.',
+          );
         }
       }
       if (_cancelledAttempt == attempt) {
@@ -499,9 +569,15 @@ class ConnectionService {
       }
       _outgoing = ch;
       try {
-        final session = await _handshakeAsClient(ch, peer, code, password, mode,
-            allowControl,
-            internetId != null ? (_relay?.iceServers ?? const []) : const []);
+        final session = await _handshakeAsClient(
+          ch,
+          peer,
+          code,
+          password,
+          mode,
+          allowControl,
+          internetId != null ? (_relay?.iceServers ?? const []) : const [],
+        );
         DiagLog.add('connected, starting stream');
         return session;
       } catch (e) {
@@ -516,19 +592,24 @@ class ConnectionService {
   }
 
   Future<BeamSession> _handshakeAsClient(
-      SignalingChannel ch,
-      PeerDevice peer,
-      String? code,
-      String? password,
-      StreamMode mode,
-      bool allowControl,
-      List<Map<String, dynamic>> iceServers) async {
-    final challenge =
-        await ch.next('challenge', timeout: const Duration(seconds: 10));
+    SignalingChannel ch,
+    PeerDevice peer,
+    String? code,
+    String? password,
+    StreamMode mode,
+    bool allowControl,
+    List<Map<String, dynamic>> iceServers,
+  ) async {
+    final challenge = await ch.next(
+      'challenge',
+      timeout: const Duration(seconds: 10),
+    );
     final nonce = challenge['nonce'];
     final hostId = challenge['id'];
-    if (nonce is! String || nonce.length > 100 ||
-        hostId is! String || hostId.length > 64) {
+    if (nonce is! String ||
+        nonce.length > 100 ||
+        hostId is! String ||
+        hostId.length > 64) {
       throw SignalingException('Not a BeamX device, or an older BeamX version');
     }
     // Over the internet, make sure the answering device really owns the ID
@@ -537,17 +618,22 @@ class ConnectionService {
     final dialed = peer.internetId;
     if (dialed != null && InternetId.of(hostId) != dialed) {
       throw SignalingException(
-          'Security check failed: the device answering isn\'t the real '
-          '${InternetId.format(dialed)}. Nothing was sent.');
+        'Security check failed: the device answering isn\'t the real '
+        '${InternetId.format(dialed)}. Nothing was sent.',
+      );
     }
-    final trustKey = code == null && password == null ? _trust.keyFor(hostId) : null;
-    final passwordKey =
-        password == null ? null : await PasswordAuth.deriveKey(password, hostId);
+    final trustKey = code == null && password == null
+        ? _trust.keyFor(hostId)
+        : null;
+    final passwordKey = password == null
+        ? null
+        : await PasswordAuth.deriveKey(password, hostId);
     final key = code ?? passwordKey ?? trustKey;
     if (key == null) {
       throw SignalingException(
-          'Enter the password or pairing code of ${peer.name}',
-          code: 'need-code');
+        'Enter the password or pairing code of ${peer.name}',
+        code: 'need-code',
+      );
     }
     // Passwords only go through SRP, which gives a device pretending to
     // be the host nothing to guess the password from. Older hosts don't
@@ -556,21 +642,23 @@ class ConnectionService {
     if (passwordKey != null) {
       if (challenge['srp'] != 1) {
         throw SignalingException(
-            'Update BeamX on ${peer.name} to connect with a password, or use '
-            'its pairing code.',
-            code: 'update-needed');
+          'Update BeamX on ${peer.name} to connect with a password, or use '
+          'its pairing code.',
+          code: 'update-needed',
+        );
       }
       srp = SrpClient(
-          passwordKey: passwordKey,
-          hostId: hostId,
-          clientId: _trust.deviceId,
-          nonce: nonce);
+        passwordKey: passwordKey,
+        hostId: hostId,
+        clientId: _trust.deviceId,
+        nonce: nonce,
+      );
     }
     final auth = srp != null
         ? 'srp'
         : trustKey != null
-            ? 'trust'
-            : 'code';
+        ? 'trust'
+        : 'code';
 
     final s = _settings.value;
     final own = StreamQuality.fromSettings(s);
@@ -581,18 +669,24 @@ class ConnectionService {
       'mode': mode.name,
       'trusted': trustKey != null,
       'auth': auth,
-      'proof': srp != null ? '' : PairingService.proof(key, nonce, _trust.deviceId),
+      'proof': srp != null
+          ? ''
+          : PairingService.proof(key, nonce, _trust.deviceId),
       'srpA': ?srp?.publicValue,
       if (mode == StreamMode.view) 'quality': own.toJson(),
     });
 
     if (srp != null) {
-      final reply = await ch.next('srp-b', timeout: const Duration(seconds: 20));
+      final reply = await ch.next(
+        'srp-b',
+        timeout: const Duration(seconds: 20),
+      );
       final b = reply['B'];
       final m1 = b is String ? srp.respond(b) : null;
       if (m1 == null) {
         throw SignalingException(
-            'Security check failed: ${peer.name} sent an invalid reply.');
+          'Security check failed: ${peer.name} sent an invalid reply.',
+        );
       }
       ch.send({'t': 'srp-m1', 'm1': m1});
     }
@@ -609,15 +703,19 @@ class ConnectionService {
     if (srp != null) {
       final m2 = accept['srp'];
       if (m2 is! String || !srp.verifyHost(m2)) {
-        throw SignalingException('Security check failed: the device '
-            'answering doesn\'t know the password. Nothing was shared.');
+        throw SignalingException(
+          'Security check failed: the device '
+          'answering doesn\'t know the password. Nothing was shared.',
+        );
       }
     }
-    final role =
-        mode == StreamMode.view ? SessionRole.viewer : SessionRole.sharer;
+    final role = mode == StreamMode.view
+        ? SessionRole.viewer
+        : SessionRole.sharer;
     final acceptName = accept['name'];
-    final peerName =
-        acceptName is String ? cleanText(acceptName, 40) : peer.name;
+    final peerName = acceptName is String
+        ? cleanText(acceptName, 40)
+        : peer.name;
     _checkVersion(challenge['app'], peerName);
     final session = BeamSession(
       role: role,

@@ -24,19 +24,22 @@ class TrustedDevice {
   final DateTime added;
 
   Map<String, Object> toJson() => {
-        'id': id,
-        'name': name,
-        'platform': platform,
-        'secret': secret,
-        'added': added.toIso8601String(),
-      };
+    'id': id,
+    'name': name,
+    'platform': platform,
+    'secret': secret,
+    'added': added.toIso8601String(),
+  };
 
   static TrustedDevice? fromJson(Object? j) {
     if (j is! Map) return null;
     final id = j['id'], name = j['name'], platform = j['platform'];
     final secret = j['secret'], added = j['added'];
-    if (id is! String || name is! String || platform is! String ||
-        secret is! String || added is! String) {
+    if (id is! String ||
+        name is! String ||
+        platform is! String ||
+        secret is! String ||
+        added is! String) {
       return null;
     }
     return TrustedDevice(
@@ -53,10 +56,15 @@ class TrustedDevice {
 /// - [trustedByMe]: devices that may connect to me without a code.
 /// - keys other devices gave me, so I can connect to them without a code.
 class TrustStore {
-  TrustStore._(this._prefs, this.deviceId, this.relayKey, this._mine, this._theirs)
-      : trustedByMe = ValueNotifier(List.unmodifiable(_mine.values)),
-        trustsMe = ValueNotifier(List.unmodifiable(_theirs.values)),
-        passwordSet = ValueNotifier(_prefs.getString(_passwordKeyKey) != null);
+  TrustStore._(
+    this._prefs,
+    this.deviceId,
+    this.relayKey,
+    this._mine,
+    this._theirs,
+  ) : trustedByMe = ValueNotifier(List.unmodifiable(_mine.values)),
+      trustsMe = ValueNotifier(List.unmodifiable(_theirs.values)),
+      passwordSet = ValueNotifier(_prefs.getString(_passwordKeyKey) != null);
 
   static const _idKey = 'beamx.deviceId';
   static const _relayKeyKey = 'beamx.relayKey';
@@ -96,7 +104,12 @@ class TrustStore {
       await prefs.setString(_relayKeyKey, relayKey);
     }
     return TrustStore._(
-        prefs, id, relayKey, _read(prefs, _mineKey), _read(prefs, _theirsKey));
+      prefs,
+      id,
+      relayKey,
+      _read(prefs, _mineKey),
+      _read(prefs, _theirsKey),
+    );
   }
 
   static Map<String, TrustedDevice> _read(SharedPreferences p, String key) {
@@ -115,9 +128,13 @@ class TrustStore {
 
   void _save() {
     _prefs.setString(
-        _mineKey, jsonEncode([for (final d in _mine.values) d.toJson()]));
+      _mineKey,
+      jsonEncode([for (final d in _mine.values) d.toJson()]),
+    );
     _prefs.setString(
-        _theirsKey, jsonEncode([for (final d in _theirs.values) d.toJson()]));
+      _theirsKey,
+      jsonEncode([for (final d in _theirs.values) d.toJson()]),
+    );
     trustedByMe.value = List.unmodifiable(_mine.values);
     trustsMe.value = List.unmodifiable(_theirs.values);
   }
@@ -145,10 +162,19 @@ class TrustStore {
   String? keyFor(String id) => _theirs[id]?.secret;
 
   /// Creates a new key letting [id] connect to me without a code.
-  String trust({required String id, required String name, required String platform}) {
+  String trust({
+    required String id,
+    required String name,
+    required String platform,
+  }) {
     final secret = randomHex(32);
     _mine[id] = TrustedDevice(
-        id: id, name: name, platform: platform, secret: secret, added: DateTime.now());
+      id: id,
+      name: name,
+      platform: platform,
+      secret: secret,
+      added: DateTime.now(),
+    );
     _save();
     return secret;
   }
@@ -161,7 +187,12 @@ class TrustStore {
     required String secret,
   }) {
     _theirs[id] = TrustedDevice(
-        id: id, name: name, platform: platform, secret: secret, added: DateTime.now());
+      id: id,
+      name: name,
+      platform: platform,
+      secret: secret,
+      added: DateTime.now(),
+    );
     _save();
   }
 
@@ -177,7 +208,9 @@ class TrustStore {
 
   static String randomHex(int bytes) {
     final r = Random.secure();
-    return List.generate(bytes, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0'))
-        .join();
+    return List.generate(
+      bytes,
+      (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
   }
 }

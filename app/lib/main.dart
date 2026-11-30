@@ -23,9 +23,9 @@ Future<void> main() async {
       SystemChrome.setPreferredOrientations(switch (s.orientation) {
         'portrait' => const [DeviceOrientation.portraitUp],
         'landscape' => const [
-            DeviceOrientation.landscapeLeft,
-            DeviceOrientation.landscapeRight,
-          ],
+          DeviceOrientation.landscapeLeft,
+          DeviceOrientation.landscapeRight,
+        ],
         _ => const <DeviceOrientation>[],
       });
     }
@@ -36,16 +36,24 @@ Future<void> main() async {
   final discovery = DiscoveryService(settings, trust.deviceId);
   final pairing = PairingService();
   final transfers = TransferService();
-  final connection = ConnectionService(settings, pairing, trust, transfers, discovery);
+  final connection = ConnectionService(
+    settings,
+    pairing,
+    trust,
+    transfers,
+    discovery,
+  );
   // The shell starts the network services after the Terms are accepted.
-  runApp(BeamXApp(
-    services: AppServices(
-      settings: settings,
-      discovery: discovery,
-      pairing: pairing,
-      connection: connection,
-      trust: trust,
-      transfers: transfers,
+  runApp(
+    BeamXApp(
+      services: AppServices(
+        settings: settings,
+        discovery: discovery,
+        pairing: pairing,
+        connection: connection,
+        trust: trust,
+        transfers: transfers,
+      ),
     ),
-  ));
+  );
 }

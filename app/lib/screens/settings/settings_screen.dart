@@ -52,11 +52,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             for (final entry in sections.entries) ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(32, 20, 24, 8),
-                child: Text(entry.key.toUpperCase(),
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.2)),
+                child: Text(
+                  entry.key.toUpperCase(),
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.primary,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.2,
+                  ),
+                ),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),

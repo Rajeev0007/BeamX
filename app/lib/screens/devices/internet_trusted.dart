@@ -18,46 +18,54 @@ class InternetTrustedDevices extends StatelessWidget {
       valueListenable: scope.connection.relayStatus,
       builder: (context, relay, _) =>
           ValueListenableBuilder<List<TrustedDevice>>(
-        valueListenable: scope.trust.trustsMe,
-        builder: (context, list, _) {
-          if (relay.state != RelayState.online || list.isEmpty) {
-            return const SizedBox.shrink();
-          }
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-            child: Card(
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-                    child: Text('Your trusted devices · over the internet',
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: scheme.primary)),
+            valueListenable: scope.trust.trustsMe,
+            builder: (context, list, _) {
+              if (relay.state != RelayState.online || list.isEmpty) {
+                return const SizedBox.shrink();
+              }
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+                child: Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                        child: Text(
+                          'Your trusted devices · over the internet',
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: scheme.primary,
+                              ),
+                        ),
+                      ),
+                      for (final d in list)
+                        ListTile(
+                          leading: const Icon(Icons.public_rounded),
+                          title: Text(d.name),
+                          subtitle: Text(
+                            'Internet ID '
+                            '${InternetId.format(InternetId.of(d.id))}',
+                          ),
+                          trailing: const Icon(Icons.arrow_forward_rounded),
+                          onTap: () => showPairingSheet(
+                            context,
+                            peer: PeerDevice.internet(
+                              InternetId.of(d.id),
+                              id: d.id,
+                              name: d.name,
+                              platform: d.platform,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
-                  for (final d in list)
-                    ListTile(
-                      leading: const Icon(Icons.public_rounded),
-                      title: Text(d.name),
-                      subtitle: Text('Internet ID '
-                          '${InternetId.format(InternetId.of(d.id))}'),
-                      trailing: const Icon(Icons.arrow_forward_rounded),
-                      onTap: () => showPairingSheet(context,
-                          peer: PeerDevice.internet(
-                            InternetId.of(d.id),
-                            id: d.id,
-                            name: d.name,
-                            platform: d.platform,
-                          )),
-                    ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
+                ),
+              );
+            },
+          ),
     );
   }
 }

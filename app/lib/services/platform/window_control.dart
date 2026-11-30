@@ -29,7 +29,8 @@ class WindowControl {
       } else {
         // Phones and tablets: hide the status and navigation bars.
         await SystemChrome.setEnabledSystemUIMode(
-            full ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge);
+          full ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
+        );
       }
     } catch (_) {}
   }

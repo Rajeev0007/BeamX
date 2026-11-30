@@ -30,6 +30,7 @@ class DiscoveryService {
   static const _expireAfter = Duration(seconds: 8);
 
   final SettingsStore _settings;
+
   /// This device's permanent ID (see TrustStore).
   final String selfId;
 
@@ -68,15 +69,17 @@ class DiscoveryService {
 
   List<int> _announcement({bool hidden = false}) {
     final s = _settings.value;
-    return utf8.encode(jsonEncode({
-      'app': _magic,
-      'v': _protocolVersion,
-      'id': selfId,
-      'name': s.deviceName,
-      'platform': AppPlatform.name,
-      'port': s.port,
-      if (hidden) 'hidden': true,
-    }));
+    return utf8.encode(
+      jsonEncode({
+        'app': _magic,
+        'v': _protocolVersion,
+        'id': selfId,
+        'name': s.deviceName,
+        'platform': AppPlatform.name,
+        'port': s.port,
+        if (hidden) 'hidden': true,
+      }),
+    );
   }
 
   late final String _myInternetId = InternetId.of(selfId);
@@ -84,14 +87,18 @@ class DiscoveryService {
 
   /// Looks for the device with [internetId] on the local network, including
   /// hidden devices (they answer only someone who knows their exact ID).
-  Future<PeerDevice?> findById(String internetId,
-      {Duration timeout = const Duration(milliseconds: 1500)}) async {
+  Future<PeerDevice?> findById(
+    String internetId, {
+    Duration timeout = const Duration(milliseconds: 1500),
+  }) async {
     for (final p in peers.value) {
       if (InternetId.of(p.id) == internetId) return p;
     }
     if (_socket == null || !canBroadcast) return null;
     final c = _finding.putIfAbsent(internetId, Completer.new);
-    final query = utf8.encode(jsonEncode({'app': _magic, 'v': _protocolVersion, 'q': internetId}));
+    final query = utf8.encode(
+      jsonEncode({'app': _magic, 'v': _protocolVersion, 'q': internetId}),
+    );
     for (final target in {'255.255.255.255', ..._subnetBroadcasts}) {
       try {
         _socket?.send(query, InternetAddress(target), discoveryPort);
@@ -131,8 +138,9 @@ class DiscoveryService {
   /// Assumes /24 networks, which home Wi-Fi, hotspots and tethering use.
   Future<void> _refreshInterfaces() async {
     try {
-      final ifaces =
-          await NetworkInterface.list(type: InternetAddressType.IPv4);
+      final ifaces = await NetworkInterface.list(
+        type: InternetAddressType.IPv4,
+      );
       _subnetBroadcasts = {
         for (final i in ifaces)
           for (final a in i.addresses)
@@ -149,8 +157,11 @@ class DiscoveryService {
       final j = jsonDecode(utf8.decode(dg.data));
       if (j is Map && j['app'] == _magic && j['q'] is String) {
         if (j['q'] == _myInternetId && !Platform.isIOS) {
-          _socket?.send(_announcement(hidden: !_settings.value.discoverable),
-              dg.address, dg.port);
+          _socket?.send(
+            _announcement(hidden: !_settings.value.discoverable),
+            dg.address,
+            dg.port,
+          );
         }
         return;
       }
@@ -170,7 +181,10 @@ class DiscoveryService {
   /// or if it came from this device.
   @visibleForTesting
   static PeerDevice? parseAnnouncement(
-      List<int> data, String address, String selfId) {
+    List<int> data,
+    String address,
+    String selfId,
+  ) {
     try {
       final j = jsonDecode(utf8.decode(data));
       if (j is! Map) return null;

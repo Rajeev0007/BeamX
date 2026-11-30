@@ -18,7 +18,7 @@ abstract final class InternetId {
   /// "123456789" → "123 456 789".
   static String format(String internetId) => internetId.length == 9
       ? '${internetId.substring(0, 3)} ${internetId.substring(3, 6)} '
-          '${internetId.substring(6)}'
+            '${internetId.substring(6)}'
       : internetId;
 
   /// True for exactly nine digits.

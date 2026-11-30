@@ -15,21 +15,22 @@ class StreamQuality {
   });
 
   factory StreamQuality.fromSettings(BeamSettings s) => StreamQuality(
-        resolution: s.resolution,
-        fps: s.fps,
-        autoBitrate: s.autoBitrate,
-        mbps: s.bitrateMbps,
-        codec: s.codec,
-        audio: s.audioEnabled && s.audioOutput != AudioOutput.sender,
-      );
+    resolution: s.resolution,
+    fps: s.fps,
+    autoBitrate: s.autoBitrate,
+    mbps: s.bitrateMbps,
+    codec: s.codec,
+    audio: s.audioEnabled && s.audioOutput != AudioOutput.sender,
+  );
 
   /// Parses untrusted input, clamping every value to a safe range.
   factory StreamQuality.fromJson(Object? j, StreamQuality fallback) {
     if (j is! Map) return fallback;
     int asInt(Object? v, int d, int lo, int hi) =>
         v is num ? v.round().clamp(lo, hi).toInt() : d;
-    final codec =
-        VideoCodec.values.where((c) => c.name == j['codec']).firstOrNull;
+    final codec = VideoCodec.values
+        .where((c) => c.name == j['codec'])
+        .firstOrNull;
     return StreamQuality(
       resolution: asInt(j['resolution'], fallback.resolution, 360, 2160),
       fps: asInt(j['fps'], fallback.fps, 10, 120),
@@ -67,13 +68,13 @@ class StreamQuality {
   }
 
   Map<String, Object> toJson() => {
-        'resolution': resolution,
-        'fps': fps,
-        'autoBitrate': autoBitrate,
-        'mbps': mbps,
-        'codec': codec.name,
-        'audio': audio,
-      };
+    'resolution': resolution,
+    'fps': fps,
+    'autoBitrate': autoBitrate,
+    'mbps': mbps,
+    'codec': codec.name,
+    'audio': audio,
+  };
 
   @override
   bool operator ==(Object other) =>

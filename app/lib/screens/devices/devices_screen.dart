@@ -20,7 +20,8 @@ class DevicesScreen extends StatelessWidget {
 
   Future<void> _scan(BuildContext context) async {
     final result = await Navigator.of(context).push<ScannedPairing>(
-        MaterialPageRoute(builder: (_) => const QrScanScreen()));
+      MaterialPageRoute(builder: (_) => const QrScanScreen()),
+    );
     if (result == null || !context.mounted) return;
     await showPairingSheet(context, peer: result.peer, code: result.code);
   }
@@ -116,18 +117,22 @@ class _EmptyState extends StatelessWidget {
               child: CircleAvatar(
                 radius: 28,
                 backgroundColor: scheme.primary,
-                child:
-                    Icon(Icons.wifi_tethering_rounded, color: scheme.onPrimary),
+                child: Icon(
+                  Icons.wifi_tethering_rounded,
+                  color: scheme.onPrimary,
+                ),
               ),
             ),
             const SizedBox(height: 24),
-            Text('Looking for devices…',
-                style: t.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+            Text(
+              'Looking for devices…',
+              style: t.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+            ),
             const SizedBox(height: 8),
             Text(
               DiscoveryService.canBroadcast
                   ? 'Open BeamX on another device on the same Wi-Fi,\n'
-                      'or tap Pair to connect with a code.'
+                        'or tap Pair to connect with a code.'
                   : 'Tap Pair to connect with a code or QR.',
               textAlign: TextAlign.center,
               style: t.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),

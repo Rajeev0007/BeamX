@@ -80,7 +80,8 @@ class _ConnectToIdState extends State<ConnectToId> {
                     errorMaxLines: 3,
                     prefixIcon: const Icon(Icons.connected_tv_rounded),
                     border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14)),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                   ),
                 ),
               ),
@@ -89,12 +90,14 @@ class _ConnectToIdState extends State<ConnectToId> {
                 padding: const EdgeInsets.only(top: 4),
                 child: FilledButton(
                   onPressed: _busy ? null : _go,
-                  style:
-                      FilledButton.styleFrom(minimumSize: const Size(56, 52)),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(56, 52),
+                  ),
                   child: _busy
                       ? const SizedBox.square(
                           dimension: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2.5))
+                          child: CircularProgressIndicator(strokeWidth: 2.5),
+                        )
                       : const Text('Connect'),
                 ),
               ),

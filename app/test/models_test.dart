@@ -62,19 +62,22 @@ void main() {
     });
 
     test('limits the device name to 40 characters', () {
-      expect(BeamSettings.fromJson({'deviceName': 'n' * 60}).deviceName,
-          'n' * 40);
+      expect(
+        BeamSettings.fromJson({'deviceName': 'n' * 60}).deviceName,
+        'n' * 40,
+      );
     });
   });
 
   group('StreamQuality', () {
     const fallback = StreamQuality(
-        resolution: 1080,
-        fps: 60,
-        autoBitrate: true,
-        mbps: 12,
-        codec: VideoCodec.h264,
-        audio: true);
+      resolution: 1080,
+      fps: 60,
+      autoBitrate: true,
+      mbps: 12,
+      codec: VideoCodec.h264,
+      audio: true,
+    );
 
     test('clamps untrusted values', () {
       final q = StreamQuality.fromJson({
@@ -98,12 +101,13 @@ void main() {
 
     test('automatic bitrate grows with resolution and frame rate', () {
       StreamQuality q(int r, int fps) => StreamQuality(
-          resolution: r,
-          fps: fps,
-          autoBitrate: true,
-          mbps: 1,
-          codec: VideoCodec.h264,
-          audio: false);
+        resolution: r,
+        fps: fps,
+        autoBitrate: true,
+        mbps: 1,
+        codec: VideoCodec.h264,
+        audio: false,
+      );
       // 1080p30 ≈ 8 Mbps, as documented.
       expect(q(1080, 30).maxBitrate, closeTo(8.0e6, 0.2e6));
       expect(q(1080, 60).maxBitrate, greaterThan(q(1080, 30).maxBitrate));
@@ -112,8 +116,10 @@ void main() {
     });
 
     test('manual bitrate uses the chosen Mbps', () {
-      final q = StreamQuality.fromJson(
-          {'autoBitrate': false, 'mbps': 25}, fallback);
+      final q = StreamQuality.fromJson({
+        'autoBitrate': false,
+        'mbps': 25,
+      }, fallback);
       expect(q.maxBitrate, 25e6);
     });
   });

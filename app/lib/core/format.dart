@@ -23,9 +23,14 @@ final _controlChars = RegExp(r'[\u0000-\u001F\u007F]');
 /// Cleans untrusted text from another device for display: removes control
 /// characters, trims, and limits it to [maxLength] characters. Returns
 /// [fallback] if nothing is left.
-String cleanText(String s, int maxLength, {String fallback = 'Unnamed device'}) {
+String cleanText(
+  String s,
+  int maxLength, {
+  String fallback = 'Unnamed device',
+}) {
   final cleaned = s.replaceAll(_controlChars, '').trim();
-  final short =
-      cleaned.length > maxLength ? cleaned.substring(0, maxLength) : cleaned;
+  final short = cleaned.length > maxLength
+      ? cleaned.substring(0, maxLength)
+      : cleaned;
   return short.isEmpty ? fallback : short;
 }

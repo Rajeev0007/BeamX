@@ -33,7 +33,8 @@ class SaveLocation {
         await probe.delete();
         return dir;
       } catch (_) {
-        final base = await getExternalStorageDirectory() ??
+        final base =
+            await getExternalStorageDirectory() ??
             await getApplicationDocumentsDirectory();
         dir = Directory('${base.path}/BeamX');
       }
@@ -41,7 +42,8 @@ class SaveLocation {
       dir = await getApplicationDocumentsDirectory();
     } else {
       final base =
-          await getDownloadsDirectory() ?? await getApplicationDocumentsDirectory();
+          await getDownloadsDirectory() ??
+          await getApplicationDocumentsDirectory();
       dir = Directory('${base.path}${Platform.pathSeparator}BeamX');
     }
     await dir.create(recursive: true);

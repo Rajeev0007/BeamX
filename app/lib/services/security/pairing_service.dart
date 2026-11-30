@@ -33,8 +33,7 @@ class PairingService {
       _hmac(code, 'pair|$nonce|$clientId');
 
   /// Authenticates signaling payloads (SDP) with the shared code.
-  static String mac(String code, String payload) =>
-      _hmac(code, 'sdp|$payload');
+  static String mac(String code, String payload) => _hmac(code, 'sdp|$payload');
 
   /// Returns true if [proofValue] matches the current code. Wrong proofs
   /// count towards [maxFailures].

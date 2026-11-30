@@ -11,17 +11,22 @@ class AppFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final small = Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
+    final small = Theme.of(context).textTheme.bodySmall
+        ?.copyWith(color: scheme.onSurfaceVariant);
     Widget link(String text, String title, String file) => InkWell(
-          borderRadius: BorderRadius.circular(6),
-          onTap: () => LegalScreen.open(context, title, file),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-            child: Text(text,
-                style: small?.copyWith(
-                    color: scheme.primary, decoration: TextDecoration.underline)),
+      borderRadius: BorderRadius.circular(6),
+      onTap: () => LegalScreen.open(context, title, file),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        child: Text(
+          text,
+          style: small?.copyWith(
+            color: scheme.primary,
+            decoration: TextDecoration.underline,
           ),
-        );
+        ),
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
       child: Column(
@@ -30,24 +35,37 @@ class AppFooter extends StatelessWidget {
             future: Credits.status(),
             builder: (context, snap) => switch (snap.data) {
               OfficialStatus.official => Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.verified_rounded, size: 16, color: Colors.green),
-                    const SizedBox(width: 4),
-                    Text('Official build', style: small?.copyWith(color: Colors.green)),
-                  ],
-                ),
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.verified_rounded,
+                    size: 16,
+                    color: Colors.green,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Official build',
+                    style: small?.copyWith(color: Colors.green),
+                  ),
+                ],
+              ),
               OfficialStatus.unofficial => Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.warning_amber_rounded, size: 16, color: scheme.error),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text('Unofficial build: not signed by ${Credits.developer}',
-                          style: small?.copyWith(color: scheme.error)),
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    size: 16,
+                    color: scheme.error,
+                  ),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      'Unofficial build: not signed by ${Credits.developer}',
+                      style: small?.copyWith(color: scheme.error),
                     ),
-                  ],
-                ),
+                  ),
+                ],
+              ),
               _ => const SizedBox.shrink(),
             },
           ),
@@ -57,7 +75,10 @@ class AppFooter extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 4,
             children: [
-              Text('BeamX ${Credits.version} · ${Credits.copyright} ·', style: small),
+              Text(
+                'BeamX ${Credits.version} · ${Credits.copyright} ·',
+                style: small,
+              ),
               link('Terms', 'Terms of Service', 'TERMS.md'),
               Text('·', style: small),
               link('Privacy', 'Privacy Policy', 'PRIVACY.md'),

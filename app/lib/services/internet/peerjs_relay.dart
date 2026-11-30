@@ -34,18 +34,20 @@ class PeerJsRelay implements InternetRelay {
 
   /// Keeps our ID ours while we're connected (PeerJS ID token).
   final String _token;
-  final void Function(SignalingTransport transport, String fromInternetId) onIncoming;
+  final void Function(SignalingTransport transport, String fromInternetId)
+  onIncoming;
 
   @override
-  final ValueNotifier<RelayStatus> status =
-      ValueNotifier(const RelayStatus(RelayState.off));
+  final ValueNotifier<RelayStatus> status = ValueNotifier(
+    const RelayStatus(RelayState.off),
+  );
 
   @override
   List<Map<String, dynamic>> get iceServers => const [
-        {
-          'urls': ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'],
-        },
-      ];
+    {
+      'urls': ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'],
+    },
+  ];
 
   WebSocket? _ws;
   Timer? _heartbeat;
@@ -112,8 +114,10 @@ class PeerJsRelay implements InternetRelay {
       cancelOnError: true,
     );
     _heartbeat?.cancel();
-    _heartbeat = Timer.periodic(const Duration(seconds: 5),
-        (_) => _ws?.add(jsonEncode({'type': 'HEARTBEAT'})));
+    _heartbeat = Timer.periodic(
+      const Duration(seconds: 5),
+      (_) => _ws?.add(jsonEncode({'type': 'HEARTBEAT'})),
+    );
   }
 
   void _lost(String? reason) {
@@ -136,8 +140,10 @@ class PeerJsRelay implements InternetRelay {
       return;
     }
     if (status.value.state != RelayState.error || reason != null) {
-      status.value = RelayStatus(RelayState.error,
-          message: reason ?? 'Disconnected, retrying…');
+      status.value = RelayStatus(
+        RelayState.error,
+        message: reason ?? 'Disconnected, retrying…',
+      );
     }
     final delay = min(60, 2 << min(_attempt++, 5));
     _retry?.cancel();
@@ -150,19 +156,21 @@ class PeerJsRelay implements InternetRelay {
   static const _maxPart = 12000;
 
   void _send(String toInternetId, Map<String, Object?> payload) {
-    _ws?.add(jsonEncode({
-      'type': 'CANDIDATE',
-      'dst': peerIdFor(toInternetId),
-      'payload': {
-        'candidate': {
-          'candidate': jsonEncode({'beamx': 1, ...payload}),
-          'sdpMid': '0',
-          'sdpMLineIndex': 0,
+    _ws?.add(
+      jsonEncode({
+        'type': 'CANDIDATE',
+        'dst': peerIdFor(toInternetId),
+        'payload': {
+          'candidate': {
+            'candidate': jsonEncode({'beamx': 1, ...payload}),
+            'sdpMid': '0',
+            'sdpMLineIndex': 0,
+          },
+          'type': 'data',
+          'connectionId': 'dc_beamx',
         },
-        'type': 'data',
-        'connectionId': 'dc_beamx',
-      },
-    }));
+      }),
+    );
   }
 
   void _sendData(String to, String sid, String data) {
@@ -173,7 +181,13 @@ class PeerJsRelay implements InternetRelay {
     final n = (data.length / _maxPart).ceil();
     for (var i = 0; i < n; i++) {
       final end = min(data.length, (i + 1) * _maxPart);
-      _send(to, {'k': 'part', 'sid': sid, 'i': i, 'n': n, 'd': data.substring(i * _maxPart, end)});
+      _send(to, {
+        'k': 'part',
+        'sid': sid,
+        'i': i,
+        'n': n,
+        'd': data.substring(i * _maxPart, end),
+      });
     }
   }
 
@@ -182,7 +196,8 @@ class PeerJsRelay implements InternetRelay {
     if (payload is! Map) return null;
     final c = payload['candidate'];
     final text = c is Map ? c['candidate'] : null;
-    if (text is! String || text.length > SignalingChannel.maxMessageBytes) return null;
+    if (text is! String || text.length > SignalingChannel.maxMessageBytes)
+      return null;
     try {
       final m = jsonDecode(text);
       return m is Map && m['beamx'] == 1 ? m : null;
@@ -218,17 +233,21 @@ class PeerJsRelay implements InternetRelay {
         _ws?.close();
         // An old connection is gone within ~90 s. If the ID stays taken,
         // another device most likely has the same 9-digit ID.
-        status.value = RelayStatus(RelayState.error,
-            message: ++_idTaken >= 3
-                ? 'Another device seems to use the same Internet ID. Use '
+        status.value = RelayStatus(
+          RelayState.error,
+          message: ++_idTaken >= 3
+              ? 'Another device seems to use the same Internet ID. Use '
                     'your own server (Settings), or connect with the '
                     'pairing code nearby.'
-                : 'ID still in use by an earlier connection, retrying…');
+              : 'ID still in use by an earlier connection, retrying…',
+        );
         _attempt = 5; // next retry in about a minute
         return;
       case 'ERROR':
         final p = m['payload'];
-        final msg = p is Map && p['msg'] is String ? p['msg'] as String : 'Server error';
+        final msg = p is Map && p['msg'] is String
+            ? p['msg'] as String
+            : 'Server error';
         _lost(msg.length > 120 ? msg.substring(0, 120) : msg);
         return;
       case 'EXPIRE':
@@ -267,14 +286,21 @@ class PeerJsRelay implements InternetRelay {
       case 'relay':
         final d = p['d'];
         final t = _sessions[sid];
-        if (t != null && t.peer == from && d is String &&
+        if (t != null &&
+            t.peer == from &&
+            d is String &&
             d.length <= SignalingChannel.maxMessageBytes) {
           t._incoming.add(d);
         }
       case 'part':
         final t = _sessions[sid];
         final i = p['i'], n = p['n'], d = p['d'];
-        if (t == null || t.peer != from || i is! int || n is! int || d is! String) return;
+        if (t == null ||
+            t.peer != from ||
+            i is! int ||
+            n is! int ||
+            d is! String)
+          return;
         if (n < 2 || n > 8 || i < 0 || i >= n) return;
         if (i == 0) t._parts.clear();
         if (t._parts.length != i) return; // out of order: drop
@@ -282,7 +308,8 @@ class PeerJsRelay implements InternetRelay {
         if (t._parts.length == n) {
           final whole = t._parts.join();
           t._parts.clear();
-          if (whole.length <= SignalingChannel.maxMessageBytes) t._incoming.add(whole);
+          if (whole.length <= SignalingChannel.maxMessageBytes)
+            t._incoming.add(whole);
         }
       case 'hangup':
         final t = _sessions[sid];
@@ -310,8 +337,10 @@ class PeerJsRelay implements InternetRelay {
     final answer = Completer<String?>();
     _dialing[sid] = answer;
     _send(targetId, {'k': 'dial', 'sid': sid});
-    final error = await answer.future
-        .timeout(const Duration(seconds: 10), onTimeout: () => _offline);
+    final error = await answer.future.timeout(
+      const Duration(seconds: 10),
+      onTimeout: () => _offline,
+    );
     _dialing.remove(sid);
     if (error != null) {
       _sessions.remove(sid);

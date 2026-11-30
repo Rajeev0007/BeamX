@@ -19,7 +19,9 @@ class SettingsStore extends ValueNotifier<BeamSettings> {
   static const _profilesKey = 'beamx.customProfiles.v1';
 
   /// Profiles the user saved: name → streaming settings.
-  final ValueNotifier<List<CustomProfile>> customProfiles = ValueNotifier(const []);
+  final ValueNotifier<List<CustomProfile>> customProfiles = ValueNotifier(
+    const [],
+  );
 
   void _loadProfiles() {
     try {
@@ -27,15 +29,24 @@ class SettingsStore extends ValueNotifier<BeamSettings> {
       if (list is List) {
         customProfiles.value = List.unmodifiable([
           for (final j in list)
-            if (j is Map<String, dynamic> && j['name'] is String && j['s'] is Map<String, dynamic>)
-              CustomProfile(j['name'] as String, j['s'] as Map<String, dynamic>),
+            if (j is Map<String, dynamic> &&
+                j['name'] is String &&
+                j['s'] is Map<String, dynamic>)
+              CustomProfile(
+                j['name'] as String,
+                j['s'] as Map<String, dynamic>,
+              ),
         ]);
       }
     } catch (_) {}
   }
 
-  void _saveProfiles() => _prefs?.setString(_profilesKey,
-      jsonEncode([for (final p in customProfiles.value) {'name': p.name, 's': p.values}]));
+  void _saveProfiles() => _prefs?.setString(
+    _profilesKey,
+    jsonEncode([
+      for (final p in customProfiles.value) {'name': p.name, 's': p.values},
+    ]),
+  );
 
   /// Saves the current streaming settings as a profile called [name].
   void saveProfile(String name) {
@@ -50,8 +61,9 @@ class SettingsStore extends ValueNotifier<BeamSettings> {
   }
 
   void deleteProfile(String name) {
-    customProfiles.value =
-        List.unmodifiable(customProfiles.value.where((p) => p.name != name));
+    customProfiles.value = List.unmodifiable(
+      customProfiles.value.where((p) => p.name != name),
+    );
     _saveProfiles();
   }
 
@@ -66,7 +78,9 @@ class SettingsStore extends ValueNotifier<BeamSettings> {
     final raw = prefs.getString(_key);
     if (raw != null) {
       try {
-        settings = BeamSettings.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+        settings = BeamSettings.fromJson(
+          jsonDecode(raw) as Map<String, dynamic>,
+        );
       } catch (e) {
         debugPrint('BeamX: ignoring unreadable settings ($e)');
       }
@@ -110,8 +124,8 @@ class SettingsStore extends ValueNotifier<BeamSettings> {
     final os = Platform.isWindows
         ? 'Windows'
         : Platform.isMacOS
-            ? 'Mac'
-            : 'Linux';
+        ? 'Mac'
+        : 'Linux';
     return host.isEmpty || host == 'localhost' ? '$os PC' : '$host ($os)';
   }
 }

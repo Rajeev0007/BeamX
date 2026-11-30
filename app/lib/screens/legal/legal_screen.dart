@@ -9,9 +9,12 @@ class LegalScreen extends StatefulWidget {
   final String asset;
 
   static void open(BuildContext context, String title, String file) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
           builder: (_) =>
-              LegalScreen(title: title, asset: 'assets/legal/$file')));
+              LegalScreen(title: title, asset: 'assets/legal/$file'),
+        ),
+      );
 
   @override
   State<LegalScreen> createState() => _LegalScreenState();
@@ -40,8 +43,11 @@ class _LegalScreenState extends State<LegalScreen> {
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 760),
-                    child: SelectableText(_plain(snap.data!),
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.5)),
+                    child: SelectableText(
+                      _plain(snap.data!),
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(height: 1.5),
+                    ),
                   ),
                 ),
               )

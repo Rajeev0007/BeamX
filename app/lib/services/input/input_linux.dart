@@ -13,7 +13,13 @@ typedef _ScreenC = Int32 Function(Pointer<Void>);
 typedef _ScreenDart = int Function(Pointer<Void>);
 typedef _SizeC = Int32 Function(Pointer<Void>, Int32);
 typedef _SizeDart = int Function(Pointer<Void>, int);
-typedef _MotionC = Int32 Function(Pointer<Void>, Int32, Int32, Int32, UnsignedLong);
+typedef _MotionC = Int32 Function(
+  Pointer<Void>,
+  Int32,
+  Int32,
+  Int32,
+  UnsignedLong,
+);
 typedef _MotionDart = int Function(Pointer<Void>, int, int, int, int);
 typedef _FakeC = Int32 Function(Pointer<Void>, Uint32, Int32, UnsignedLong);
 typedef _FakeDart = int Function(Pointer<Void>, int, int, int);
@@ -24,9 +30,17 @@ typedef _FlushDart = int Function(Pointer<Void>);
 typedef _RootC = UnsignedLong Function(Pointer<Void>);
 typedef _RootDart = int Function(Pointer<Void>);
 typedef _GetMonitorsC = Pointer<_XRRMonitorInfo> Function(
-    Pointer<Void>, UnsignedLong, Int32, Pointer<Int32>);
+  Pointer<Void>,
+  UnsignedLong,
+  Int32,
+  Pointer<Int32>,
+);
 typedef _GetMonitorsDart = Pointer<_XRRMonitorInfo> Function(
-    Pointer<Void>, int, int, Pointer<Int32>);
+  Pointer<Void>,
+  int,
+  int,
+  Pointer<Int32>,
+);
 typedef _FreeMonitorsC = Void Function(Pointer<_XRRMonitorInfo>);
 typedef _FreeMonitorsDart = void Function(Pointer<_XRRMonitorInfo>);
 
@@ -113,8 +127,9 @@ class LinuxInput implements InputInjector {
           .lookupFunction<_GetMonitorsC, _GetMonitorsDart>('XRRGetMonitors');
       final freeMonitors = xrandr
           .lookupFunction<_FreeMonitorsC, _FreeMonitorsDart>('XRRFreeMonitors');
-      final root = _x11!
-          .lookupFunction<_RootC, _RootDart>('XDefaultRootWindow')(_dpy);
+      final root = _x11!.lookupFunction<_RootC, _RootDart>(
+        'XDefaultRootWindow',
+      )(_dpy);
       final count = calloc<Int32>();
       try {
         final list = getMonitors(_dpy, root, 1, count);
@@ -143,15 +158,22 @@ class LinuxInput implements InputInjector {
     try {
       final x11 = _x11 ??= DynamicLibrary.open('libX11.so.6');
       final xtst = _xtst ??= DynamicLibrary.open('libXtst.so.6');
-      final dpy = x11.lookupFunction<_OpenC, _OpenDart>('XOpenDisplay')(nullptr);
+      final dpy = x11.lookupFunction<_OpenC, _OpenDart>('XOpenDisplay')(
+        nullptr,
+      );
       if (dpy == nullptr) return false;
-      _screen = x11.lookupFunction<_ScreenC, _ScreenDart>('XDefaultScreen')(dpy);
+      _screen = x11.lookupFunction<_ScreenC, _ScreenDart>('XDefaultScreen')(
+        dpy,
+      );
       _width = x11.lookupFunction<_SizeC, _SizeDart>('XDisplayWidth');
       _height = x11.lookupFunction<_SizeC, _SizeDart>('XDisplayHeight');
-      _keysymToKeycode =
-          x11.lookupFunction<_KeysymC, _KeysymDart>('XKeysymToKeycode');
+      _keysymToKeycode = x11.lookupFunction<_KeysymC, _KeysymDart>(
+        'XKeysymToKeycode',
+      );
       _flush = x11.lookupFunction<_FlushC, _FlushDart>('XFlush');
-      _motion = xtst.lookupFunction<_MotionC, _MotionDart>('XTestFakeMotionEvent');
+      _motion = xtst.lookupFunction<_MotionC, _MotionDart>(
+        'XTestFakeMotionEvent',
+      );
       _button = xtst.lookupFunction<_FakeC, _FakeDart>('XTestFakeButtonEvent');
       _key = xtst.lookupFunction<_FakeC, _FakeDart>('XTestFakeKeyEvent');
       _dpy = dpy;
@@ -163,7 +185,8 @@ class LinuxInput implements InputInjector {
   }
 
   static bool get _isWayland =>
-      (Platform.environment['XDG_SESSION_TYPE'] ?? '').toLowerCase() == 'wayland';
+      (Platform.environment['XDG_SESSION_TYPE'] ?? '').toLowerCase() ==
+      'wayland';
 
   @override
   Future<bool> isReady() async => !_isWayland && _open();
@@ -171,7 +194,7 @@ class LinuxInput implements InputInjector {
   @override
   String get permissionHelp => _isWayland
       ? 'Remote control needs an X11 session. Log out and choose '
-          '"Ubuntu on Xorg" (or your desktop\'s X11 option) at the login screen.'
+            '"Ubuntu on Xorg" (or your desktop\'s X11 option) at the login screen.'
       : 'Install the XTest library: sudo apt install libxtst6';
 
   @override
@@ -180,8 +203,13 @@ class LinuxInput implements InputInjector {
   void _moveTo(double x, double y) {
     final t = _target;
     if (t != null) {
-      _motion(_dpy, _screen, (t.left + x * (t.width - 1)).round(),
-          (t.top + y * (t.height - 1)).round(), 0);
+      _motion(
+        _dpy,
+        _screen,
+        (t.left + x * (t.width - 1)).round(),
+        (t.top + y * (t.height - 1)).round(),
+        0,
+      );
       return;
     }
     final w = _width(_dpy, _screen), h = _height(_dpy, _screen);
@@ -218,7 +246,9 @@ class LinuxInput implements InputInjector {
       case PointerButton(:final x, :final y, :final button, :final down):
         _moveTo(x, y);
         _button(_dpy, _buttons[button], down ? 1 : 0, 0);
-        down ? _heldButtons.add(_buttons[button]) : _heldButtons.remove(_buttons[button]);
+        down
+            ? _heldButtons.add(_buttons[button])
+            : _heldButtons.remove(_buttons[button]);
       case Wheel(:final dx, :final dy):
         // One wheel "click" per ~50 px; buttons 4/5 = up/down, 6/7 = left/right.
         void clicks(double d, int neg, int pos) {
@@ -247,7 +277,9 @@ class LinuxInput implements InputInjector {
           final upper = ch != ch.toLowerCase();
           final shift = upper || _shiftedSymbols.contains(ch);
           // Latin-1 keysyms equal the code point; others use 0x01000000 + code.
-          final sym = r < 0x100 ? (upper ? ch.toLowerCase().codeUnitAt(0) : r) : 0x01000000 + r;
+          final sym = r < 0x100
+              ? (upper ? ch.toLowerCase().codeUnitAt(0) : r)
+              : 0x01000000 + r;
           _tapKeysym(sym, shift: shift);
         }
       case NavAction():

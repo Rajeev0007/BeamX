@@ -50,18 +50,23 @@ class TransfersScreen extends StatelessWidget {
             child: ListenableBuilder(
               listenable: store,
               builder: (context, _) => ListTile(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 8,
+                ),
                 leading: const Icon(Icons.content_paste_rounded),
                 title: const Text('Shared clipboard'),
                 subtitle: Text(
-                    '${store.value.clipboardSync.label} · text copied on one '
-                    'device can be pasted on the other while connected'),
+                  '${store.value.clipboardSync.label} · text copied on one '
+                  'device can be pasted on the other while connected',
+                ),
                 trailing: Switch(
                   value: store.value.clipboardSync != ClipboardSync.off,
-                  onChanged: (v) => store.update((x) => x.copyWith(
-                      clipboardSync:
-                          v ? ClipboardSync.both : ClipboardSync.off)),
+                  onChanged: (v) => store.update(
+                    (x) => x.copyWith(
+                      clipboardSync: v ? ClipboardSync.both : ClipboardSync.off,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -77,11 +82,16 @@ class TransfersScreen extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 24),
                 child: Column(
                   children: [
-                    Icon(Icons.history_rounded,
-                        size: 40, color: scheme.onSurfaceVariant),
+                    Icon(
+                      Icons.history_rounded,
+                      size: 40,
+                      color: scheme.onSurfaceVariant,
+                    ),
                     const SizedBox(height: 8),
-                    Text('No transfers yet',
-                        style: TextStyle(color: scheme.onSurfaceVariant)),
+                    Text(
+                      'No transfers yet',
+                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    ),
                   ],
                 ),
               );
@@ -103,7 +113,11 @@ class TransfersScreen extends StatelessWidget {
 }
 
 class _SendCard extends StatefulWidget {
-  const _SendCard({required this.session, required this.scheme, required this.t});
+  const _SendCard({
+    required this.session,
+    required this.scheme,
+    required this.t,
+  });
   final BeamSession? session;
   final ColorScheme scheme;
   final TextTheme t;
@@ -147,22 +161,26 @@ class _SendCardState extends State<_SendCard> {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-            color: _hover ? scheme.primary : scheme.outlineVariant, width: 2),
+          color: _hover ? scheme.primary : scheme.outlineVariant,
+          width: 2,
+        ),
         color: _hover ? scheme.primaryContainer : scheme.surfaceContainerLow,
       ),
       child: Column(
         children: [
           Icon(Icons.upload_file_rounded, size: 44, color: scheme.primary),
           const SizedBox(height: 12),
-          Text(s == null ? 'Not connected' : 'Send files to ${s.peerName}',
-              style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            s == null ? 'Not connected' : 'Send files to ${s.peerName}',
+            style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 4),
           Text(
             s == null
                 ? 'Start a session from Devices to send files'
                 : AppPlatform.isDesktop
-                    ? 'Drop files here or choose them. They\'ll be asked to accept each one.'
-                    : 'They\'ll be asked to accept each file',
+                ? 'Drop files here or choose them. They\'ll be asked to accept each one.'
+                : 'They\'ll be asked to accept each file',
             textAlign: TextAlign.center,
             style: TextStyle(color: scheme.onSurfaceVariant),
           ),
@@ -192,12 +210,14 @@ class _TransferTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final out = item.direction == TransferDirection.outgoing;
     final status = switch (item.status) {
-      TransferStatus.waiting => out ? 'Waiting for ${item.peer} to accept' : 'Waiting',
+      TransferStatus.waiting =>
+        out ? 'Waiting for ${item.peer} to accept' : 'Waiting',
       TransferStatus.active =>
         '${formatBytes(item.transferred)} of ${formatBytes(item.size)}',
-      TransferStatus.done => out
-          ? 'Sent to ${item.peer} · ${formatBytes(item.size)}'
-          : 'Saved to ${item.path ?? 'Downloads'}',
+      TransferStatus.done =>
+        out
+            ? 'Sent to ${item.peer} · ${formatBytes(item.size)}'
+            : 'Saved to ${item.path ?? 'Downloads'}',
       TransferStatus.declined => '${item.peer} declined',
       TransferStatus.failed => 'Failed: ${item.error ?? 'unknown error'}',
     };

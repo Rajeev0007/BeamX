@@ -23,16 +23,15 @@ class PeerDevice {
     String? id,
     String? name,
     String platform = 'unknown',
-  }) =>
-      PeerDevice(
-        id: id ?? 'internet-$internetId',
-        name: name ?? 'BeamX ${InternetId.format(internetId)}',
-        platform: platform,
-        address: 'internet',
-        port: 0,
-        lastSeen: DateTime.now(),
-        internetId: internetId,
-      );
+  }) => PeerDevice(
+    id: id ?? 'internet-$internetId',
+    name: name ?? 'BeamX ${InternetId.format(internetId)}',
+    platform: platform,
+    address: 'internet',
+    port: 0,
+    lastSeen: DateTime.now(),
+    internetId: internetId,
+  );
 
   final String id;
   final String name;
@@ -49,21 +48,20 @@ class PeerDevice {
   final bool hidden;
 
   IconData get icon => switch (platform) {
-        'android' => Icons.phone_android_rounded,
-        'ios' => Icons.phone_iphone_rounded,
-        'macos' => Icons.laptop_mac_rounded,
-        'windows' => Icons.desktop_windows_rounded,
-        'linux' => Icons.computer_rounded,
-        _ => Icons.devices_other_rounded,
-      };
+    'android' => Icons.phone_android_rounded,
+    'ios' => Icons.phone_iphone_rounded,
+    'macos' => Icons.laptop_mac_rounded,
+    'windows' => Icons.desktop_windows_rounded,
+    'linux' => Icons.computer_rounded,
+    _ => Icons.devices_other_rounded,
+  };
 
   String get platformLabel => switch (platform) {
-        'android' => 'Android',
-        'ios' => 'iOS',
-        'macos' => 'macOS',
-        'windows' => 'Windows',
-        'linux' => 'Linux',
-        _ => 'Unknown',
-      };
-
+    'android' => 'Android',
+    'ios' => 'iOS',
+    'macos' => 'macOS',
+    'windows' => 'Windows',
+    'linux' => 'Linux',
+    _ => 'Unknown',
+  };
 }

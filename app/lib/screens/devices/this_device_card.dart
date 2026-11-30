@@ -40,10 +40,12 @@ class ThisDeviceCard extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(s.deviceName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.titleSmall?.copyWith(color: on)),
+                      child: Text(
+                        s.deviceName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.titleSmall?.copyWith(color: on),
+                      ),
                     ),
                     Switch(
                       value: s.discoverable,
@@ -58,14 +60,15 @@ class ThisDeviceCard extends StatelessWidget {
                     Flexible(
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: SelectableText(id,
-                            style: t.headlineMedium?.copyWith(
-                                color: on,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 2,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures()
-                                ])),
+                        child: SelectableText(
+                          id,
+                          style: t.headlineMedium?.copyWith(
+                            color: on,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 2,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
                       ),
                     ),
                     IconButton(
@@ -74,9 +77,11 @@ class ThisDeviceCard extends StatelessWidget {
                       icon: const Icon(Icons.copy_rounded),
                       onPressed: () {
                         Clipboard.setData(
-                            ClipboardData(text: scope.connection.myId));
+                          ClipboardData(text: scope.connection.myId),
+                        );
                         ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('ID copied')));
+                          const SnackBar(content: Text('ID copied')),
+                        );
                       },
                     ),
                   ],
@@ -89,15 +94,18 @@ class ThisDeviceCard extends StatelessWidget {
                     ValueListenableBuilder<String>(
                       valueListenable: scope.pairing.code,
                       builder: (context, code, _) => _Chip(
-                          icon: Icons.pin_rounded,
-                          text: 'Code ${formatCode(code)}'),
+                        icon: Icons.pin_rounded,
+                        text: 'Code ${formatCode(code)}',
+                      ),
                     ),
                     if (s.passwordAccess)
                       ValueListenableBuilder<bool>(
                         valueListenable: scope.trust.passwordSet,
                         builder: (context, set, _) => set
                             ? const _Chip(
-                                icon: Icons.key_rounded, text: 'Password on')
+                                icon: Icons.key_rounded,
+                                text: 'Password on',
+                              )
                             : const SizedBox.shrink(),
                       ),
                     ValueListenableBuilder<RelayStatus>(
@@ -151,7 +159,10 @@ class _Chip extends StatelessWidget {
         children: [
           Icon(icon, size: 16, color: on),
           const SizedBox(width: 6),
-          Text(text, style: TextStyle(color: on, fontWeight: FontWeight.w600)),
+          Text(
+            text,
+            style: TextStyle(color: on, fontWeight: FontWeight.w600),
+          ),
         ],
       ),
     );

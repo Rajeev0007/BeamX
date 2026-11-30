@@ -48,16 +48,19 @@ class _Answer extends Prompts {
   int asked = 0;
 
   @override
-  Future<bool> confirmIncomingFile(
-      {required String from, required String name, required int size}) {
+  Future<bool> confirmIncomingFile({
+    required String from,
+    required String name,
+    required int size,
+  }) {
     asked++;
     return answer();
   }
 
   @override
   Future<DesktopCapturerSource?> chooseScreen(
-          List<DesktopCapturerSource> sources) async =>
-      null;
+    List<DesktopCapturerSource> sources,
+  ) async => null;
 }
 
 void main() {
@@ -67,22 +70,22 @@ void main() {
   late TransferService sent, received;
 
   FileTransfer sender0() => FileTransfer(
-        peerName: 'Receiver',
-        channel: toReceiver,
-        transfers: sent,
-        saveFolder: () => '${tmp.path}/unused',
-        prompts: _Answer(() async => false),
-        answerTimeout: const Duration(milliseconds: 300),
-      );
+    peerName: 'Receiver',
+    channel: toReceiver,
+    transfers: sent,
+    saveFolder: () => '${tmp.path}/unused',
+    prompts: _Answer(() async => false),
+    answerTimeout: const Duration(milliseconds: 300),
+  );
 
   FileTransfer receiver0(_Answer prompts) => FileTransfer(
-        peerName: 'Sender',
-        channel: toSender,
-        transfers: received,
-        saveFolder: () => '${tmp.path}/in',
-        prompts: prompts,
-        incomingTimeout: const Duration(milliseconds: 200),
-      );
+    peerName: 'Sender',
+    channel: toSender,
+    transfers: received,
+    saveFolder: () => '${tmp.path}/in',
+    prompts: prompts,
+    incomingTimeout: const Duration(milliseconds: 200),
+  );
 
   setUp(() async {
     tmp = await Directory.systemTemp.createTemp('beamx-test-');
@@ -97,7 +100,8 @@ void main() {
 
   tearDown(() => tmp.delete(recursive: true));
 
-  Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 50));
+  Future<void> settle() =>
+      Future<void>.delayed(const Duration(milliseconds: 50));
 
   /// Waits up to 5 seconds for [done].
   Future<void> waitUntil(bool Function() done) async {
@@ -113,7 +117,9 @@ void main() {
     toSender.other = sender;
 
     sender.sendPaths([source.path]);
-    await waitUntil(() => sent.items.firstOrNull?.status == TransferStatus.done);
+    await waitUntil(
+      () => sent.items.firstOrNull?.status == TransferStatus.done,
+    );
     expect(sent.items.single.status, TransferStatus.done);
     final item = received.items.single;
     expect(item.status, TransferStatus.done);
@@ -153,30 +159,52 @@ void main() {
     // And the next file goes through.
     prompts.answer = () async => true;
     sender.sendPaths([source.path]);
-    await waitUntil(() => sent.items.firstOrNull?.status == TransferStatus.done);
+    await waitUntil(
+      () => sent.items.firstOrNull?.status == TransferStatus.done,
+    );
     expect(sent.items.first.status, TransferStatus.done);
   });
 
-  test('a second offer while the first is being asked about is refused',
-      () async {
-    final answer = Completer<bool>();
-    final prompts = _Answer(() => answer.future);
-    final receiver = receiver0(prompts);
-    toSender.other = null; // look at the replies only
+  test(
+    'a second offer while the first is being asked about is refused',
+    () async {
+      final answer = Completer<bool>();
+      final prompts = _Answer(() => answer.future);
+      final receiver = receiver0(prompts);
+      toSender.other = null; // look at the replies only
 
-    unawaited(receiver.handleMessage(
-        {'t': 'file-offer', 'id': 'one', 'name': 'a.txt', 'size': 3}));
-    await receiver.handleMessage(
-        {'t': 'file-offer', 'id': 'two', 'name': 'b.txt', 'size': 3});
-    expect(prompts.asked, 1);
-    expect(toSender.sent.last, {'t': 'file-answer', 'id': 'two', 'ok': false});
-    answer.complete(false);
-  });
+      unawaited(
+        receiver.handleMessage({
+          't': 'file-offer',
+          'id': 'one',
+          'name': 'a.txt',
+          'size': 3,
+        }),
+      );
+      await receiver.handleMessage({
+        't': 'file-offer',
+        'id': 'two',
+        'name': 'b.txt',
+        'size': 3,
+      });
+      expect(prompts.asked, 1);
+      expect(toSender.sent.last, {
+        't': 'file-answer',
+        'id': 'two',
+        'ok': false,
+      });
+      answer.complete(false);
+    },
+  );
 
   test('an accepted file that stops arriving is given up', () async {
     final receiver = receiver0(_Answer(() async => true));
-    await receiver.handleMessage(
-        {'t': 'file-offer', 'id': 'one', 'name': 'a.txt', 'size': 10});
+    await receiver.handleMessage({
+      't': 'file-offer',
+      'id': 'one',
+      'name': 'a.txt',
+      'size': 10,
+    });
     await receiver.handleChunk(Uint8List.fromList([1, 2, 3]));
     await Future<void>.delayed(const Duration(milliseconds: 300));
     await receiver.tick();
@@ -188,16 +216,24 @@ void main() {
 
   test('more data than announced is refused', () async {
     final receiver = receiver0(_Answer(() async => true));
-    await receiver.handleMessage(
-        {'t': 'file-offer', 'id': 'one', 'name': 'a.txt', 'size': 2});
+    await receiver.handleMessage({
+      't': 'file-offer',
+      'id': 'one',
+      'name': 'a.txt',
+      'size': 2,
+    });
     await receiver.handleChunk(Uint8List.fromList([1, 2, 3]));
     expect(received.items.single.status, TransferStatus.failed);
   });
 
   test('a cancel for another transfer is ignored', () async {
     final receiver = receiver0(_Answer(() async => true));
-    await receiver.handleMessage(
-        {'t': 'file-offer', 'id': 'one', 'name': 'a.txt', 'size': 10});
+    await receiver.handleMessage({
+      't': 'file-offer',
+      'id': 'one',
+      'name': 'a.txt',
+      'size': 10,
+    });
     await receiver.handleMessage({'t': 'file-cancel', 'id': 'other'});
     expect(received.items.single.status, TransferStatus.active);
     await receiver.close();
@@ -209,8 +245,10 @@ void main() {
       expect(FileTransfer.safeFileName(r'C:\Users\x\evil.exe'), 'evil.exe');
     });
     test('replaces reserved characters', () {
-      expect(FileTransfer.safeFileName('a<b>c:d"e|f?g*h.txt'),
-          'a_b_c_d_e_f_g_h.txt');
+      expect(
+        FileTransfer.safeFileName('a<b>c:d"e|f?g*h.txt'),
+        'a_b_c_d_e_f_g_h.txt',
+      );
     });
     test('drops leading dots and handles empty names', () {
       expect(FileTransfer.safeFileName('.bashrc'), 'bashrc');

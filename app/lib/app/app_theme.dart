@@ -1,4 +1,5 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageTransitionsBuilder;
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoPageTransitionsBuilder;
 import 'package:material_ui/material_ui.dart';
 
 class AppTheme {
@@ -17,8 +18,10 @@ class AppTheme {
       accents[index.clamp(0, accents.length - 1).toInt()];
 
   static ThemeData build(Color seed, Brightness brightness) {
-    final scheme =
-        ColorScheme.fromSeed(seedColor: seed, brightness: brightness);
+    final scheme = ColorScheme.fromSeed(
+      seedColor: seed,
+      brightness: brightness,
+    );
     final background = brightness == Brightness.dark
         ? const Color(0xFF0D0E13)
         : const Color(0xFFF5F6FA);

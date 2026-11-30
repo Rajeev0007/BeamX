@@ -3,8 +3,14 @@ import 'package:material_ui/material_ui.dart';
 /// One toolbar action: shown as a button, or in the More menu when the bar
 /// is too narrow.
 class StreamAction {
-  const StreamAction(this.icon, this.label, this.onTap,
-      {this.color, this.active = false, this.pinned = false});
+  const StreamAction(
+    this.icon,
+    this.label,
+    this.onTap, {
+    this.color,
+    this.active = false,
+    this.pinned = false,
+  });
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
