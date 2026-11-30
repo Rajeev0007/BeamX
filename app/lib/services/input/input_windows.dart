@@ -47,6 +47,28 @@ final class _Input extends Struct {
 
 typedef _SendInputC = Uint32 Function(Uint32, Pointer<_Input>, Int32);
 typedef _SendInputDart = int Function(int, Pointer<_Input>, int);
+typedef _MetricsC = Int32 Function(Int32);
+typedef _MetricsDart = int Function(int);
+typedef _EnumDevicesC = Int32 Function(
+    Pointer<Utf16>, Uint32, Pointer<Uint8>, Uint32);
+typedef _EnumDevicesDart = int Function(
+    Pointer<Utf16>, int, Pointer<Uint8>, int);
+typedef _EnumSettingsC = Int32 Function(Pointer<Utf16>, Uint32, Pointer<Uint8>);
+typedef _EnumSettingsDart = int Function(Pointer<Utf16>, int, Pointer<Uint8>);
+
+// GetSystemMetrics: the virtual desktop spanning every monitor.
+const _smXVirtual = 76, _smYVirtual = 77, _smCxVirtual = 78, _smCyVirtual = 79;
+const _virtualDesk = 0x4000;
+const _enumCurrentSettings = 0xFFFFFFFF;
+
+// DISPLAY_DEVICEW and DEVMODEW sizes and field offsets (wingdi.h).
+const _displayDeviceSize = 840, _deviceNameOffset = 4;
+const _stateFlagsOffset = 324, _displayActive = 0x1;
+const _devModeSize = 220, _dmSizeOffset = 68;
+const _dmPositionX = 76, _dmPositionY = 80, _dmPelsWidth = 172, _dmPelsHeight = 176;
+
+/// A monitor's position and size in virtual-desktop pixels.
+typedef _MonitorRect = ({int left, int top, int width, int height});
 
 const _inputMouse = 0;
 const _inputKeyboard = 1;
@@ -96,8 +118,14 @@ int? _vkFor(String key) {
 /// Windows blocks input into apps running as administrator unless BeamX
 /// also runs as administrator.
 class WindowsInput implements InputInjector {
-  late final _SendInputDart _send = DynamicLibrary.open('user32.dll')
-      .lookupFunction<_SendInputC, _SendInputDart>('SendInput');
+  static final _user32 = DynamicLibrary.open('user32.dll');
+  late final _SendInputDart _send =
+      _user32.lookupFunction<_SendInputC, _SendInputDart>('SendInput');
+  late final _MetricsDart _metrics =
+      _user32.lookupFunction<_MetricsC, _MetricsDart>('GetSystemMetrics');
+
+  /// The shared monitor, or null for the main one.
+  _MonitorRect? _target;
   final Set<int> _heldKeys = {};
   final Set<int> _heldButtons = {};
 
@@ -139,8 +167,63 @@ class WindowsInput implements InputInjector {
     }
   }
 
-  void _moveTo(double x, double y) => _mouse(_move | _absolute,
-      dx: (x * 65535).round(), dy: (y * 65535).round());
+  /// flutter_webrtc (libwebrtc) names Windows screens by their
+  /// EnumDisplayDevices index.
+  @override
+  void setScreen(String? sourceId) {
+    final index = sourceId == null ? null : int.tryParse(sourceId);
+    _target = index == null ? null : _monitorRect(index);
+  }
+
+  _MonitorRect? _monitorRect(int index) {
+    final dd = calloc<Uint8>(_displayDeviceSize);
+    final dm = calloc<Uint8>(_devModeSize);
+    try {
+      final enumDevices = _user32.lookupFunction<_EnumDevicesC,
+          _EnumDevicesDart>('EnumDisplayDevicesW');
+      final enumSettings = _user32.lookupFunction<_EnumSettingsC,
+          _EnumSettingsDart>('EnumDisplaySettingsW');
+      dd.cast<Uint32>().value = _displayDeviceSize;
+      if (enumDevices(nullptr, index, dd, 0) == 0) return null;
+      final flags = (dd + _stateFlagsOffset).cast<Uint32>().value;
+      if ((flags & _displayActive) == 0) {
+        return null;
+      }
+      (dm + _dmSizeOffset).cast<Uint16>().value = _devModeSize;
+      final name = (dd + _deviceNameOffset).cast<Utf16>();
+      if (enumSettings(name, _enumCurrentSettings, dm) == 0) return null;
+      final rect = (
+        left: (dm + _dmPositionX).cast<Int32>().value,
+        top: (dm + _dmPositionY).cast<Int32>().value,
+        width: (dm + _dmPelsWidth).cast<Uint32>().value,
+        height: (dm + _dmPelsHeight).cast<Uint32>().value,
+      );
+      return rect.width > 0 && rect.height > 0 ? rect : null;
+    } catch (_) {
+      return null;
+    } finally {
+      calloc.free(dd);
+      calloc.free(dm);
+    }
+  }
+
+  void _moveTo(double x, double y) {
+    final t = _target;
+    if (t == null) {
+      // 0–65535 across the main monitor.
+      _mouse(_move | _absolute,
+          dx: (x * 65535).round(), dy: (y * 65535).round());
+      return;
+    }
+    // A pixel on the shared monitor, as 0–65535 across the virtual desktop.
+    final vx = _metrics(_smXVirtual), vy = _metrics(_smYVirtual);
+    final vw = _metrics(_smCxVirtual), vh = _metrics(_smCyVirtual);
+    if (vw <= 1 || vh <= 1) return;
+    final px = t.left + x * (t.width - 1), py = t.top + y * (t.height - 1);
+    _mouse(_move | _absolute | _virtualDesk,
+        dx: ((px - vx) * 65535 / (vw - 1)).round(),
+        dy: ((py - vy) * 65535 / (vh - 1)).round());
+  }
 
   @override
   Future<void> handle(RemoteInput input) async {

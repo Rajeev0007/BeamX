@@ -1,6 +1,8 @@
 import 'dart:ffi';
 import 'dart:io';
 
+import 'package:ffi/ffi.dart';
+
 import 'input_injector.dart';
 
 // X11 + XTest bindings, written directly with dart:ffi.
@@ -19,6 +21,42 @@ typedef _KeysymC = Uint8 Function(Pointer<Void>, UnsignedLong);
 typedef _KeysymDart = int Function(Pointer<Void>, int);
 typedef _FlushC = Int32 Function(Pointer<Void>);
 typedef _FlushDart = int Function(Pointer<Void>);
+typedef _RootC = UnsignedLong Function(Pointer<Void>);
+typedef _RootDart = int Function(Pointer<Void>);
+typedef _GetMonitorsC = Pointer<_XRRMonitorInfo> Function(
+    Pointer<Void>, UnsignedLong, Int32, Pointer<Int32>);
+typedef _GetMonitorsDart = Pointer<_XRRMonitorInfo> Function(
+    Pointer<Void>, int, int, Pointer<Int32>);
+typedef _FreeMonitorsC = Void Function(Pointer<_XRRMonitorInfo>);
+typedef _FreeMonitorsDart = void Function(Pointer<_XRRMonitorInfo>);
+
+/// XRRMonitorInfo from Xrandr.h.
+final class _XRRMonitorInfo extends Struct {
+  @UnsignedLong()
+  external int name; // Atom
+  @Int32()
+  external int primary;
+  @Int32()
+  external int automatic;
+  @Int32()
+  external int noutput;
+  @Int32()
+  external int x;
+  @Int32()
+  external int y;
+  @Int32()
+  external int width;
+  @Int32()
+  external int height;
+  @Int32()
+  external int mwidth;
+  @Int32()
+  external int mheight;
+  external Pointer<UnsignedLong> outputs;
+}
+
+/// A monitor's position and size on the X screen, in pixels.
+typedef _MonitorRect = ({int left, int top, int width, int height});
 
 const _keysyms = <String, int>{
   'enter': 0xff0d, 'tab': 0xff09, 'backspace': 0xff08, 'escape': 0xff1b, //
@@ -54,6 +92,52 @@ class LinuxInput implements InputInjector {
   final Set<int> _heldButtons = {};
   final Set<int> _heldKeys = {};
 
+  /// The shared monitor, or null for the whole X screen.
+  _MonitorRect? _target;
+  String? _screenId;
+
+  /// libwebrtc names X11 monitors by their XRandR name atom.
+  @override
+  void setScreen(String? sourceId) {
+    _screenId = sourceId;
+    _target = null;
+    if (sourceId != null && _open()) _target = _monitorRect(sourceId);
+  }
+
+  _MonitorRect? _monitorRect(String sourceId) {
+    final id = int.tryParse(sourceId);
+    if (id == null) return null;
+    try {
+      final xrandr = DynamicLibrary.open('libXrandr.so.2');
+      final getMonitors = xrandr
+          .lookupFunction<_GetMonitorsC, _GetMonitorsDart>('XRRGetMonitors');
+      final freeMonitors = xrandr
+          .lookupFunction<_FreeMonitorsC, _FreeMonitorsDart>('XRRFreeMonitors');
+      final root = _x11!
+          .lookupFunction<_RootC, _RootDart>('XDefaultRootWindow')(_dpy);
+      final count = calloc<Int32>();
+      try {
+        final list = getMonitors(_dpy, root, 1, count);
+        if (list == nullptr) return null;
+        try {
+          for (var i = 0; i < count.value; i++) {
+            final m = list[i];
+            if (m.name == id) {
+              return (left: m.x, top: m.y, width: m.width, height: m.height);
+            }
+          }
+        } finally {
+          freeMonitors(list);
+        }
+      } finally {
+        calloc.free(count);
+      }
+    } catch (_) {
+      // No XRandR: control the whole screen as before.
+    }
+    return null;
+  }
+
   bool _open() {
     if (_dpy != nullptr) return true;
     try {
@@ -71,6 +155,7 @@ class LinuxInput implements InputInjector {
       _button = xtst.lookupFunction<_FakeC, _FakeDart>('XTestFakeButtonEvent');
       _key = xtst.lookupFunction<_FakeC, _FakeDart>('XTestFakeKeyEvent');
       _dpy = dpy;
+      if (_screenId != null) _target = _monitorRect(_screenId!);
       return true;
     } catch (_) {
       return false;
@@ -93,6 +178,12 @@ class LinuxInput implements InputInjector {
   Future<void> openPermissionSettings() async {}
 
   void _moveTo(double x, double y) {
+    final t = _target;
+    if (t != null) {
+      _motion(_dpy, _screen, (t.left + x * (t.width - 1)).round(),
+          (t.top + y * (t.height - 1)).round(), 0);
+      return;
+    }
     final w = _width(_dpy, _screen), h = _height(_dpy, _screen);
     _motion(_dpy, _screen, (x * (w - 1)).round(), (y * (h - 1)).round(), 0);
   }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
@@ -311,6 +312,14 @@ class _RemoteSurfaceState extends State<RemoteSurface> {
     }
   }
 
+  /// Releases [names] on the other device if they are held there. Their
+  /// later key-up events are then ignored.
+  void _releaseModifiers(Set<String> names) {
+    for (final k in names) {
+      if (_keysDown.remove(k)) _send({'e': 'key', 'k': k, 'd': false});
+    }
+  }
+
   KeyEventResult _onKey(FocusNode node, KeyEvent e) {
     final named = _keyNames[e.logicalKey];
     final hw = HardwareKeyboard.instance;
@@ -327,9 +336,19 @@ class _RemoteSurfaceState extends State<RemoteSurface> {
 
     // Key down or repeat.
     final char = e.character;
-    if (named == null && !shortcut && char != null && char.isNotEmpty &&
-        char.codeUnitAt(0) >= 0x20) {
-      _send({'e': 'text', 's': char});
+    final printable =
+        char != null && char.isNotEmpty && char.codeUnitAt(0) >= 0x20;
+    // Windows reports AltGr (used for @, €, { on many keyboards) as
+    // Ctrl+Alt. With a printable character it's typing, not a shortcut.
+    // Other systems report AltGr as its own key, so only Windows needs this.
+    final altGr = Platform.isWindows &&
+        hw.isControlPressed &&
+        hw.isAltPressed &&
+        !hw.isMetaPressed;
+    if (named == null && printable && (!shortcut || altGr)) {
+      // The other device must not see Ctrl+Alt held while the text arrives.
+      if (altGr) _releaseModifiers(const {'ctrl', 'alt'});
+      _send({'e': 'text', 's': char!});
       return KeyEventResult.handled;
     }
     final name = named ?? _shortcutName(e.logicalKey);

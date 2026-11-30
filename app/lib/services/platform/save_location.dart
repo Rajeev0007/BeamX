@@ -10,10 +10,9 @@ import 'package:path_provider/path_provider.dart';
 class SaveLocation {
   SaveLocation._();
 
-  /// Folder chosen in Settings, or null for the default (computers only).
-  static String? custom;
-
-  static Future<Directory> dir() async {
+  /// The folder to save into: [custom] (chosen in Settings, computers
+  /// only) if it's usable, otherwise the default above.
+  static Future<Directory> dir({String? custom}) async {
     final c = custom;
     if (c != null && c.isNotEmpty) {
       try {

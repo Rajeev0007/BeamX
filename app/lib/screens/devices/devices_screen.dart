@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
@@ -17,30 +15,8 @@ import 'device_card.dart';
 import 'internet_trusted.dart';
 import 'this_device_card.dart';
 
-class DevicesScreen extends StatefulWidget {
+class DevicesScreen extends StatelessWidget {
   const DevicesScreen({super.key});
-
-  @override
-  State<DevicesScreen> createState() => _DevicesScreenState();
-}
-
-class _DevicesScreenState extends State<DevicesScreen> {
-  // Refreshes the "last seen" signal indicators.
-  late final Timer _ticker;
-
-  @override
-  void initState() {
-    super.initState();
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
-    });
-  }
-
-  @override
-  void dispose() {
-    _ticker.cancel();
-    super.dispose();
-  }
 
   Future<void> _scan(BuildContext context) async {
     final result = await Navigator.of(context).push<ScannedPairing>(

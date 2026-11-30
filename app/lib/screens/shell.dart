@@ -44,12 +44,14 @@ class _AppShellState extends State<AppShell> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_connection != null) return;
-    final c = AppScope.of(context).connection;
+    final scope = AppScope.of(context);
+    final c = scope.connection;
     _connection = c;
     c.pending.addListener(_onPending);
     c.session.addListener(_onSession);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ensureTermsAccepted(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      if (await ensureTermsAccepted(context)) scope.services.start();
     });
   }
 

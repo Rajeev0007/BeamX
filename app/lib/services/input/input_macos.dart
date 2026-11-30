@@ -133,9 +133,20 @@ class MacInput implements InputInjector {
     ]);
   }
 
+  /// The shared display (a CGDirectDisplayID), or null for the main one.
+  int? _display;
+
+  /// flutter_webrtc names Mac screens by their CGDirectDisplayID.
+  @override
+  void setScreen(String? sourceId) {
+    final id = sourceId == null ? null : int.tryParse(sourceId);
+    // An ID that doesn't name a display (zero size) falls back to main.
+    _display = id != null && _bounds(id).size.width > 0 ? id : null;
+  }
+
   /// Converts 0–1 coordinates to global display points.
   void _toScreen(double x, double y) {
-    final b = _bounds(_mainDisplay());
+    final b = _bounds(_display ?? _mainDisplay());
     _x = b.origin.x + x * b.size.width;
     _y = b.origin.y + y * b.size.height;
   }

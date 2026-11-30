@@ -38,6 +38,8 @@ jobs:
       - run: flutter pub get
       - run: dart format --output=none --set-exit-if-changed lib || echo "::warning::Run 'dart format lib' to tidy formatting"
       - run: flutter analyze --no-fatal-infos
+      # Unit tests: protocol parsing, SRP, file transfers, settings, etc.
+      - run: flutter test test
 
   server:
     runs-on: ubuntu-latest

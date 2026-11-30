@@ -52,6 +52,9 @@ class PeerJsRelay implements InternetRelay {
   Timer? _retry;
   bool _stopped = false;
   int _attempt = 0;
+
+  /// ID-TAKEN replies in a row.
+  int _idTaken = 0;
   final Map<String, _PeerJsTransport> _sessions = {};
   final Map<String, Completer<String?>> _dialing = {};
 
@@ -206,14 +209,21 @@ class PeerJsRelay implements InternetRelay {
     switch (m['type']) {
       case 'OPEN':
         _attempt = 0;
+        _idTaken = 0;
         status.value = RelayStatus(RelayState.online, internetId: internetId);
         return;
       case 'ID-TAKEN':
         // Usually an old connection of this device the server hasn't
         // dropped yet (it forgets it within ~90 s). Try again later.
         _ws?.close();
-        status.value = const RelayStatus(RelayState.error,
-            message: 'ID still in use by an earlier connection, retrying…');
+        // An old connection is gone within ~90 s. If the ID stays taken,
+        // another device most likely has the same 9-digit ID.
+        status.value = RelayStatus(RelayState.error,
+            message: ++_idTaken >= 3
+                ? 'Another device seems to use the same Internet ID. Use '
+                    'your own server (Settings), or connect with the '
+                    'pairing code nearby.'
+                : 'ID still in use by an earlier connection, retrying…');
         _attempt = 5; // next retry in about a minute
         return;
       case 'ERROR':

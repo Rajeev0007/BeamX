@@ -10,10 +10,11 @@ import 'legal_screen.dart';
 const _acceptedKey = 'beamx.termsAccepted.v1';
 
 /// On first launch, asks the user to accept the Terms and Privacy Policy.
-Future<void> ensureTermsAccepted(BuildContext context) async {
+/// Returns true once they are accepted (now or earlier).
+Future<bool> ensureTermsAccepted(BuildContext context) async {
   final prefs = await SharedPreferences.getInstance();
-  if (prefs.getBool(_acceptedKey) ?? false) return;
-  if (!context.mounted) return;
+  if (prefs.getBool(_acceptedKey) ?? false) return true;
+  if (!context.mounted) return false;
   final ok = await showDialog<bool>(
     context: context,
     barrierDismissible: false,
@@ -63,9 +64,14 @@ Future<void> ensureTermsAccepted(BuildContext context) async {
   );
   if (ok ?? false) {
     await prefs.setBool(_acceptedKey, true);
-  } else if (Platform.isAndroid || Platform.isIOS) {
+    return true;
+  }
+  // iOS ignores SystemNavigator.pop, so the app may stay open; the network
+  // services then simply never start.
+  if (Platform.isAndroid || Platform.isIOS) {
     await SystemNavigator.pop();
   } else {
     exit(0);
   }
+  return false;
 }

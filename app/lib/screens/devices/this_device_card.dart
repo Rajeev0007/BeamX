@@ -92,8 +92,14 @@ class ThisDeviceCard extends StatelessWidget {
                           icon: Icons.pin_rounded,
                           text: 'Code ${formatCode(code)}'),
                     ),
-                    if (s.passwordAccess && scope.trust.hasPassword)
-                      const _Chip(icon: Icons.key_rounded, text: 'Password on'),
+                    if (s.passwordAccess)
+                      ValueListenableBuilder<bool>(
+                        valueListenable: scope.trust.passwordSet,
+                        builder: (context, set, _) => set
+                            ? const _Chip(
+                                icon: Icons.key_rounded, text: 'Password on')
+                            : const SizedBox.shrink(),
+                      ),
                     ValueListenableBuilder<RelayStatus>(
                       valueListenable: scope.connection.relayStatus,
                       builder: (context, r, _) => _Chip(

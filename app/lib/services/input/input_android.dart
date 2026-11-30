@@ -84,6 +84,10 @@ class AndroidInput implements InputInjector {
     }
   }
 
+  /// Phones have one screen.
+  @override
+  void setScreen(String? sourceId) {}
+
   /// Lifts a held finger where it is (no swipe to the centre).
   @override
   Future<void> reset() async {

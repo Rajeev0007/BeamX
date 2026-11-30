@@ -40,10 +40,10 @@ String withStartBitrate(String sdp,
     final m = _fmtp.firstMatch(l);
     if (m != null &&
         section.startsWith('m=video') &&
-        video.contains(m.group(1)) &&
-        !l.contains('x-google-start-bitrate')) {
+        video.contains(m.group(1))) {
       hasFmtp.add(m.group(1)!);
-      out.add('$l;$extra');
+      // Already hinted (e.g. applied twice): keep the line as it is.
+      out.add(l.contains('x-google-start-bitrate') ? l : '$l;$extra');
     } else {
       out.add(l);
     }

@@ -21,8 +21,16 @@ class ScreenCapture {
   static bool get audioSupported => Platform.isWindows || Platform.isLinux;
 
   /// Asks the user for permission (where the OS requires it) and starts
-  /// capturing the main screen at up to [fps] frames per second.
-  static Future<MediaStream> start({required int fps, bool audio = false}) async {
+  /// capturing a screen at up to [fps] frames per second.
+  ///
+  /// `screenId` is the capture source of the chosen monitor when the
+  /// computer has several, so remote control can aim at that monitor; null
+  /// with a single screen.
+  static Future<({MediaStream stream, String? screenId})> start({
+    required int fps,
+    bool audio = false,
+    Prompts prompts = Prompts.dialogs,
+  }) async {
     if (!supported) throw UnsupportedError(unsupportedReason);
 
     if (Platform.isAndroid) {
@@ -40,8 +48,9 @@ class ScreenCapture {
         ),
       );
       if (ok) await FlutterBackground.enableBackgroundExecution();
-      return navigator.mediaDevices
+      final stream = await navigator.mediaDevices
           .getDisplayMedia(<String, dynamic>{'video': true, 'audio': false});
+      return (stream: stream, screenId: null);
     }
 
     // Desktop: share the only screen, or ask which one if there are several.
@@ -56,15 +65,16 @@ class ScreenCapture {
     }
     final source = sources.length == 1
         ? sources.first
-        : await Prompts.chooseScreen(sources);
+        : await prompts.chooseScreen(sources);
     if (source == null) throw CaptureDenied();
-    return navigator.mediaDevices.getDisplayMedia(<String, dynamic>{
+    final stream = await navigator.mediaDevices.getDisplayMedia(<String, dynamic>{
       'video': {
         'deviceId': {'exact': source.id},
         'mandatory': {'frameRate': fps.toDouble()},
       },
       'audio': audio && audioSupported,
     });
+    return (stream: stream, screenId: sources.length > 1 ? source.id : null);
   }
 
   /// Stops the Android foreground service after sharing ends.

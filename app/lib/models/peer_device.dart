@@ -66,6 +66,4 @@ class PeerDevice {
         _ => 'Unknown',
       };
 
-  /// Seconds since the last announcement, used for the signal indicator.
-  int ageSeconds(DateTime now) => now.difference(lastSeen).inSeconds;
 }

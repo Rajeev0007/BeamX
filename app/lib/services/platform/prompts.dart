@@ -3,14 +3,35 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
 
-/// Lets background services ask the user something.
+/// The app's navigator, so dialogs can be shown from outside widgets.
 final navigatorKey = GlobalKey<NavigatorState>();
 
-class Prompts {
-  Prompts._();
+/// Questions services ask the user. Services take one of these instead of
+/// showing dialogs themselves, so tests can answer for the user.
+abstract class Prompts {
+  const Prompts();
 
-  /// Asks whether to save an incoming file. Returns false if no UI.
-  static Future<bool> confirmIncomingFile({
+  /// The real dialogs, shown on top of the app.
+  static const Prompts dialogs = _DialogPrompts();
+
+  /// Asks whether to save an incoming file.
+  Future<bool> confirmIncomingFile({
+    required String from,
+    required String name,
+    required int size,
+  });
+
+  /// Lets the user pick which monitor to share. Null if cancelled.
+  Future<DesktopCapturerSource?> chooseScreen(
+      List<DesktopCapturerSource> sources);
+}
+
+class _DialogPrompts extends Prompts {
+  const _DialogPrompts();
+
+  /// Returns false if there is no UI to ask with.
+  @override
+  Future<bool> confirmIncomingFile({
     required String from,
     required String name,
     required int size,
@@ -36,8 +57,8 @@ class Prompts {
     return ok ?? false;
   }
 
-  /// Lets the user pick which monitor to share. Returns null if cancelled.
-  static Future<DesktopCapturerSource?> chooseScreen(
+  @override
+  Future<DesktopCapturerSource?> chooseScreen(
       List<DesktopCapturerSource> sources) async {
     final ctx = navigatorKey.currentContext;
     if (ctx == null) return sources.first;

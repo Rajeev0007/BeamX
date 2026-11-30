@@ -24,6 +24,14 @@ class AppServices {
   final ConnectionService connection;
   final TrustStore trust;
   final TransferService transfers;
+
+  /// Starts finding nearby devices and accepting connections. Called once
+  /// the user has accepted the Terms, so nothing is announced on the
+  /// network before that.
+  void start() {
+    discovery.start();
+    connection.start();
+  }
 }
 
 /// Makes [AppServices] available to every screen.

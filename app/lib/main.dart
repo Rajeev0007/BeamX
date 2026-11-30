@@ -6,7 +6,6 @@ import 'app/app_scope.dart';
 import 'core/platform.dart';
 import 'services/connection/connection_service.dart';
 import 'services/connection/discovery_service.dart';
-import 'services/platform/save_location.dart';
 import 'services/platform/window_control.dart';
 import 'services/security/pairing_service.dart';
 import 'services/security/trust_store.dart';
@@ -20,7 +19,6 @@ Future<void> main() async {
   final trust = await TrustStore.load();
   void applyDeviceSettings() {
     final s = settings.value;
-    SaveLocation.custom = s.saveFolder;
     if (AppPlatform.isMobile) {
       SystemChrome.setPreferredOrientations(switch (s.orientation) {
         'portrait' => const [DeviceOrientation.portraitUp],
@@ -39,6 +37,7 @@ Future<void> main() async {
   final pairing = PairingService();
   final transfers = TransferService();
   final connection = ConnectionService(settings, pairing, trust, transfers, discovery);
+  // The shell starts the network services after the Terms are accepted.
   runApp(BeamXApp(
     services: AppServices(
       settings: settings,
@@ -49,6 +48,4 @@ Future<void> main() async {
       transfers: transfers,
     ),
   ));
-  discovery.start();
-  connection.start();
 }

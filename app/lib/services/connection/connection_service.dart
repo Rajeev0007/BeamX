@@ -16,6 +16,7 @@ import '../internet/relay_client.dart';
 import '../platform/screen_capture.dart';
 import '../security/pairing_service.dart';
 import '../security/password_auth.dart';
+import '../security/srp.dart';
 import '../security/trust_store.dart';
 import '../session/beam_session.dart';
 import '../session/data_link.dart';
@@ -255,6 +256,8 @@ class ConnectionService {
       't': 'challenge',
       'v': SignalingChannel.protocolVersion,
       'nonce': nonce,
+      // This host supports SRP password login (see Srp).
+      'srp': 1,
       ..._me(),
     });
 
@@ -283,8 +286,45 @@ class ConnectionService {
     final String key;
     final bool usedTrust;
     var usedPassword = false;
+    String? srpProof;
     final auth = hello['auth'] ?? (hello['trusted'] == true ? 'trust' : 'code');
-    if (auth == 'password') {
+    if (auth == 'srp') {
+      final pk = _trust.passwordKey;
+      if (!s.passwordAccess || pk == null) {
+        _reject(ch, '${s.deviceName} doesn\'t accept passwords. '
+            'Use its pairing code.', code: 'no-password');
+      }
+      if (_lockout.locked) {
+        _reject(ch, 'Too many wrong passwords. Try again in 10 minutes.',
+            code: 'locked');
+      }
+      final aHex = hello['srpA'];
+      final srp = aHex is String
+          ? SrpServer.start(
+              passwordKey: pk,
+              hostId: _trust.deviceId,
+              clientId: id,
+              nonce: nonce,
+              aHex: aHex)
+          : null;
+      if (srp == null) _reject(ch, 'Invalid request');
+      ch.send({'t': 'srp-b', 'B': srp.publicValue});
+      final m = await ch.next('srp-m1', timeout: const Duration(seconds: 20));
+      final m1 = m['m1'];
+      if (m1 is! String || !srp.verifyClient(m1)) {
+        _lockout.fail();
+        // A short delay slows down guessing even before the lock.
+        await Future<void>.delayed(const Duration(seconds: 2));
+        _reject(ch, 'Wrong password', code: 'bad-password');
+      }
+      _lockout.success();
+      key = srp.sessionKey;
+      srpProof = srp.proof;
+      usedTrust = false;
+      usedPassword = true;
+    } else if (auth == 'password') {
+      // Older BeamX versions: still accepted, as only the connecting side
+      // is at risk with this proof.
       final pk = _trust.passwordKey;
       if (!s.passwordAccess || pk == null) {
         _reject(ch, '${s.deviceName} doesn\'t accept passwords. '
@@ -361,6 +401,7 @@ class ConnectionService {
     ch.send({
       't': 'accept',
       'name': s.deviceName,
+      'srp': ?srpProof,
       if (mode == StreamMode.share) 'quality': own.toJson(),
     });
 
@@ -508,8 +549,25 @@ class ConnectionService {
           'Enter the password or pairing code of ${peer.name}',
           code: 'need-code');
     }
-    final auth = passwordKey != null
-        ? 'password'
+    // Passwords only go through SRP, which gives a device pretending to
+    // be the host nothing to guess the password from. Older hosts don't
+    // support it, so they can't be reached with a password any more.
+    SrpClient? srp;
+    if (passwordKey != null) {
+      if (challenge['srp'] != 1) {
+        throw SignalingException(
+            'Update BeamX on ${peer.name} to connect with a password, or use '
+            'its pairing code.',
+            code: 'update-needed');
+      }
+      srp = SrpClient(
+          passwordKey: passwordKey,
+          hostId: hostId,
+          clientId: _trust.deviceId,
+          nonce: nonce);
+    }
+    final auth = srp != null
+        ? 'srp'
         : trustKey != null
             ? 'trust'
             : 'code';
@@ -523,9 +581,21 @@ class ConnectionService {
       'mode': mode.name,
       'trusted': trustKey != null,
       'auth': auth,
-      'proof': PairingService.proof(key, nonce, _trust.deviceId),
+      'proof': srp != null ? '' : PairingService.proof(key, nonce, _trust.deviceId),
+      'srpA': ?srp?.publicValue,
       if (mode == StreamMode.view) 'quality': own.toJson(),
     });
+
+    if (srp != null) {
+      final reply = await ch.next('srp-b', timeout: const Duration(seconds: 20));
+      final b = reply['B'];
+      final m1 = b is String ? srp.respond(b) : null;
+      if (m1 == null) {
+        throw SignalingException(
+            'Security check failed: ${peer.name} sent an invalid reply.');
+      }
+      ch.send({'t': 'srp-m1', 'm1': m1});
+    }
 
     // Waits while the other person decides.
     final Map<String, dynamic> accept;
@@ -534,6 +604,14 @@ class ConnectionService {
     } on SignalingException catch (e) {
       if (e.code == 'untrusted') _trust.forgetKey(hostId);
       rethrow;
+    }
+    // The host must prove it knows the password key too.
+    if (srp != null) {
+      final m2 = accept['srp'];
+      if (m2 is! String || !srp.verifyHost(m2)) {
+        throw SignalingException('Security check failed: the device '
+            'answering doesn\'t know the password. Nothing was shared.');
+      }
     }
     final role =
         mode == StreamMode.view ? SessionRole.viewer : SessionRole.sharer;
@@ -545,7 +623,9 @@ class ConnectionService {
       role: role,
       peerName: peerName,
       channel: ch,
-      code: key,
+      // With SRP the offer and answer are authenticated with the fresh
+      // session key instead of the password key.
+      code: srp?.sessionKey ?? key,
       quality: role == SessionRole.sharer
           ? StreamQuality.fromJson(accept['quality'], own)
           : own,

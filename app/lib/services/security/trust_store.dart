@@ -55,7 +55,8 @@ class TrustedDevice {
 class TrustStore {
   TrustStore._(this._prefs, this.deviceId, this.relayKey, this._mine, this._theirs)
       : trustedByMe = ValueNotifier(List.unmodifiable(_mine.values)),
-        trustsMe = ValueNotifier(List.unmodifiable(_theirs.values));
+        trustsMe = ValueNotifier(List.unmodifiable(_theirs.values)),
+        passwordSet = ValueNotifier(_prefs.getString(_passwordKeyKey) != null);
 
   static const _idKey = 'beamx.deviceId';
   static const _relayKeyKey = 'beamx.relayKey';
@@ -125,12 +126,16 @@ class TrustStore {
   String? get passwordKey => _prefs.getString(_passwordKeyKey);
   bool get hasPassword => passwordKey != null;
 
+  /// Whether an access password is set, for widgets that show it.
+  final ValueNotifier<bool> passwordSet;
+
   Future<void> setPasswordKey(String? key) async {
     if (key == null) {
       await _prefs.remove(_passwordKeyKey);
     } else {
       await _prefs.setString(_passwordKeyKey, key);
     }
+    passwordSet.value = key != null;
   }
 
   /// Key to check when device [id] connects without a code.

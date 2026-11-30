@@ -13,6 +13,7 @@ import '../platform/screen_capture.dart';
 import '../security/pairing_service.dart';
 import 'data_link.dart';
 import 'encoding.dart';
+import 'stats_reader.dart';
 
 export '../../models/stream_quality.dart';
 
@@ -65,8 +66,7 @@ class BeamSession extends ChangeNotifier {
   /// 2400×1080 phone or a 1920×1080 PC), learned from the local preview.
   int? _sourceShortSide;
   double _scale = 1;
-  int? _lastBytes;
-  double? _lastTimestamp;
+  late final _statsReader = StatsReader(outbound: isSharer);
 
   SessionPhase phase = SessionPhase.connecting;
 
@@ -195,7 +195,8 @@ class BeamSession extends ChangeNotifier {
     if (track == null) throw StateError('No video yet');
     final bytes = await track.captureFrame();
     final file = await SaveLocation.uniqueFile(
-        await SaveLocation.dir(), SaveLocation.timestamped(peerName, 'png'));
+        await SaveLocation.dir(custom: link.saveFolder),
+        SaveLocation.timestamped(peerName, 'png'));
     await file.writeAsBytes(bytes.asUint8List(), flush: true);
     return file.path;
   }
@@ -205,7 +206,8 @@ class BeamSession extends ChangeNotifier {
     final track = _remoteVideo;
     if (track == null || _recorder != null) return;
     final file = await SaveLocation.uniqueFile(
-        await SaveLocation.dir(), SaveLocation.timestamped(peerName, 'mp4'));
+        await SaveLocation.dir(custom: link.saveFolder),
+        SaveLocation.timestamped(peerName, 'mp4'));
     final r = MediaRecorder();
     await r.start(
       file.path,
@@ -342,8 +344,11 @@ class BeamSession extends ChangeNotifier {
 
   Future<void> _startSharing(RTCPeerConnection pc) async {
     DiagLog.add('step: starting screen capture');
-    final stream = await ScreenCapture.start(
-        fps: _quality.fps, audio: _quality.audio);
+    final capture =
+        await ScreenCapture.start(fps: _quality.fps, audio: _quality.audio);
+    final stream = capture.stream;
+    // Remote control aims at the monitor being shown.
+    link.controlledScreen = capture.screenId;
     DiagLog.add('step: capture started (${stream.getVideoTracks().length} video, '
         '${stream.getAudioTracks().length} audio)');
     _localStream = stream;
@@ -645,43 +650,9 @@ class BeamSession extends ChangeNotifier {
     if (pc == null || phase == SessionPhase.ended) return;
     try {
       final reports = await pc.getStats();
-      final rtpType = isSharer ? 'outbound-rtp' : 'inbound-rtp';
-      double? fps, rtt;
-      int? w, h, bytes;
-      String? codecId;
-      final codecs = <String, String>{};
-      for (final r in reports) {
-        final v = r.values;
-        if (r.type == 'codec') {
-          codecs[r.id] = '${v['mimeType'] ?? ''}'.replaceFirst('video/', '');
-        } else if (r.type == rtpType &&
-            (v['kind'] == 'video' || v['mediaType'] == 'video')) {
-          fps = _num(v['framesPerSecond'])?.toDouble();
-          w = _num(v['frameWidth'])?.toInt();
-          h = _num(v['frameHeight'])?.toInt();
-          bytes = _num(isSharer ? v['bytesSent'] : v['bytesReceived'])?.toInt();
-          codecId = v['codecId']?.toString();
-        } else if (r.type == 'candidate-pair' &&
-            (v['nominated'] == true || v['nominated'] == 'true') &&
-            v['state'] == 'succeeded') {
-          final s = _num(v['currentRoundTripTime']);
-          if (s != null) rtt = s * 1000;
-        }
-      }
+      final next = _statsReader.read(
+          [for (final r in reports) StatsEntry(r.id, r.type, r.values)]);
 
-      // Report timestamps use different units on different platforms
-      // (ms, µs, ns), which made the bitrate read up to 1000× too low, so
-      // measure the interval with the system clock instead.
-      double? kbps;
-      final nowUs = DateTime.now().microsecondsSinceEpoch.toDouble();
-      if (bytes != null && _lastBytes != null && _lastTimestamp != null) {
-        final dtMs = (nowUs - _lastTimestamp!) / 1000;
-        if (dtMs > 0 && bytes >= _lastBytes!) kbps = (bytes - _lastBytes!) * 8 / dtMs;
-      }
-      _lastBytes = bytes;
-      _lastTimestamp = bytes == null ? null : nowUs;
-
-      // Learn the real screen height once, then scale to the target.
       // Learn the real screen size once from the local preview (the
       // captured frames), then scale to the target.
       if (isSharer && _sourceShortSide == null) {
@@ -692,21 +663,11 @@ class BeamSession extends ChangeNotifier {
           await _applyEncoding();
         }
       }
-
-      stats.value = StreamStats(
-        fps: fps,
-        width: w,
-        height: h,
-        kbps: kbps,
-        rttMs: rtt,
-        codec: codecId == null ? null : codecs[codecId],
-      );
+      stats.value = next;
     } catch (_) {
       // Stats are best-effort.
     }
   }
-
-  static num? _num(Object? v) => v is num ? v : num.tryParse('$v');
 
   void _setPhase(SessionPhase p) {
     if (phase == p || phase == SessionPhase.ended) return;

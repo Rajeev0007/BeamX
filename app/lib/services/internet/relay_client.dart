@@ -87,7 +87,11 @@ class RelayClient implements InternetRelay {
       // Only the current socket may report a loss; an old one closing late
       // must not tear down the sessions of its replacement.
       onDone: () {
-        if (identical(_ws, ws)) _lost(ws.closeReason);
+        if (!identical(_ws, ws)) return;
+        final reason = ws.closeReason;
+        _lost(reason == 'ID collision'
+            ? 'Another device has the same Internet ID on this server'
+            : reason);
       },
       onError: (Object _) {
         if (identical(_ws, ws)) _lost(null);

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
@@ -15,12 +17,6 @@ class DeviceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final trusted = AppScope.of(context).connection.isTrustedBy(peer);
-    final age = peer.ageSeconds(DateTime.now());
-    final signal = age <= 3
-        ? Colors.green
-        : age <= 6
-            ? Colors.orange
-            : Colors.red;
 
     return Pressable(
       onTap: () => showPairingSheet(context, peer: peer),
@@ -41,13 +37,7 @@ class DeviceCard extends StatelessWidget {
                     child: Icon(peer.icon, color: scheme.onSecondaryContainer),
                   ),
                   const Spacer(),
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 400),
-                    width: 10,
-                    height: 10,
-                    decoration:
-                        BoxDecoration(color: signal, shape: BoxShape.circle),
-                  ),
+                  _SignalDot(lastSeen: peer.lastSeen),
                 ],
               ),
               const Spacer(),
@@ -83,6 +73,50 @@ class DeviceCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Green, orange or red by how long ago the device was last heard from.
+/// Only this dot ticks every second, not the whole Devices screen.
+class _SignalDot extends StatefulWidget {
+  const _SignalDot({required this.lastSeen});
+  final DateTime lastSeen;
+
+  @override
+  State<_SignalDot> createState() => _SignalDotState();
+}
+
+class _SignalDotState extends State<_SignalDot> {
+  late final Timer _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final age = DateTime.now().difference(widget.lastSeen).inSeconds;
+    final color = age <= 3
+        ? Colors.green
+        : age <= 6
+            ? Colors.orange
+            : Colors.red;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 400),
+      width: 10,
+      height: 10,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     );
   }
 }

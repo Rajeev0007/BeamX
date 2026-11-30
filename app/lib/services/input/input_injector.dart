@@ -130,6 +130,11 @@ abstract class InputInjector {
 
   Future<void> handle(RemoteInput input);
 
+  /// Aims pointer input at the monitor captured as [sourceId] (a
+  /// flutter_webrtc screen source ID), or at the main screen if null or
+  /// unknown.
+  void setScreen(String? sourceId);
+
   /// Releases held buttons and keys, e.g. when control is turned off.
   Future<void> reset();
 }
