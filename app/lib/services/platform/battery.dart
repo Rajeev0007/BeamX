@@ -39,7 +39,9 @@ abstract final class Battery {
     if (kIsWeb || !Platform.isAndroid) return null;
     try {
       final m = await _ch.invokeMapMethod<String, Object?>('battery');
-      return m == null ? null : BatteryLevel.fromJson(m['level'], m['charging']);
+      return m == null
+          ? null
+          : BatteryLevel.fromJson(m['level'], m['charging']);
     } catch (_) {
       return null;
     }

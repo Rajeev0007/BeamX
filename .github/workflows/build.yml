@@ -38,13 +38,8 @@ jobs:
       - run: flutter pub get
       - name: Code is formatted (run 'dart format lib test integration_test')
         run: dart format --output=none --set-exit-if-changed lib test integration_test
-        continue-on-error: true
-      # TEMPORARY: print the formatting changes so they can be committed.
-      - name: Format patch
-        run: |
-          dart format lib test integration_test > /dev/null
-          git diff | gzip -9 | base64 -w 120 | sed 's/^/FMT:/'
-          git checkout -- .
+      - name: Every text is translated
+        run: python3 tool/l10n/extract.py check
       - run: flutter analyze --no-fatal-infos
       # Unit tests: protocol parsing, SRP, file transfers, settings, etc.
       - run: flutter test test

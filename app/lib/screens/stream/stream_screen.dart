@@ -276,7 +276,9 @@ class _StreamScreenState extends State<StreamScreen> {
                           color: Colors.black54,
                           child: Center(
                             child: Text(
-                              tr('Drop to send to {name}', {'name': s.peerName}),
+                              tr('Drop to send to {name}', {
+                                'name': s.peerName,
+                              }),
                               style: Theme.of(context).textTheme.headlineSmall
                                   ?.copyWith(color: Colors.white),
                             ),
@@ -391,8 +393,12 @@ class _StreamScreenState extends State<StreamScreen> {
               s.sendingAudio
                   ? tr('🔊 Your device\'s sound is shared too')
                   : ScreenCapture.audioSupported
-                  ? tr('🔇 Sound is not shared (turned off on the viewing device)')
-                  : tr('🔇 Sharing sound from this device isn\'t supported yet'),
+                  ? tr(
+                      '🔇 Sound is not shared (turned off on the viewing device)',
+                    )
+                  : tr(
+                      '🔇 Sharing sound from this device isn\'t supported yet',
+                    ),
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.white60),
             ),

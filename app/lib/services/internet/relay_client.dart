@@ -176,9 +176,10 @@ class RelayClient implements InternetRelay {
         if (d is String) _sessions[sid]?._incoming.add(d);
       case 'hangup' when sid is String:
         final text = switch (m['reason']) {
-          'offline' =>
-            msg('That device is not online. Check that BeamX is open on it '
-                'and uses the same internet server.'),
+          'offline' => msg(
+            'That device is not online. Check that BeamX is open on it '
+            'and uses the same internet server.',
+          ),
           'busy' => msg('That device is busy'),
           _ => msg('The other device disconnected'),
         };

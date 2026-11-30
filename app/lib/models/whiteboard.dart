@@ -41,12 +41,19 @@ class Whiteboard extends ChangeNotifier {
   /// null if the board is full.
   String? begin(Point<double> p, int color) {
     if (_strokes.length >= maxStrokes) return null;
-    final id = List.generate(8, (_) => _random.nextInt(16).toRadixString(16))
-        .join();
+    final id = List.generate(
+      8,
+      (_) => _random.nextInt(16).toRadixString(16),
+    ).join();
     final s = Stroke(id, color)..points.add(p);
     _strokes.add(s);
     _byId[id] = s;
-    send?.call({'t': 'draw', 'id': id, 'c': color, 'p': [p.x, p.y]});
+    send?.call({
+      't': 'draw',
+      'id': id,
+      'c': color,
+      'p': [p.x, p.y],
+    });
     notifyListeners();
     return id;
   }
@@ -56,7 +63,12 @@ class Whiteboard extends ChangeNotifier {
     final s = _byId[id];
     if (s == null || s.points.length >= maxPointsPerStroke) return;
     s.points.add(p);
-    send?.call({'t': 'draw', 'id': id, 'c': s.color, 'p': [p.x, p.y]});
+    send?.call({
+      't': 'draw',
+      'id': id,
+      'c': s.color,
+      'p': [p.x, p.y],
+    });
     notifyListeners();
   }
 

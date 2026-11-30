@@ -66,7 +66,7 @@ class _PasswordDialogState extends State<PasswordDialog> {
             Text(
               tr(
                 'Anyone with this device\'s ID and this password can '
-              'connect. Use a long password you don\'t use anywhere else.',
+                'connect. Use a long password you don\'t use anywhere else.',
               ),
             ),
             const SizedBox(height: 16),

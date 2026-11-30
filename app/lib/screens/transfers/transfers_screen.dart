@@ -92,7 +92,8 @@ class TransfersScreen extends StatelessWidget {
                       color: scheme.onSurfaceVariant,
                     ),
                     const SizedBox(height: 8),
-                    Text(tr('No transfers yet'),
+                    Text(
+                      tr('No transfers yet'),
                       style: TextStyle(color: scheme.onSurfaceVariant),
                     ),
                   ],

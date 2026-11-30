@@ -117,12 +117,13 @@ class ThisDeviceCard extends StatelessWidget {
                             : Icons.public_off_rounded,
                         text: switch (r.state) {
                           RelayState.off => tr('Local network only'),
-                          RelayState.connecting => tr('Connecting to internet…'),
+                          RelayState.connecting => tr(
+                            'Connecting to internet…',
+                          ),
                           RelayState.online => tr('Reachable from anywhere'),
-                          RelayState.error =>
-                            tr('Internet: {status}', {
-                              'status': tr(r.message ?? msg('offline')),
-                            }),
+                          RelayState.error => tr('Internet: {status}', {
+                            'status': tr(r.message ?? msg('offline')),
+                          }),
                         },
                       ),
                     ),
@@ -130,7 +131,9 @@ class ThisDeviceCard extends StatelessWidget {
                       icon: s.discoverable
                           ? Icons.visibility_rounded
                           : Icons.visibility_off_rounded,
-                      text: s.discoverable ? tr('Visible nearby') : tr('Hidden'),
+                      text: s.discoverable
+                          ? tr('Visible nearby')
+                          : tr('Hidden'),
                     ),
                   ],
                 ),

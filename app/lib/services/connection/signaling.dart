@@ -104,7 +104,9 @@ class SignalingChannel {
     final reason = m['reason'];
     final code = m['code'];
     throw SignalingException(
-      reason is String && reason.length <= 200 ? reason : msg('Connection refused'),
+      reason is String && reason.length <= 200
+          ? reason
+          : msg('Connection refused'),
       code: code is String && code.length <= 32 ? code : null,
     );
   }
@@ -140,6 +142,7 @@ class SignalingException implements Exception {
 
   /// Machine-readable reason, e.g. `untrusted` or `need-code`.
   final String? code;
+
   /// The message in the app's language.
   @override
   String toString() => tr(message);

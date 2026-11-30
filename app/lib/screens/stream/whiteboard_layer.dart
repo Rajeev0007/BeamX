@@ -31,11 +31,8 @@ class _WhiteboardLayerState extends State<WhiteboardLayer> {
   String? _stroke;
   Size _size = Size.zero;
 
-  Rect? get _rect => videoRect(
-    _size,
-    widget.renderer.videoWidth,
-    widget.renderer.videoHeight,
-  );
+  Rect? get _rect =>
+      videoRect(_size, widget.renderer.videoWidth, widget.renderer.videoHeight);
 
   Point<double>? _toPicture(Offset p) {
     final r = _rect;
@@ -100,7 +97,11 @@ class _StrokesPainter extends CustomPainter {
       Offset at(Point<double> p) =>
           Offset(r.left + p.x * r.width, r.top + p.y * r.height);
       if (s.points.length == 1) {
-        canvas.drawCircle(at(s.points.first), 2, paint..style = PaintingStyle.fill);
+        canvas.drawCircle(
+          at(s.points.first),
+          2,
+          paint..style = PaintingStyle.fill,
+        );
         continue;
       }
       final path = Path()..moveTo(at(s.points.first).dx, at(s.points.first).dy);

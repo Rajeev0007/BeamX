@@ -194,8 +194,10 @@ class LinuxInput implements InputInjector {
 
   @override
   String get permissionHelp => _isWayland
-      ? msg('Remote control needs an X11 session. Log out and choose '
-            '"Ubuntu on Xorg" (or your desktop\'s X11 option) at the login screen.')
+      ? msg(
+          'Remote control needs an X11 session. Log out and choose '
+          '"Ubuntu on Xorg" (or your desktop\'s X11 option) at the login screen.',
+        )
       : msg('Install the XTest library: sudo apt install libxtst6');
 
   @override

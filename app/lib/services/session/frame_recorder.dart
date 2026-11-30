@@ -32,10 +32,15 @@ class FrameRecorder {
   }
 
   /// Starts recording [track] into the MP4 file at [path].
-  static Future<FrameRecorder> start(MediaStreamTrack track, String path) async {
+  static Future<FrameRecorder> start(
+    MediaStreamTrack track,
+    String path,
+  ) async {
     if (!await available()) {
       throw StateError(
-        tr('Recording on this computer needs FFmpeg. Install it and try again.'),
+        tr(
+          'Recording on this computer needs FFmpeg. Install it and try again.',
+        ),
       );
     }
     // H.264 when this FFmpeg has it (some Linux builds leave it out),
@@ -67,9 +72,7 @@ class FrameRecorder {
     ]);
     final r = FrameRecorder._(process, track);
     process.stdout.drain<void>();
-    process.stderr
-        .transform(utf8.decoder)
-        .listen((e) => r._errors.write(e));
+    process.stderr.transform(utf8.decoder).listen((e) => r._errors.write(e));
     r._loop = r._capture();
     return r;
   }

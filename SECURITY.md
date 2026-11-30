@@ -17,9 +17,11 @@ https://github.com/Rajeev0007/BeamX/releases.
 
 - **Pairing:** a device connects only with the 6-digit code shown on the
   other device. Codes come from a cryptographically secure random generator,
-  are used once, and are replaced after 5 wrong attempts. The code is never
-  sent over the network: the connecting device proves it knows the code with
-  HMAC-SHA256 over a random challenge.
+  are used once, and are replaced after 5 wrong attempts; each wrong try
+  waits 2 seconds. The code is never sent over the network: the devices run
+  SRP-6a with it (as for passwords, below), so someone listening can't work
+  the code out from the exchange. Older versions use an HMAC-SHA256 proof,
+  still accepted from them.
 - **Access password:** set by the device owner, at least 8 characters.
   The password is never stored or sent. Both devices derive a key with
   PBKDF2-HMAC-SHA256 (150,000 iterations, salted with the device ID). The
@@ -72,11 +74,11 @@ https://github.com/Rajeev0007/BeamX/releases.
 
 ### Known limitations
 
-- The local signaling connection (port 47800) is not itself encrypted. Someone
-  actively attacking your Wi-Fi network during pairing could capture the
-  pairing-code exchange and try all 1,000,000 codes offline to impersonate a
-  device. The approval prompt still has to be accepted. Passwords are
-  protected by SRP (see above); moving pairing codes to SRP too is planned.
+- The local signaling connection (port 47800) is not itself encrypted, but
+  everything that matters in it is protected: logins run over SRP and the
+  offer and answer are authenticated. With an older BeamX on one side, the
+  HMAC code proof is used, and someone actively attacking your Wi-Fi could
+  capture it and try all 1,000,000 codes offline. Update both devices.
 - Internet IDs have 9 digits, so with very many users two devices can end
   up with the same ID. BeamX then says so; use your own server or the
   pairing code.

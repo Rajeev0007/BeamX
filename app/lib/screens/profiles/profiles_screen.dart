@@ -48,7 +48,9 @@ class ProfilesScreen extends StatelessWidget {
                         ..showSnackBar(
                           SnackBar(
                             content: Text(
-                              tr('{name} profile applied', {'name': tr(p.name)}),
+                              tr('{name} profile applied', {
+                                'name': tr(p.name),
+                              }),
                             ),
                             behavior: SnackBarBehavior.floating,
                           ),
@@ -62,7 +64,8 @@ class ProfilesScreen extends StatelessWidget {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(32, 24, 24, 12),
-                  child: Text(tr('YOUR PROFILES'),
+                  child: Text(
+                    tr('YOUR PROFILES'),
                     style: Theme.of(context).textTheme.labelMedium?.copyWith(
                       color: Theme.of(context).colorScheme.primary,
                       fontWeight: FontWeight.w700,
@@ -152,7 +155,9 @@ class ProfilesScreen extends StatelessWidget {
                               content: Text(
                                 ok
                                     ? tr('Settings imported')
-                                    : tr('Clipboard does not contain BeamX settings'),
+                                    : tr(
+                                        'Clipboard does not contain BeamX settings',
+                                      ),
                               ),
                             ),
                           );
@@ -200,9 +205,7 @@ Future<void> _saveProfile(BuildContext context, SettingsStore store) async {
   if (StreamProfile.builtIn.any((p) => p.name == name)) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(tr('That name is used by a built-in profile')),
-        ),
+        SnackBar(content: Text(tr('That name is used by a built-in profile'))),
       );
     }
     return;

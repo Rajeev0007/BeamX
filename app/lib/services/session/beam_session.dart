@@ -597,7 +597,9 @@ class BeamSession extends ChangeNotifier {
           PairingService.mac(_code, sdp),
           mac,
         )) {
-      throw SignalingException(msg('Security check failed: connection rejected'));
+      throw SignalingException(
+        msg('Security check failed: connection rejected'),
+      );
     }
     return sdp;
   }

@@ -49,7 +49,11 @@ class SharingPill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.fiber_manual_record, size: 12, color: Colors.white),
+            const Icon(
+              Icons.fiber_manual_record,
+              size: 12,
+              color: Colors.white,
+            ),
             const SizedBox(width: 6),
             Text(
               tr('Your screen is being shared'),

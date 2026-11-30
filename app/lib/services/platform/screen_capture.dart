@@ -13,9 +13,10 @@ class ScreenCapture {
   /// iOS needs a ReplayKit broadcast extension, which is not built yet.
   static bool get supported => !Platform.isIOS;
 
-  static String get unsupportedReason =>
-      msg('Sharing an iPhone or iPad screen is not available yet. '
-      'You can still view other screens from this device.');
+  static String get unsupportedReason => msg(
+    'Sharing an iPhone or iPad screen is not available yet. '
+    'You can still view other screens from this device.',
+  );
 
   /// Whether this platform can send its system sound while sharing.
   /// Windows uses WASAPI loopback, Linux uses PulseAudio/PipeWire monitors.

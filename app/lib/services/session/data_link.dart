@@ -173,7 +173,11 @@ class DataLink implements FileTransferChannel {
     final b = await Battery.read();
     if (b == null || b == _sentBattery || _closed) return;
     _sentBattery = b;
-    await sendJson({'t': 'battery', 'level': b.percent, 'charging': b.charging});
+    await sendJson({
+      't': 'battery',
+      'level': b.percent,
+      'charging': b.charging,
+    });
   }
 
   // ---------- FileTransferChannel ----------

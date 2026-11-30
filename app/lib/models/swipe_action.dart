@@ -2,7 +2,14 @@ import '../l10n/strings.dart';
 
 /// What a three-finger swipe does when controlling a computer from a
 /// phone or tablet (Settings → Control & display).
-enum SwipeAction { nextApp, previousApp, allWindows, desktop, closeWindow, none }
+enum SwipeAction {
+  nextApp,
+  previousApp,
+  allWindows,
+  desktop,
+  closeWindow,
+  none,
+}
 
 extension SwipeActionInfo on SwipeAction {
   String get label => switch (this) {

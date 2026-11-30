@@ -18,7 +18,7 @@ Step-by-step help for each device: **[install guide](docs/INSTALL.md)**.
 |---|---|
 | **Windows** 10/11 | `BeamX-windows-setup.exe` (installer) · `BeamX-windows-x64.zip` (portable) |
 | **macOS** | `BeamX-macos.dmg` |
-| **Linux** | `BeamX-linux-amd64.deb` (Ubuntu, Debian, Mint) · `BeamX-linux-x64.tar.gz` |
+| **Linux** | `BeamX-linux-amd64.deb` (Ubuntu, Debian, Mint) · `BeamX-linux-x86_64.AppImage` (any distribution) · `BeamX-linux-x64.tar.gz` |
 | **Android** | `BeamX-android-arm64.apk` (most phones) · `BeamX-android-armv7.apk` (older phones) · `BeamX-android.apk` (any phone, larger) |
 | **Android, to be controlled remotely** | `BeamX-Control-android-arm64.apk` (see [why there are two editions](docs/INSTALL.md#two-android-editions)) |
 | **iPhone / iPad** | `BeamX-ios-unsigned.ipa` (install with AltStore or SideStore) |
@@ -34,6 +34,10 @@ Step-by-step help for each device: **[install guide](docs/INSTALL.md)**.
 - **Sound** from Windows and Linux; **your microphone** to the other device
 - **Files** both ways (drag and drop on computers), **shared clipboard**,
   **screenshots** and **recording**
+- **Draw on the shared screen** (both devices see it), the phone's
+  **battery** on the other device, and your own **three-finger swipe
+  shortcuts**
+- In **English, Hindi and Spanish**
 - **Connect from anywhere** with the device's **ID + your password**, like
   AnyDesk, with no setup, or through **your own server** for the best
   reliability ([guide](server/README.md))
@@ -78,7 +82,8 @@ Details and how to report a problem: [SECURITY.md](SECURITY.md).
 - iPhone/iPad can view and control other devices but can't share its own
   screen yet, and Apple doesn't allow controlling an iPhone remotely.
 - Sound sharing works from Windows and Linux; Android and Mac send video only.
-- Recording works on Android, iPhone/iPad and Mac.
+- Recording works everywhere; on Windows and Linux it needs
+  [FFmpeg](https://ffmpeg.org/download.html) installed and has no sound.
 - Linux screen sharing and remote control need an X11 session.
 - Connecting with a password needs a BeamX version newer than 1.0.3 on
   the device you connect to (older ones still accept the pairing code).

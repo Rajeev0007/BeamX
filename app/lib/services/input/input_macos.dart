@@ -165,9 +165,10 @@ class MacInput implements InputInjector {
   Future<bool> isReady() async => _trusted();
 
   @override
-  String get permissionHelp =>
-      msg('Allow BeamX in System Settings → Privacy & Security → Accessibility, '
-      'then turn remote control off and on again.');
+  String get permissionHelp => msg(
+    'Allow BeamX in System Settings → Privacy & Security → Accessibility, '
+    'then turn remote control off and on again.',
+  );
 
   @override
   Future<void> openPermissionSettings() async {

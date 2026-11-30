@@ -122,7 +122,11 @@ class FileTransfer {
     );
     _transfers.add(item);
     if (size > maxFileSize) {
-      _finish(item, TransferStatus.failed, msg('Files over 4 GB are not supported'));
+      _finish(
+        item,
+        TransferStatus.failed,
+        msg('Files over 4 GB are not supported'),
+      );
       return;
     }
 

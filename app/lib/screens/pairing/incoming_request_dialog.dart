@@ -64,7 +64,9 @@ Future<void> showIncomingRequestDialog(
                   onChanged: (v) => setState(() => control = v ?? false),
                   title: Text(tr('Let them control this device')),
                   subtitle: Text(
-                    tr('Mouse, keyboard or touch. You can turn it off any time.'),
+                    tr(
+                      'Mouse, keyboard or touch. You can turn it off any time.',
+                    ),
                   ),
                 ),
               if (!req.alreadyTrusted) ...[

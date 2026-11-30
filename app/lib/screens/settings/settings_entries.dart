@@ -76,7 +76,11 @@ final settingsEntries = <SettingsEntry>[
       onChanged: (v) => _setStream(st, (x) => x.copyWith(resolution: v)),
     );
   }),
-  SettingsEntry(msg('Streaming'), msg('Frame rate'), 'fps smooth 60 120', (c, st, s) {
+  SettingsEntry(msg('Streaming'), msg('Frame rate'), 'fps smooth 60 120', (
+    c,
+    st,
+    s,
+  ) {
     return ChoiceRow<int>(
       title: tr('Frame rate'),
       icon: Icons.speed_rounded,
@@ -85,20 +89,25 @@ final settingsEntries = <SettingsEntry>[
       onChanged: (v) => _setStream(st, (x) => x.copyWith(fps: v)),
     );
   }),
-  SettingsEntry(msg('Streaming'), msg('Automatic bitrate'), 'adaptive data quality', (
+  SettingsEntry(
+    msg('Streaming'),
+    msg('Automatic bitrate'),
+    'adaptive data quality',
+    (c, st, s) {
+      return SwitchListTile(
+        secondary: const Icon(Icons.auto_graph_rounded),
+        title: Text(tr('Automatic bitrate')),
+        subtitle: Text(tr('Adjusts quality to your connection')),
+        value: s.autoBitrate,
+        onChanged: (v) => _setStream(st, (x) => x.copyWith(autoBitrate: v)),
+      );
+    },
+  ),
+  SettingsEntry(msg('Streaming'), msg('Bitrate'), 'mbps data quality', (
     c,
     st,
     s,
   ) {
-    return SwitchListTile(
-      secondary: const Icon(Icons.auto_graph_rounded),
-      title: Text(tr('Automatic bitrate')),
-      subtitle: Text(tr('Adjusts quality to your connection')),
-      value: s.autoBitrate,
-      onChanged: (v) => _setStream(st, (x) => x.copyWith(autoBitrate: v)),
-    );
-  }),
-  SettingsEntry(msg('Streaming'), msg('Bitrate'), 'mbps data quality', (c, st, s) {
     return AnimatedSize(
       duration: const Duration(milliseconds: 250),
       child: s.autoBitrate
@@ -120,7 +129,11 @@ final settingsEntries = <SettingsEntry>[
             ),
     );
   }),
-  SettingsEntry(msg('Streaming'), msg('Video codec'), 'h264 h265 hevc av1', (c, st, s) {
+  SettingsEntry(msg('Streaming'), msg('Video codec'), 'h264 h265 hevc av1', (
+    c,
+    st,
+    s,
+  ) {
     return DropdownRow<VideoCodec>(
       title: tr('Video codec'),
       icon: Icons.movie_filter_rounded,
@@ -135,13 +148,18 @@ final settingsEntries = <SettingsEntry>[
     return SwitchListTile(
       secondary: const Icon(Icons.volume_up_rounded),
       title: Text(tr('Stream audio')),
-      subtitle: Text(tr('Hear the sound of Windows and Linux devices you view'),
+      subtitle: Text(
+        tr('Hear the sound of Windows and Linux devices you view'),
       ),
       value: s.audioEnabled,
       onChanged: (v) => st.update((x) => x.copyWith(audioEnabled: v)),
     );
   }),
-  SettingsEntry(msg('Audio'), msg('Play sound on'), 'speaker output', (c, st, s) {
+  SettingsEntry(msg('Audio'), msg('Play sound on'), 'speaker output', (
+    c,
+    st,
+    s,
+  ) {
     return DropdownRow<AudioOutput>(
       title: tr('Play sound on'),
       icon: Icons.speaker_rounded,
@@ -157,7 +175,7 @@ final settingsEntries = <SettingsEntry>[
       subtitle: Text(
         tr(
           'The other device plays your voice. Mute it any '
-        'time with the 🎤 button.',
+          'time with the 🎤 button.',
         ),
       ),
       value: s.micSharing,
@@ -216,7 +234,7 @@ final settingsEntries = <SettingsEntry>[
             subtitle: Text(
               tr(
                 'People who know this device\'s ID and your password can '
-              'connect without the code, even when you\'re away',
+                'connect without the code, even when you\'re away',
               ),
             ),
             value: s.passwordAccess && has,
@@ -239,7 +257,8 @@ final settingsEntries = <SettingsEntry>[
             SwitchListTile(
               secondary: const SizedBox(width: 24),
               title: Text(tr('Still ask me to Allow')),
-              subtitle: Text(tr('Off: password connections start straight away'),
+              subtitle: Text(
+                tr('Off: password connections start straight away'),
               ),
               value: s.passwordAsk,
               onChanged: (v) => st.update((x) => x.copyWith(passwordAsk: v)),
@@ -271,26 +290,30 @@ final settingsEntries = <SettingsEntry>[
           final u = Uri.tryParse(v.trim());
           return u != null && u.scheme == 'wss' && u.host.isNotEmpty
               ? null
-              : tr('Must be a wss:// address (encrypted), see server/README.md');
+              : tr(
+                  'Must be a wss:// address (encrypted), see server/README.md',
+                );
         },
         onSaved: (v) => st.update((x) => x.copyWith(signalingServer: v.trim())),
       );
     },
   ),
-  SettingsEntry(msg('Connection'), msg('Auto-connect trusted devices'), 'reconnect', (
-    c,
-    st,
-    s,
-  ) {
-    return SwitchListTile(
-      secondary: const Icon(Icons.autorenew_rounded),
-      title: Text(tr('Trusted devices skip the Allow prompt')),
-      subtitle: Text(tr('Turn off to approve every connection, even from trusted devices'),
-      ),
-      value: s.autoConnectTrusted,
-      onChanged: (v) => st.update((x) => x.copyWith(autoConnectTrusted: v)),
-    );
-  }),
+  SettingsEntry(
+    msg('Connection'),
+    msg('Auto-connect trusted devices'),
+    'reconnect',
+    (c, st, s) {
+      return SwitchListTile(
+        secondary: const Icon(Icons.autorenew_rounded),
+        title: Text(tr('Trusted devices skip the Allow prompt')),
+        subtitle: Text(
+          tr('Turn off to approve every connection, even from trusted devices'),
+        ),
+        value: s.autoConnectTrusted,
+        onChanged: (v) => st.update((x) => x.copyWith(autoConnectTrusted: v)),
+      );
+    },
+  ),
 
   // Control & display
   SettingsEntry(
@@ -343,10 +366,7 @@ final settingsEntries = <SettingsEntry>[
         title: tr('Gamepad keys'),
         icon: Icons.sports_esports_rounded,
         value: s.gamepadPreset,
-        options: {
-          'arrows': tr('Arrows + Space'),
-          'wasd': tr('WASD + Space'),
-        },
+        options: {'arrows': tr('Arrows + Space'), 'wasd': tr('WASD + Space')},
         onChanged: (v) => st.update((x) => x.copyWith(gamepadPreset: v)),
       );
     },
@@ -416,23 +436,29 @@ final settingsEntries = <SettingsEntry>[
       onChanged: (v) => st.update((x) => x.copyWith(viewOnly: v)),
     );
   }),
-  SettingsEntry(msg('Control & display'), msg('Stats overlay'), 'fps ping bitrate', (
+  SettingsEntry(
+    msg('Control & display'),
+    msg('Stats overlay'),
+    'fps ping bitrate',
+    (c, st, s) {
+      return SwitchListTile(
+        secondary: const Icon(Icons.query_stats_rounded),
+        title: Text(tr('Stats overlay')),
+        value: s.showStatsOverlay,
+        onChanged: (v) => st.update((x) => x.copyWith(showStatsOverlay: v)),
+      );
+    },
+  ),
+  SettingsEntry(msg('Control & display'), msg('Always on top'), 'window pc', (
     c,
     st,
     s,
   ) {
     return SwitchListTile(
-      secondary: const Icon(Icons.query_stats_rounded),
-      title: Text(tr('Stats overlay')),
-      value: s.showStatsOverlay,
-      onChanged: (v) => st.update((x) => x.copyWith(showStatsOverlay: v)),
-    );
-  }),
-  SettingsEntry(msg('Control & display'), msg('Always on top'), 'window pc', (c, st, s) {
-    return SwitchListTile(
       secondary: const Icon(Icons.picture_in_picture_rounded),
       title: Text(tr('Keep stream window on top')),
-      subtitle: Text(tr('Computers only: the viewing window stays above other apps'),
+      subtitle: Text(
+        tr('Computers only: the viewing window stays above other apps'),
       ),
       value: s.alwaysOnTop,
       onChanged: (v) => st.update((x) => x.copyWith(alwaysOnTop: v)),
@@ -458,8 +484,7 @@ final settingsEntries = <SettingsEntry>[
       title: tr('Device name'),
       icon: Icons.badge_rounded,
       initial: s.deviceName,
-      validate: (v) =>
-          v.trim().isEmpty || v.length > 40
+      validate: (v) => v.trim().isEmpty || v.length > 40
           ? tr('Use 1 to 40 characters')
           : null,
       onSaved: (v) => st.update((x) => x.copyWith(deviceName: v.trim())),
@@ -478,7 +503,11 @@ final settingsEntries = <SettingsEntry>[
       onChanged: (v) => st.update((x) => x.copyWith(themeMode: v)),
     );
   }),
-  SettingsEntry(msg('Appearance'), msg('Accent colour'), 'color theme', (c, st, s) {
+  SettingsEntry(msg('Appearance'), msg('Accent colour'), 'color theme', (
+    c,
+    st,
+    s,
+  ) {
     return ListTile(
       leading: const Icon(Icons.palette_rounded),
       title: Text(tr('Accent colour')),
@@ -509,7 +538,8 @@ final settingsEntries = <SettingsEntry>[
       return SwitchListTile(
         secondary: const Icon(Icons.verified_user_rounded),
         title: Text(tr('Ask before every connection')),
-        subtitle: Text(tr('Trusted devices can skip this if auto-connect is on'),
+        subtitle: Text(
+          tr('Trusted devices can skip this if auto-connect is on'),
         ),
         value: s.requireApproval,
         onChanged: (v) => st.update((x) => x.copyWith(requireApproval: v)),
@@ -565,19 +595,20 @@ final settingsEntries = <SettingsEntry>[
         );
       },
     ),
-  SettingsEntry(msg('Security & privacy'), msg('Clipboard sync'), 'copy paste', (
-    c,
-    st,
-    s,
-  ) {
-    return DropdownRow<ClipboardSync>(
-      title: tr('Clipboard sync'),
-      icon: Icons.content_paste_rounded,
-      value: s.clipboardSync,
-      items: {for (final v in ClipboardSync.values) v: v.label},
-      onChanged: (v) => st.update((x) => x.copyWith(clipboardSync: v)),
-    );
-  }),
+  SettingsEntry(
+    msg('Security & privacy'),
+    msg('Clipboard sync'),
+    'copy paste',
+    (c, st, s) {
+      return DropdownRow<ClipboardSync>(
+        title: tr('Clipboard sync'),
+        icon: Icons.content_paste_rounded,
+        value: s.clipboardSync,
+        items: {for (final v in ClipboardSync.values) v: v.label},
+        onChanged: (v) => st.update((x) => x.copyWith(clipboardSync: v)),
+      );
+    },
+  ),
   SettingsEntry(
     msg('Security & privacy'),
     msg('Trusted devices'),
@@ -591,7 +622,9 @@ final settingsEntries = <SettingsEntry>[
           title: Text(tr('Trusted devices')),
           subtitle: Text(
             list.isEmpty
-                ? tr('None. Tick "Trust this device" when allowing a connection.')
+                ? tr(
+                    'None. Tick "Trust this device" when allowing a connection.',
+                  )
                 : tr('{count} can connect without a code', {
                     'count': list.length,
                   }),
@@ -660,7 +693,7 @@ final settingsEntries = <SettingsEntry>[
             SelectableText(
               tr(
                 'Official downloads and source code:\n'
-              'https://github.com/Rajeev0007/BeamX',
+                'https://github.com/Rajeev0007/BeamX',
               ),
             ),
           ],
@@ -668,19 +701,24 @@ final settingsEntries = <SettingsEntry>[
       );
     },
   ),
-  SettingsEntry(msg('About'), msg('Terms of Service'), 'tos terms legal agreement', (
+  SettingsEntry(
+    msg('About'),
+    msg('Terms of Service'),
+    'tos terms legal agreement',
+    (c, st, s) {
+      return ListTile(
+        leading: const Icon(Icons.gavel_rounded),
+        title: Text(tr('Terms of Service')),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: () => LegalScreen.open(c, tr('Terms of Service'), 'TERMS.md'),
+      );
+    },
+  ),
+  SettingsEntry(msg('About'), msg('Privacy Policy'), 'privacy data policy', (
     c,
     st,
     s,
   ) {
-    return ListTile(
-      leading: const Icon(Icons.gavel_rounded),
-      title: Text(tr('Terms of Service')),
-      trailing: const Icon(Icons.chevron_right_rounded),
-      onTap: () => LegalScreen.open(c, tr('Terms of Service'), 'TERMS.md'),
-    );
-  }),
-  SettingsEntry(msg('About'), msg('Privacy Policy'), 'privacy data policy', (c, st, s) {
     return ListTile(
       leading: const Icon(Icons.privacy_tip_rounded),
       title: Text(tr('Privacy Policy')),
@@ -699,7 +737,7 @@ final settingsEntries = <SettingsEntry>[
         subtitle: Text(
           tr(
             'Connection events from this app session, without '
-          'passwords or codes. Paste it into a bug report.',
+            'passwords or codes. Paste it into a bug report.',
           ),
         ),
         onTap: () async {
@@ -716,7 +754,11 @@ final settingsEntries = <SettingsEntry>[
       );
     },
   ),
-  SettingsEntry(msg('About'), msg('Reset all settings'), 'default restore', (c, st, s) {
+  SettingsEntry(msg('About'), msg('Reset all settings'), 'default restore', (
+    c,
+    st,
+    s,
+  ) {
     return ListTile(
       leading: Icon(
         Icons.restart_alt_rounded,

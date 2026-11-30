@@ -39,7 +39,10 @@ Set<String> _textsInCode() {
       texts.add(
         _literal
             .allMatches(m.group(1)!)
-            .map((l) => _unescape(l.group(0)!.substring(1, l.group(0)!.length - 1)))
+            .map(
+              (l) =>
+                  _unescape(l.group(0)!.substring(1, l.group(0)!.length - 1)),
+            )
             .join(),
       );
     }
@@ -93,8 +96,10 @@ void main() {
 
     test('fills in placeholders', () {
       AppStrings.use('en');
-      expect(tr('Send files to {name}', {'name': 'Laptop'}),
-          'Send files to Laptop');
+      expect(
+        tr('Send files to {name}', {'name': 'Laptop'}),
+        'Send files to Laptop',
+      );
     });
 
     test('translates into the chosen language', () {

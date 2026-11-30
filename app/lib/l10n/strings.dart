@@ -40,7 +40,8 @@ abstract final class AppStrings {
   }
 
   /// The translation catalog for [code], for tests.
-  static Map<String, String> catalog(String code) => _catalogs[code] ?? const {};
+  static Map<String, String> catalog(String code) =>
+      _catalogs[code] ?? const {};
 
   static String translate(String english) =>
       _catalogs[_code]?[english] ?? english;

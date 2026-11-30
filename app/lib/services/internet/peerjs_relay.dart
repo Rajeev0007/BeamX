@@ -238,9 +238,11 @@ class PeerJsRelay implements InternetRelay {
         status.value = RelayStatus(
           RelayState.error,
           message: ++_idTaken >= 3
-              ? msg('Another device seems to use the same Internet ID. Use '
-                    'your own server (Settings), or connect with the '
-                    'pairing code nearby.')
+              ? msg(
+                  'Another device seems to use the same Internet ID. Use '
+                  'your own server (Settings), or connect with the '
+                  'pairing code nearby.',
+                )
               : msg('ID still in use by an earlier connection, retrying…'),
         );
         _attempt = 5; // next retry in about a minute
