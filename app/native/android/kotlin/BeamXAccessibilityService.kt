@@ -271,6 +271,19 @@ class BeamXAccessibilityService : AccessibilityService() {
         return node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
     }
 
+    /**
+     * Where the last user-visible character of [t] starts. An emoji can be
+     * several UTF-16 units (and several code points), so cutting off one
+     * unit used to leave a broken symbol behind.
+     */
+    private fun lastCharacterStart(t: String): Int {
+        val breaks = java.text.BreakIterator.getCharacterInstance()
+        breaks.setText(t)
+        breaks.last()
+        val start = breaks.previous()
+        return if (start == java.text.BreakIterator.DONE) 0 else start
+    }
+
     /** Adds [text] to the end of the focused text field. */
     fun typeText(text: String): Boolean {
         val node = focusedInput() ?: return false
@@ -282,7 +295,7 @@ class BeamXAccessibilityService : AccessibilityService() {
         return when (key) {
             "backspace" -> {
                 val t = currentText(node)
-                if (t.isEmpty()) true else setText(node, t.substring(0, t.length - 1))
+                if (t.isEmpty()) true else setText(node, t.substring(0, lastCharacterStart(t)))
             }
             "enter" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 node.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)

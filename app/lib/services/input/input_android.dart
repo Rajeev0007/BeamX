@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 
+import '../../l10n/strings.dart';
 import 'input_injector.dart';
 
 /// Touch, text and media control of an Android phone through BeamX's
@@ -28,12 +29,16 @@ class AndroidInput implements InputInjector {
 
   @override
   String get permissionHelp => _controlEdition == false
-      ? 'This BeamX edition can\'t be controlled remotely (it installs '
+      ? msg(
+          'This BeamX edition can\'t be controlled remotely (it installs '
           'without Play Protect blocks). For remote control of this phone, '
-          'install "BeamX Control" from the Releases page.'
-      : 'Turn on BeamX in Settings → Accessibility → Installed apps (or '
+          'install "BeamX Control" from the Releases page.',
+        )
+      : msg(
+          'Turn on BeamX in Settings → Accessibility → Installed apps (or '
           'Downloaded apps). If Android says it\'s a restricted setting, open '
-          'Settings → Apps → BeamX → ⋮ → Allow restricted settings first.';
+          'Settings → Apps → BeamX → ⋮ → Allow restricted settings first.',
+        );
 
   @override
   Future<void> openPermissionSettings() async {
@@ -68,7 +73,8 @@ class AndroidInput implements InputInjector {
           await _touch('touchUp', x, y);
         case TypeText(:final text):
           await _ch.invokeMethod<bool>('text', {'text': text});
-        case KeyPress(:final key, :final down) when down && mediaKeyNames.contains(key):
+        case KeyPress(:final key, :final down)
+            when down && mediaKeyNames.contains(key):
           await _ch.invokeMethod<bool>('media', {'key': key});
         case KeyPress(:final key, :final down) when down:
           if (key == 'backspace' || key == 'enter') {
@@ -83,6 +89,10 @@ class AndroidInput implements InputInjector {
       // The service was turned off; the sharer UI shows how to re-enable it.
     }
   }
+
+  /// Phones have one screen.
+  @override
+  void setScreen(String? sourceId) {}
 
   /// Lifts a held finger where it is (no swipe to the centre).
   @override

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:ffi/ffi.dart';
 
+import '../../l10n/strings.dart';
 import 'input_injector.dart';
 
 // CoreGraphics event bindings, written directly with dart:ffi.
@@ -30,19 +31,47 @@ typedef _MainDisplayC = Uint32 Function();
 typedef _MainDisplayDart = int Function();
 typedef _BoundsC = _CGRect Function(Uint32);
 typedef _BoundsDart = _CGRect Function(int);
-typedef _MouseEventC = Pointer<Void> Function(Pointer<Void>, Uint32, _CGPoint, Uint32);
-typedef _MouseEventDart = Pointer<Void> Function(Pointer<Void>, int, _CGPoint, int);
+typedef _MouseEventC = Pointer<Void> Function(
+  Pointer<Void>,
+  Uint32,
+  _CGPoint,
+  Uint32,
+);
+typedef _MouseEventDart = Pointer<Void> Function(
+  Pointer<Void>,
+  int,
+  _CGPoint,
+  int,
+);
 typedef _KeyEventC = Pointer<Void> Function(Pointer<Void>, Uint16, Bool);
 typedef _KeyEventDart = Pointer<Void> Function(Pointer<Void>, int, bool);
-typedef _ScrollC = Pointer<Void> Function(Pointer<Void>, Uint32, Uint32, Int32, Int32, Int32);
-typedef _ScrollDart = Pointer<Void> Function(Pointer<Void>, int, int, int, int, int);
+typedef _ScrollC = Pointer<Void> Function(
+  Pointer<Void>,
+  Uint32,
+  Uint32,
+  Int32,
+  Int32,
+  Int32,
+);
+typedef _ScrollDart = Pointer<Void> Function(
+  Pointer<Void>,
+  int,
+  int,
+  int,
+  int,
+  int,
+);
 typedef _PostC = Void Function(Uint32, Pointer<Void>);
 typedef _PostDart = void Function(int, Pointer<Void>);
 typedef _SetFlagsC = Void Function(Pointer<Void>, Uint64);
 typedef _SetFlagsDart = void Function(Pointer<Void>, int);
 typedef _SetIntFieldC = Void Function(Pointer<Void>, Uint32, Int64);
 typedef _SetIntFieldDart = void Function(Pointer<Void>, int, int);
-typedef _SetUnicodeC = Void Function(Pointer<Void>, UnsignedLong, Pointer<Uint16>);
+typedef _SetUnicodeC = Void Function(
+  Pointer<Void>,
+  UnsignedLong,
+  Pointer<Uint16>,
+);
 typedef _SetUnicodeDart = void Function(Pointer<Void>, int, Pointer<Uint16>);
 typedef _ReleaseC = Void Function(Pointer<Void>);
 typedef _ReleaseDart = void Function(Pointer<Void>);
@@ -85,32 +114,46 @@ const _keyCodes = <String, int>{
 /// Requires the Accessibility permission.
 class MacInput implements InputInjector {
   static final _cg = DynamicLibrary.open(
-      '/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics');
+    '/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics',
+  );
   static final _cf = DynamicLibrary.open(
-      '/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation');
+    '/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation',
+  );
   static final _as = DynamicLibrary.open(
-      '/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices');
+    '/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices',
+  );
 
-  late final _mainDisplay =
-      _cg.lookupFunction<_MainDisplayC, _MainDisplayDart>('CGMainDisplayID');
-  late final _bounds =
-      _cg.lookupFunction<_BoundsC, _BoundsDart>('CGDisplayBounds');
-  late final _mouseEvent =
-      _cg.lookupFunction<_MouseEventC, _MouseEventDart>('CGEventCreateMouseEvent');
-  late final _keyEvent =
-      _cg.lookupFunction<_KeyEventC, _KeyEventDart>('CGEventCreateKeyboardEvent');
-  late final _scroll = _cg
-      .lookupFunction<_ScrollC, _ScrollDart>('CGEventCreateScrollWheelEvent2');
+  late final _mainDisplay = _cg.lookupFunction<_MainDisplayC, _MainDisplayDart>(
+    'CGMainDisplayID',
+  );
+  late final _bounds = _cg.lookupFunction<_BoundsC, _BoundsDart>(
+    'CGDisplayBounds',
+  );
+  late final _mouseEvent = _cg.lookupFunction<_MouseEventC, _MouseEventDart>(
+    'CGEventCreateMouseEvent',
+  );
+  late final _keyEvent = _cg.lookupFunction<_KeyEventC, _KeyEventDart>(
+    'CGEventCreateKeyboardEvent',
+  );
+  late final _scroll = _cg.lookupFunction<_ScrollC, _ScrollDart>(
+    'CGEventCreateScrollWheelEvent2',
+  );
   late final _post = _cg.lookupFunction<_PostC, _PostDart>('CGEventPost');
-  late final _setFlags =
-      _cg.lookupFunction<_SetFlagsC, _SetFlagsDart>('CGEventSetFlags');
+  late final _setFlags = _cg.lookupFunction<_SetFlagsC, _SetFlagsDart>(
+    'CGEventSetFlags',
+  );
   late final _setInt = _cg.lookupFunction<_SetIntFieldC, _SetIntFieldDart>(
-      'CGEventSetIntegerValueField');
+    'CGEventSetIntegerValueField',
+  );
   late final _setUnicode = _cg.lookupFunction<_SetUnicodeC, _SetUnicodeDart>(
-      'CGEventKeyboardSetUnicodeString');
-  late final _release = _cf.lookupFunction<_ReleaseC, _ReleaseDart>('CFRelease');
-  late final _trusted =
-      _as.lookupFunction<_TrustedC, _TrustedDart>('AXIsProcessTrusted');
+    'CGEventKeyboardSetUnicodeString',
+  );
+  late final _release = _cf.lookupFunction<_ReleaseC, _ReleaseDart>(
+    'CFRelease',
+  );
+  late final _trusted = _as.lookupFunction<_TrustedC, _TrustedDart>(
+    'AXIsProcessTrusted',
+  );
 
   int _flags = 0;
   final Set<int> _held = {};
@@ -122,20 +165,32 @@ class MacInput implements InputInjector {
   Future<bool> isReady() async => _trusted();
 
   @override
-  String get permissionHelp =>
-      'Allow BeamX in System Settings → Privacy & Security → Accessibility, '
-      'then turn remote control off and on again.';
+  String get permissionHelp => msg(
+    'Allow BeamX in System Settings → Privacy & Security → Accessibility, '
+    'then turn remote control off and on again.',
+  );
 
   @override
   Future<void> openPermissionSettings() async {
     await Process.run('open', [
-      'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility'
+      'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility',
     ]);
+  }
+
+  /// The shared display (a CGDirectDisplayID), or null for the main one.
+  int? _display;
+
+  /// flutter_webrtc names Mac screens by their CGDirectDisplayID.
+  @override
+  void setScreen(String? sourceId) {
+    final id = sourceId == null ? null : int.tryParse(sourceId);
+    // An ID that doesn't name a display (zero size) falls back to main.
+    _display = id != null && _bounds(id).size.width > 0 ? id : null;
   }
 
   /// Converts 0–1 coordinates to global display points.
   void _toScreen(double x, double y) {
-    final b = _bounds(_mainDisplay());
+    final b = _bounds(_display ?? _mainDisplay());
     _x = b.origin.x + x * b.size.width;
     _y = b.origin.y + y * b.size.height;
   }
@@ -195,7 +250,9 @@ class MacInput implements InputInjector {
         _toScreen(x, y);
         if (down) {
           final now = DateTime.now();
-          _clicks = now.difference(_lastClick).inMilliseconds < 400 ? _clicks + 1 : 1;
+          _clicks = now.difference(_lastClick).inMilliseconds < 400
+              ? _clicks + 1
+              : 1;
           _lastClick = now;
           _held.add(button);
         } else {
@@ -203,7 +260,14 @@ class MacInput implements InputInjector {
         }
         _postMouse(_types[button][down ? 0 : 1], button, clicks: _clicks);
       case Wheel(:final dx, :final dy):
-        final e = _scroll(nullptr, _scrollPixel, 2, -dy.round(), -dx.round(), 0);
+        final e = _scroll(
+          nullptr,
+          _scrollPixel,
+          2,
+          -dy.round(),
+          -dx.round(),
+          0,
+        );
         if (e != nullptr) {
           _post(_hidTap, e);
           _release(e);
@@ -237,13 +301,14 @@ class MacInput implements InputInjector {
   Future<void> _media(String key) async {
     const players = ['Spotify', 'Music'];
     String player(String cmd) => [
-          for (final p in players)
-            'if application "$p" is running then tell application "$p" to $cmd'
-        ].join('\n');
+      for (final p in players)
+        'if application "$p" is running then tell application "$p" to $cmd',
+    ].join('\n');
     final script = switch (key) {
       'vol_up' => 'set volume output volume ((output volume of (get volume settings)) + 6)',
       'vol_down' => 'set volume output volume ((output volume of (get volume settings)) - 6)',
-      'vol_mute' => 'set volume output muted (not (output muted of (get volume settings)))',
+      'vol_mute' =>
+        'set volume output muted (not (output muted of (get volume settings)))',
       'media_play' => player('playpause'),
       'media_next' => player('next track'),
       'media_prev' => player('previous track'),

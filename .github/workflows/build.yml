@@ -36,8 +36,13 @@ jobs:
       - name: Legal documents in the app match the repository
         run: for f in TERMS.md PRIVACY.md NOTICE; do diff -q "../$f" "assets/legal/$f"; done
       - run: flutter pub get
-      - run: dart format --output=none --set-exit-if-changed lib || echo "::warning::Run 'dart format lib' to tidy formatting"
+      - name: Code is formatted (run 'dart format lib test integration_test')
+        run: dart format --output=none --set-exit-if-changed lib test integration_test
+      - name: Every text is translated
+        run: python3 tool/l10n/extract.py check
       - run: flutter analyze --no-fatal-infos
+      # Unit tests: protocol parsing, SRP, file transfers, settings, etc.
+      - run: flutter test test
 
   server:
     runs-on: ubuntu-latest
@@ -227,17 +232,34 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libpulse-dev
+      - run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libpulse-dev appstream desktop-file-utils flatpak-builder
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
           cache: true
+      - name: Desktop entry and AppStream metadata are valid
+        run: |
+          desktop-file-validate tool/linux/io.github.rajeev0007.BeamX.desktop
+          appstreamcli validate --no-net tool/linux/io.github.rajeev0007.BeamX.metainfo.xml
       - run: python3 tool/prepare_platforms.py linux
       - run: flutter build linux --release $(bash tool/version_args.sh)
       - run: |
+          bash tool/linux/add_desktop_files.sh build/linux/x64/release/bundle
           mkdir -p ../dist
           tar -C build/linux/x64/release/bundle -czf ../dist/BeamX-linux-x64.tar.gz .
           bash tool/linux/make_deb.sh ../dist/BeamX-linux-amd64.deb
+          bash tool/linux/make_appimage.sh ../dist/BeamX-linux-x86_64.AppImage
+      # A ready-to-submit Flathub manifest for this build's Linux bundle,
+      # checked by flatpak-builder.
+      - name: Flatpak manifest
+        run: |
+          bash tool/linux/flatpak_manifest.sh ../dist/BeamX-linux-x64.tar.gz ../dist/io.github.rajeev0007.BeamX.yml
+          flatpak-builder --show-manifest ../dist/io.github.rajeev0007.BeamX.yml > /dev/null
+      - name: AppImage starts its payload
+        run: |
+          ../dist/BeamX-linux-x86_64.AppImage --appimage-extract > /dev/null
+          test -x squashfs-root/usr/bin/beamx && test -f squashfs-root/io.github.rajeev0007.BeamX.desktop
+          rm -rf squashfs-root
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux

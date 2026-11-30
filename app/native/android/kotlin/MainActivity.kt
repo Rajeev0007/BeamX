@@ -3,10 +3,12 @@ package io.github.rajeev0007.beamx
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.wifi.WifiManager
 import android.os.Bundle
 import android.media.AudioManager
+import android.os.BatteryManager
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.KeyEvent
@@ -103,9 +105,24 @@ class MainActivity : FlutterActivity() {
                     "key" -> result.success(
                         service?.key(call.argument<String>("key") ?: "") ?: false)
                     "media" -> result.success(media(call.argument<String>("key") ?: ""))
+                    "battery" -> result.success(battery())
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /** Battery level (0-100) and whether it's charging, or null if unknown. */
+    private fun battery(): Map<String, Any>? {
+        // The sticky battery broadcast works on every Android version.
+        val intent = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            ?: return null
+        val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+        val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+        if (level < 0 || scale <= 0) return null
+        val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+        val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+            status == BatteryManager.BATTERY_STATUS_FULL
+        return mapOf("level" to level * 100 / scale, "charging" to charging)
     }
 
     /** Media keys and volume work without the accessibility service. */

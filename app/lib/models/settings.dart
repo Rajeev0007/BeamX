@@ -1,5 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/strings.dart';
+import 'swipe_action.dart';
+
+export 'swipe_action.dart';
+
+/// Values of [BeamSettings.language]: 'system' or a language code.
+const supportedLanguages = {'system', 'en', 'hi', 'es'};
+
 enum ConnectionMode { auto, usb, wifi, hotspot, internet }
 
 enum VideoCodec { h264, h265, av1 }
@@ -12,37 +20,37 @@ enum ClipboardSync { off, both, toThisDevice, fromThisDevice }
 
 extension ConnectionModeLabel on ConnectionMode {
   String get label => switch (this) {
-        ConnectionMode.auto => 'Auto (best available)',
-        ConnectionMode.usb => 'USB cable',
-        ConnectionMode.wifi => 'Same Wi-Fi',
-        ConnectionMode.hotspot => 'Hotspot / Wi-Fi Direct',
-        ConnectionMode.internet => 'Internet (anywhere)',
-      };
+    ConnectionMode.auto => tr('Auto (best available)'),
+    ConnectionMode.usb => tr('USB cable'),
+    ConnectionMode.wifi => tr('Same Wi-Fi'),
+    ConnectionMode.hotspot => tr('Hotspot / Wi-Fi Direct'),
+    ConnectionMode.internet => tr('Internet (anywhere)'),
+  };
 }
 
 extension VideoCodecLabel on VideoCodec {
   String get label => switch (this) {
-        VideoCodec.h264 => 'H.264 (most compatible)',
-        VideoCodec.h265 => 'H.265 (better quality)',
-        VideoCodec.av1 => 'AV1 (best quality, newer devices)',
-      };
+    VideoCodec.h264 => tr('H.264 (most compatible)'),
+    VideoCodec.h265 => tr('H.265 (better quality)'),
+    VideoCodec.av1 => tr('AV1 (best quality, newer devices)'),
+  };
 }
 
 extension AudioOutputLabel on AudioOutput {
   String get label => switch (this) {
-        AudioOutput.receiver => 'Viewing device',
-        AudioOutput.sender => 'Sharing device',
-        AudioOutput.both => 'Both devices',
-      };
+    AudioOutput.receiver => tr('Viewing device'),
+    AudioOutput.sender => tr('Sharing device'),
+    AudioOutput.both => tr('Both devices'),
+  };
 }
 
 extension ClipboardSyncLabel on ClipboardSync {
   String get label => switch (this) {
-        ClipboardSync.off => 'Off',
-        ClipboardSync.both => 'Both directions',
-        ClipboardSync.toThisDevice => 'Only into this device',
-        ClipboardSync.fromThisDevice => 'Only from this device',
-      };
+    ClipboardSync.off => tr('Off'),
+    ClipboardSync.both => tr('Both directions'),
+    ClipboardSync.toThisDevice => tr('Only into this device'),
+    ClipboardSync.fromThisDevice => tr('Only from this device'),
+  };
 }
 
 /// Every user-adjustable option in BeamX. Immutable; use [copyWith].
@@ -81,6 +89,11 @@ class BeamSettings {
     this.saveFolder = '',
     this.orientation = 'auto',
     this.gamepadPreset = 'arrows',
+    this.swipeLeft = SwipeAction.previousApp,
+    this.swipeRight = SwipeAction.nextApp,
+    this.swipeUp = SwipeAction.allWindows,
+    this.swipeDown = SwipeAction.desktop,
+    this.language = 'system',
   });
 
   final String deviceName;
@@ -142,6 +155,22 @@ class BeamSettings {
   /// Gamepad key layout: 'arrows' or 'wasd'.
   final String gamepadPreset;
 
+  /// Three-finger swipes when controlling a computer from a touch screen.
+  final SwipeAction swipeLeft;
+  final SwipeAction swipeRight;
+  final SwipeAction swipeUp;
+  final SwipeAction swipeDown;
+
+  SwipeShortcuts get swipes => SwipeShortcuts(
+    left: swipeLeft,
+    right: swipeRight,
+    up: swipeUp,
+    down: swipeDown,
+  );
+
+  /// App language: 'system' or a code from AppStrings.languages.
+  final String language;
+
   BeamSettings copyWith({
     String? deviceName,
     ThemeMode? themeMode,
@@ -175,6 +204,11 @@ class BeamSettings {
     String? saveFolder,
     String? orientation,
     String? gamepadPreset,
+    SwipeAction? swipeLeft,
+    SwipeAction? swipeRight,
+    SwipeAction? swipeUp,
+    SwipeAction? swipeDown,
+    String? language,
   }) {
     return BeamSettings(
       deviceName: deviceName ?? this.deviceName,
@@ -210,43 +244,53 @@ class BeamSettings {
       saveFolder: saveFolder ?? this.saveFolder,
       orientation: orientation ?? this.orientation,
       gamepadPreset: gamepadPreset ?? this.gamepadPreset,
+      swipeLeft: swipeLeft ?? this.swipeLeft,
+      swipeRight: swipeRight ?? this.swipeRight,
+      swipeUp: swipeUp ?? this.swipeUp,
+      swipeDown: swipeDown ?? this.swipeDown,
+      language: language ?? this.language,
     );
   }
 
   Map<String, Object> toJson() => {
-        'deviceName': deviceName,
-        'themeMode': themeMode.name,
-        'accentIndex': accentIndex,
-        'resolution': resolution,
-        'fps': fps,
-        'autoBitrate': autoBitrate,
-        'bitrateMbps': bitrateMbps,
-        'codec': codec.name,
-        'encoder': encoder.name,
-        'audioEnabled': audioEnabled,
-        'audioOutput': audioOutput.name,
-        'micSharing': micSharing,
-        'connectionMode': connectionMode.name,
-        'port': port,
-        'signalingServer': signalingServer,
-        'autoConnectTrusted': autoConnectTrusted,
-        'pointerSpeed': pointerSpeed,
-        'viewOnly': viewOnly,
-        'showStatsOverlay': showStatsOverlay,
-        'screenOffWhileMirroring': screenOffWhileMirroring,
-        'alwaysOnTop': alwaysOnTop,
-        'requireApproval': requireApproval,
-        'clipboardSync': clipboardSync.name,
-        'discoverable': discoverable,
-        'activeProfile': activeProfile,
-        'passwordAccess': passwordAccess,
-        'passwordAsk': passwordAsk,
-        'passwordControl': passwordControl,
-        'internetEnabled': internetEnabled,
-        'saveFolder': saveFolder,
-        'orientation': orientation,
-        'gamepadPreset': gamepadPreset,
-      };
+    'deviceName': deviceName,
+    'themeMode': themeMode.name,
+    'accentIndex': accentIndex,
+    'resolution': resolution,
+    'fps': fps,
+    'autoBitrate': autoBitrate,
+    'bitrateMbps': bitrateMbps,
+    'codec': codec.name,
+    'encoder': encoder.name,
+    'audioEnabled': audioEnabled,
+    'audioOutput': audioOutput.name,
+    'micSharing': micSharing,
+    'connectionMode': connectionMode.name,
+    'port': port,
+    'signalingServer': signalingServer,
+    'autoConnectTrusted': autoConnectTrusted,
+    'pointerSpeed': pointerSpeed,
+    'viewOnly': viewOnly,
+    'showStatsOverlay': showStatsOverlay,
+    'screenOffWhileMirroring': screenOffWhileMirroring,
+    'alwaysOnTop': alwaysOnTop,
+    'requireApproval': requireApproval,
+    'clipboardSync': clipboardSync.name,
+    'discoverable': discoverable,
+    'activeProfile': activeProfile,
+    'passwordAccess': passwordAccess,
+    'passwordAsk': passwordAsk,
+    'passwordControl': passwordControl,
+    'internetEnabled': internetEnabled,
+    'saveFolder': saveFolder,
+    'orientation': orientation,
+    'gamepadPreset': gamepadPreset,
+    'swipeLeft': swipeLeft.name,
+    'swipeRight': swipeRight.name,
+    'swipeUp': swipeUp.name,
+    'swipeDown': swipeDown.name,
+    'language': language,
+  };
 
   /// Tolerant parser: unknown or malformed values fall back to defaults,
   /// so a corrupted or older settings file never crashes the app.
@@ -267,33 +311,62 @@ class BeamSettings {
       return fallback;
     }
 
+    // Imported files are untrusted: numbers outside the range the app can
+    // use (e.g. port 0, which made the connection server fail to start)
+    // fall back to the default.
+    int pickInt(String key, int fallback, int min, int max) {
+      final v = pick(key, fallback);
+      return v >= min && v <= max ? v : fallback;
+    }
+
+    double pickDouble(String key, double fallback, double min, double max) {
+      final v = pick(key, fallback);
+      return v.isFinite && v >= min && v <= max ? v : fallback;
+    }
+
+    String pickOneOf(String key, String fallback, Set<String> allowed) {
+      final v = pick(key, fallback);
+      return allowed.contains(v) ? v : fallback;
+    }
+
+    final name = pick('deviceName', d.deviceName).trim();
     return BeamSettings(
-      deviceName: pick('deviceName', d.deviceName),
+      deviceName: name.isEmpty
+          ? d.deviceName
+          : (name.length > 40 ? name.substring(0, 40) : name),
       themeMode: pickEnum('themeMode', ThemeMode.values, d.themeMode),
-      accentIndex: pick('accentIndex', d.accentIndex),
-      resolution: pick('resolution', d.resolution),
-      fps: pick('fps', d.fps),
+      accentIndex: pickInt('accentIndex', d.accentIndex, 0, 63),
+      resolution: pickInt('resolution', d.resolution, 360, 2160),
+      fps: pickInt('fps', d.fps, 10, 120),
       autoBitrate: pick('autoBitrate', d.autoBitrate),
-      bitrateMbps: pick('bitrateMbps', d.bitrateMbps),
+      bitrateMbps: pickDouble('bitrateMbps', d.bitrateMbps, 1, 80),
       codec: pickEnum('codec', VideoCodec.values, d.codec),
       encoder: pickEnum('encoder', Encoder.values, d.encoder),
       audioEnabled: pick('audioEnabled', d.audioEnabled),
       audioOutput: pickEnum('audioOutput', AudioOutput.values, d.audioOutput),
       micSharing: pick('micSharing', d.micSharing),
-      connectionMode:
-          pickEnum('connectionMode', ConnectionMode.values, d.connectionMode),
-      port: pick('port', d.port),
+      connectionMode: pickEnum(
+        'connectionMode',
+        ConnectionMode.values,
+        d.connectionMode,
+      ),
+      port: pickInt('port', d.port, 1024, 65535),
       signalingServer: pick('signalingServer', d.signalingServer),
       autoConnectTrusted: pick('autoConnectTrusted', d.autoConnectTrusted),
-      pointerSpeed: pick('pointerSpeed', d.pointerSpeed),
+      pointerSpeed: pickDouble('pointerSpeed', d.pointerSpeed, 0.2, 3),
       viewOnly: pick('viewOnly', d.viewOnly),
       showStatsOverlay: pick('showStatsOverlay', d.showStatsOverlay),
-      screenOffWhileMirroring:
-          pick('screenOffWhileMirroring', d.screenOffWhileMirroring),
+      screenOffWhileMirroring: pick(
+        'screenOffWhileMirroring',
+        d.screenOffWhileMirroring,
+      ),
       alwaysOnTop: pick('alwaysOnTop', d.alwaysOnTop),
       requireApproval: pick('requireApproval', d.requireApproval),
-      clipboardSync:
-          pickEnum('clipboardSync', ClipboardSync.values, d.clipboardSync),
+      clipboardSync: pickEnum(
+        'clipboardSync',
+        ClipboardSync.values,
+        d.clipboardSync,
+      ),
       discoverable: pick('discoverable', d.discoverable),
       activeProfile: pick('activeProfile', d.activeProfile),
       passwordAccess: pick('passwordAccess', d.passwordAccess),
@@ -301,8 +374,20 @@ class BeamSettings {
       passwordControl: pick('passwordControl', d.passwordControl),
       internetEnabled: pick('internetEnabled', d.internetEnabled),
       saveFolder: pick('saveFolder', d.saveFolder),
-      orientation: pick('orientation', d.orientation),
-      gamepadPreset: pick('gamepadPreset', d.gamepadPreset),
+      orientation: pickOneOf('orientation', d.orientation, const {
+        'auto',
+        'portrait',
+        'landscape',
+      }),
+      gamepadPreset: pickOneOf('gamepadPreset', d.gamepadPreset, const {
+        'arrows',
+        'wasd',
+      }),
+      swipeLeft: pickEnum('swipeLeft', SwipeAction.values, d.swipeLeft),
+      swipeRight: pickEnum('swipeRight', SwipeAction.values, d.swipeRight),
+      swipeUp: pickEnum('swipeUp', SwipeAction.values, d.swipeUp),
+      swipeDown: pickEnum('swipeDown', SwipeAction.values, d.swipeDown),
+      language: pickOneOf('language', d.language, supportedLanguages),
     );
   }
 }

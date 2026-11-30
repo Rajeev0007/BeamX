@@ -8,9 +8,11 @@ if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
   version="${version/-/\~}"   # 0.6.0-preview -> 0.6.0~preview (sorts before 0.6.0)
 fi
 pkg="$(mktemp -d)"
-mkdir -p "$pkg/DEBIAN" "$pkg/opt/beamx" "$pkg/usr/bin" "$pkg/usr/share/applications"
+mkdir -p "$pkg/DEBIAN" "$pkg/opt/beamx" "$pkg/usr/bin" "$pkg/usr/share"
 cp -r build/linux/x64/release/bundle/. "$pkg/opt/beamx/"
 ln -s /opt/beamx/beamx "$pkg/usr/bin/beamx"
+# Desktop entry, metadata and icon (added by add_desktop_files.sh).
+cp -r build/linux/x64/release/bundle/share/. "$pkg/usr/share/"
 cat > "$pkg/DEBIAN/control" <<CONTROL
 Package: beamx
 Version: $version
@@ -24,14 +26,5 @@ Description: Screen sharing and remote control between your devices
  BeamX shares screens, sound, files and clipboard, and lets you control
  devices, between Windows, macOS, Linux, Android and iOS.
 CONTROL
-cat > "$pkg/usr/share/applications/beamx.desktop" <<DESKTOP
-[Desktop Entry]
-Type=Application
-Name=BeamX
-Comment=Screen sharing and remote control
-Exec=/opt/beamx/beamx
-Terminal=false
-Categories=Network;RemoteAccess;
-DESKTOP
 dpkg-deb --build --root-owner-group "$pkg" "$out"
 rm -rf "$pkg"
