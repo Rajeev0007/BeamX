@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/strings.dart';
 import '../../services/security/password_auth.dart';
 
 /// Asks for a new access password twice and returns only its derived key.

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
+import '../../l10n/strings.dart';
 import '../../widgets/app_footer.dart';
 import '../../widgets/page_header.dart';
 import 'settings_entries.dart';

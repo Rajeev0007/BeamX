@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/app_scope.dart';
 import '../../core/format.dart';
 import '../../core/platform.dart';
+import '../../l10n/strings.dart';
 import '../../models/settings.dart';
 import '../../services/session/beam_session.dart';
 import '../../services/session/transfer_service.dart';

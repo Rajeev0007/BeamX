@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
+import '../../l10n/strings.dart';
 import '../../models/profile.dart';
 import '../../services/storage/settings_store.dart';
 import '../../widgets/page_header.dart';
