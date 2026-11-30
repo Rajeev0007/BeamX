@@ -1,15 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../app_scope.dart';
-import '../services/beam_session.dart';
-import '../services/connection_service.dart';
-import 'devices_screen.dart';
-import 'incoming_request_dialog.dart';
-import 'profiles_screen.dart';
-import 'settings_screen.dart';
-import 'stream_screen.dart';
-import 'terms_gate.dart';
-import 'transfers_screen.dart';
+import '../app/app_scope.dart';
+import '../services/connection/connection_service.dart';
+import '../services/session/beam_session.dart';
+import 'devices/devices_screen.dart';
+import 'legal/terms_gate.dart';
+import 'pairing/incoming_request_dialog.dart';
+import 'profiles/profiles_screen.dart';
+import 'settings/settings_screen.dart';
+import 'stream/stream_screen.dart';
+import 'transfers/transfers_screen.dart';
+import '../l10n/strings.dart';
 
 class _Destination {
   const _Destination(this.label, this.icon, this.selectedIcon);
@@ -21,8 +22,11 @@ class _Destination {
 const _destinations = [
   _Destination('Devices', Icons.devices_outlined, Icons.devices_rounded),
   _Destination('Transfers', Icons.swap_vert_outlined, Icons.swap_vert_rounded),
-  _Destination('Profiles', Icons.dashboard_customize_outlined,
-      Icons.dashboard_customize_rounded),
+  _Destination(
+    'Profiles',
+    Icons.dashboard_customize_outlined,
+    Icons.dashboard_customize_rounded,
+  ),
   _Destination('Settings', Icons.settings_outlined, Icons.settings_rounded),
 ];
 
@@ -44,12 +48,14 @@ class _AppShellState extends State<AppShell> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_connection != null) return;
-    final c = AppScope.of(context).connection;
+    final scope = AppScope.of(context);
+    final c = scope.connection;
     _connection = c;
     c.pending.addListener(_onPending);
     c.session.addListener(_onSession);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ensureTermsAccepted(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      if (await ensureTermsAccepted(context)) scope.services.start();
     });
   }
 
@@ -72,26 +78,31 @@ class _AppShellState extends State<AppShell> {
     final s = _connection?.session.value;
     if (s == null || s == _shownSession || !mounted) return;
     _shownSession = s;
-    Navigator.of(context).push(PageRouteBuilder<void>(
-      transitionDuration: const Duration(milliseconds: 400),
-      pageBuilder: (context, animation, secondary) => StreamScreen(session: s),
-      transitionsBuilder: (context, a, secondary, child) => FadeTransition(
-        opacity: a,
-        child: ScaleTransition(
-          scale: Tween(begin: 0.96, end: 1.0)
-              .animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
-          child: child,
+    Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        transitionDuration: const Duration(milliseconds: 400),
+        pageBuilder: (context, animation, secondary) =>
+            StreamScreen(session: s),
+        transitionsBuilder: (context, a, secondary, child) => FadeTransition(
+          opacity: a,
+          child: ScaleTransition(
+            scale: Tween(
+              begin: 0.96,
+              end: 1.0,
+            ).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
+            child: child,
+          ),
         ),
       ),
-    ));
+    );
   }
 
   Widget _page(int i) => switch (i) {
-        0 => const DevicesScreen(),
-        1 => const TransfersScreen(),
-        2 => const ProfilesScreen(),
-        _ => const SettingsScreen(),
-      };
+    0 => const DevicesScreen(),
+    1 => const TransfersScreen(),
+    2 => const ProfilesScreen(),
+    _ => const SettingsScreen(),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -106,8 +117,10 @@ class _AppShellState extends State<AppShell> {
       transitionBuilder: (child, anim) => FadeTransition(
         opacity: anim,
         child: SlideTransition(
-          position: Tween(begin: const Offset(0, 0.02), end: Offset.zero)
-              .animate(anim),
+          position: Tween(
+            begin: const Offset(0, 0.02),
+            end: Offset.zero,
+          ).animate(anim),
           child: child,
         ),
       ),
@@ -125,7 +138,7 @@ class _AppShellState extends State<AppShell> {
               NavigationDestination(
                 icon: Icon(d.icon),
                 selectedIcon: Icon(d.selectedIcon),
-                label: d.label,
+                label: tr(d.label),
               ),
           ],
         ),
@@ -152,7 +165,7 @@ class _AppShellState extends State<AppShell> {
                   NavigationRailDestination(
                     icon: Icon(d.icon),
                     selectedIcon: Icon(d.selectedIcon),
-                    label: Text(d.label),
+                    label: Text(tr(d.label)),
                   ),
               ],
             ),
@@ -191,11 +204,11 @@ class _Logo extends StatelessWidget {
       children: [
         mark,
         const SizedBox(width: 12),
-        Text('BeamX',
-            style: Theme.of(context)
-                .textTheme
-                .titleLarge
-                ?.copyWith(fontWeight: FontWeight.w800)),
+        Text(
+          'BeamX',
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(fontWeight: FontWeight.w800),
+        ),
       ],
     );
   }

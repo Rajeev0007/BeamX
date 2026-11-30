@@ -100,11 +100,20 @@ sudo apt install ./BeamX-linux-amd64.deb
 ```
 Then open **BeamX** from your app menu.
 
-**Any distribution (portable):**
+**Any distribution, one file (AppImage):**
+```
+chmod +x BeamX-linux-x86_64.AppImage
+./BeamX-linux-x86_64.AppImage
+```
+
+**Any distribution (portable folder):**
 ```
 mkdir -p ~/BeamX && tar -xzf BeamX-linux-x64.tar.gz -C ~/BeamX
 ~/BeamX/beamx
 ```
+
+**Recording** the stream on Linux and Windows needs FFmpeg: on Linux
+`sudo apt install ffmpeg`, on Windows `winget install ffmpeg`.
 
 Screen sharing and remote control of Linux need an **X11** session. On
 Wayland they may not work yet; viewing and controlling other screens works

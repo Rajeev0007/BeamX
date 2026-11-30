@@ -50,9 +50,15 @@ let saveTimer = null;
 function saveRegistrations() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    const tmp = REG_FILE + '.tmp';
-    writeFileSync(tmp, JSON.stringify(registrations));
-    renameSync(tmp, REG_FILE);
+    // A failed save (e.g. a read-only data folder) must not crash the
+    // server; registrations stay in memory and are saved next time.
+    try {
+      const tmp = REG_FILE + '.tmp';
+      writeFileSync(tmp, JSON.stringify(registrations));
+      renameSync(tmp, REG_FILE);
+    } catch (e) {
+      console.error(`Could not save registrations to ${REG_FILE}: ${e.message}`);
+    }
   }, 500);
 }
 
@@ -173,6 +179,8 @@ const online = new Map();
 /** sid -> { a: Device, b: Device } */
 const sessions = new Map();
 const connectionsPerIp = new Map();
+/** Every open socket, for the keep-alive pings. */
+const allSockets = new Set();
 
 class Device {
   constructor(ws) {
@@ -295,22 +303,18 @@ server.on('upgrade', (req, sock) => {
   const dev = new Device(ws);
   ws.onmessage = (raw) => handle(dev, raw);
   ws.onclose = () => {
+    allSockets.delete(ws);
     const left = (connectionsPerIp.get(ip) ?? 1) - 1;
     left > 0 ? connectionsPerIp.set(ip, left) : connectionsPerIp.delete(ip);
     for (const sid of [...dev.sids]) endSession(sid, dev);
     if (dev.shortId && online.get(dev.shortId) === dev) online.delete(dev.shortId);
   };
+  allSockets.add(ws);
   // Hello must arrive quickly.
   setTimeout(() => !dev.id && ws.close(1008, 'timeout'), 10000).unref();
-  allSockets.add(ws);
-  ws.onclose = ((orig) => () => {
-    allSockets.delete(ws);
-    orig();
-  })(ws.onclose);
 });
 
 // Keep-alive: drop connections that stop answering pings.
-const allSockets = new Set();
 setInterval(() => {
   for (const ws of allSockets) {
     if (!ws.alive) {

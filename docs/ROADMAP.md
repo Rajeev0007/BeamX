@@ -16,7 +16,8 @@
 - [x] Automatic quality adaptation to the network
 - [x] Live stats overlay: resolution, FPS, bitrate, codec, ping
 - [x] iPhone/iPad can view other screens
-- [ ] iPhone/iPad screen sharing (needs a ReplayKit broadcast extension)
+- [ ] iPhone/iPad screen sharing (needs native work: a ReplayKit broadcast
+      extension with an App Group, which needs Apple signing)
 - [x] Choose which monitor to share (asks when there are several)
 
 ## v0.3: Transfers and trust ✅
@@ -31,15 +32,16 @@
 - [x] Control from a phone or tablet: touch as mouse, on-screen keyboard
 - [x] Consent: off by default, switchable any time on the shared device
 - [x] Smaller Android APKs per phone type
-- [ ] Custom gesture shortcuts
-- [ ] Control of a second monitor (main screen only for now)
+- [x] Custom gesture shortcuts (three-finger swipes, in v1.1)
+- [x] Control of a second monitor (follows the monitor you chose to share)
 
 ## v0.5: Sound ✅
 - [x] Stream the system sound of Windows (WASAPI loopback) and Linux (PulseAudio / PipeWire)
 - [x] Mute button on the viewing device
 - [x] Turn sound off in Settings → Audio
-- [ ] System sound from Android and macOS (needs native audio capture)
-- [ ] Microphone sharing
+- [ ] System sound from Android and macOS (needs native work: audio capture
+      fed into the WebRTC plugin)
+- [x] Microphone sharing (added in v0.10)
 
 ## v0.6: Extras ✅
 - [x] Screenshots of the stream on every platform
@@ -53,7 +55,8 @@
 - [x] 9-digit Internet ID, connect from anywhere with ID + pairing code
 - [x] One-tap internet connect to trusted devices
 - [x] Server tests in CI
-- [ ] Stronger pairing (PAKE) against active attackers
+- [x] Stronger password login (SRP) against devices pretending to be the host
+- [x] Pairing codes over SRP too (v1.1)
 
 ## v0.8: ID + password access ✅
 - [x] Permanent 9-digit ID on the main screen, with a Connect to ID box
@@ -103,7 +106,7 @@
 - [x] Version check between devices, clearer failure help with the log
 - [x] Network path details in the diagnostics log
 
-## v1.0.2: Quality checks, legal, credits (current)
+## v1.0.2: Quality checks, legal, credits ✅
 - [x] Automatic quality test with a moving picture: resolution, bitrate,
       frame rate and live quality changes are checked on every build
 - [x] Toolbar keeps full-size buttons and moves extras to a More menu
@@ -112,14 +115,28 @@
 - [x] Credit protection: GPL section 7 attribution terms, official-build
       check on Android
 
-## Later
-- [ ] Phone notifications, messages and battery on the PC
-- [ ] Calls through the PC
-- [ ] Phone as second monitor or webcam
+## v1.1: Safer logins, more of everything (current)
+- [x] Password and pairing-code logins with SRP: a device pretending to be
+      the host learns nothing it could guess them from
+- [x] Remote control follows the monitor you share
+- [x] Three-finger swipe shortcuts you can choose
+- [x] Hindi and Spanish, with a language setting
+- [x] Battery of the phone shown on the other device
+- [x] Drawing on the shared screen, seen on both devices
+- [x] Recording on Windows and Linux (with FFmpeg installed)
+- [x] Linux AppImage, and a Flatpak manifest with every release for Flathub
+- [x] Nothing is announced on the network before the Terms are accepted
+- [x] Unit tests for the protocol, security, transfers and translations
+
+## Later (needs native work)
+- [ ] Phone notifications and messages on the PC (Android notification
+      listener; Play Protect restricts it like the accessibility service)
+- [ ] Calls through the PC (Bluetooth calling profiles)
+- [ ] Phone as webcam, microphone or second monitor (virtual camera and
+      display drivers on each computer system)
 - [ ] iPhone screen sharing; Android and Mac system sound
-- [ ] Recording on Windows and Linux
-- [ ] Whiteboard / drawing on the shared screen
-- [ ] More languages
-- [ ] Recording on Windows and Linux
-- [ ] Phone as webcam, microphone or second monitor
-- [ ] Linux AppImage and Flathub
+- [ ] Drawing over the real screen outside the BeamX window (a see-through,
+      always-on-top window on each system)
+- [ ] Sound in Windows and Linux recordings
+- [ ] More languages (add a column to app/tool/l10n/strings.tsv)
+- [ ] Publish on Flathub (submit the manifest attached to a release)

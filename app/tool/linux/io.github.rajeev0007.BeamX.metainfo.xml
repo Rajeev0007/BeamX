@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.rajeev0007.BeamX</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>BeamX</name>
+  <summary>Screen sharing and remote control between your devices</summary>
+  <developer id="io.github.rajeev0007">
+    <name>Rajeev Development</name>
+  </developer>
+  <description>
+    <p>
+      Share your screen with your other devices, or view theirs: Windows,
+      macOS, Linux, Android and iPhone/iPad. End-to-end encrypted, with no
+      ads and no tracking.
+    </p>
+    <ul>
+      <li>Sharp video up to 4K and 120 FPS</li>
+      <li>Remote control with mouse, keyboard and touch</li>
+      <li>Files, shared clipboard, screenshots and recording</li>
+      <li>Connect nearby with a code, or from anywhere with an ID and password</li>
+    </ul>
+    <p>Screen sharing and remote control need an X11 session.</p>
+  </description>
+  <launchable type="desktop-id">io.github.rajeev0007.BeamX.desktop</launchable>
+  <url type="homepage">https://github.com/Rajeev0007/BeamX</url>
+  <url type="bugtracker">https://github.com/Rajeev0007/BeamX/issues</url>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="1.1.0" date="2026-12-01">
+      <description>
+        <p>Safer password and code login, recording on Linux, drawing on
+        the shared screen, Hindi and Spanish.</p>
+      </description>
+    </release>
+  </releases>
+  <categories>
+    <category>Network</category>
+  </categories>
+</component>
