@@ -196,7 +196,13 @@ class _StreamScreenState extends State<StreamScreen> {
       if (s.endedWithError && shown != null) {
         // Real failures get an explanation and the log, not a toast.
         WidgetsBinding.instance.addPostFrameCallback(
-          (_) => _showFailure(shown),
+          (_) => _showFailure(
+            shown,
+            // Over the internet without a relay: the usual cause.
+            needsRelay:
+                s.iceServers.isNotEmpty &&
+                !s.iceServers.any((e) => '${e['urls']}'.contains('turn')),
+          ),
         );
       } else if (shown != null && reason != 'You ended the session') {
         messenger.showSnackBar(
@@ -208,7 +214,7 @@ class _StreamScreenState extends State<StreamScreen> {
     setState(() {});
   }
 
-  static void _showFailure(String reason) {
+  static void _showFailure(String reason, {bool needsRelay = false}) {
     final ctx = navigatorKey.currentContext;
     if (ctx == null) return;
     showDialog<void>(
@@ -218,7 +224,9 @@ class _StreamScreenState extends State<StreamScreen> {
         title: Text(tr('The connection didn\'t work')),
         content: SingleChildScrollView(
           child: Text(
-            '$reason\n\n${tr('Things to check:\n'
+            '$reason\n\n'
+            '${needsRelay ? '${tr('Over the internet, the two devices couldn\'t reach each other directly, which is common on mobile data. Add a relay in Settings → Relay server (TURN), or use your own internet server (it includes a relay).')}\n\n' : ''}'
+            '${tr('Things to check:\n'
             '• Both devices run the same BeamX version.\n'
             '• Windows: reinstall with the latest BeamX-windows-setup.exe, or '
             'allow BeamX in Windows Defender Firewall for Private and Public '

@@ -85,6 +85,11 @@ Details and how to report a problem: [SECURITY.md](SECURITY.md).
 - Recording works everywhere; on Windows and Linux it needs
   [FFmpeg](https://ffmpeg.org/download.html) installed and has no sound.
 - Linux screen sharing and remote control need an X11 session.
+- **Connecting by ID with the free public server works only when the two
+  devices can reach each other directly.** On mobile data, office or
+  hotel networks they often can't, and the connection fails. Fix it with
+  [your own server](server/README.md) (one command, includes a relay), or
+  add any TURN relay under **Settings → Relay server (TURN)**.
 - Connecting with a password needs a BeamX version newer than 1.0.3 on
   the device you connect to (older ones still accept the pairing code).
 

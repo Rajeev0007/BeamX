@@ -132,6 +132,8 @@ const spanish = <String, String>{
       'Conectar a un ID',
   'Connect to share or view a screen':
       'Conéctate para compartir o ver una pantalla',
+  'Connecting by ID over mobile data or a strict network often needs a relay. Your own internet server includes one; with the free public server, add a relay here.':
+      'Conectar por ID con datos móviles o en una red estricta suele necesitar un servidor de retransmisión. Tu propio servidor de internet incluye uno; con el servidor público gratuito, añade uno aquí.',
   'Connecting to internet…':
       'Conectando a internet…',
   'Connecting to {name}…':
@@ -332,6 +334,8 @@ const spanish = <String, String>{
       'Películas',
   'Must be a wss:// address (encrypted), see server/README.md':
       'Debe ser una dirección wss:// (cifrada), consulta server/README.md',
+  'Must start with turn: or turns:':
+      'Debe empezar por turn: o turns:',
   'Mute':
       'Silenciar',
   'Mute my microphone':
@@ -412,6 +416,8 @@ const spanish = <String, String>{
       'Por internet',
   'Over the internet · ID {id}':
       'Por internet · ID {id}',
+  'Over the internet, the two devices couldn\'t reach each other directly, which is common on mobile data. Add a relay in Settings → Relay server (TURN), or use your own internet server (it includes a relay).':
+      'Por internet, los dos dispositivos no pudieron comunicarse directamente, algo habitual con datos móviles. Añade un servidor de retransmisión en Ajustes → Servidor de retransmisión (TURN) o usa tu propio servidor de internet (incluye uno).',
   'Pair':
       'Emparejar',
   'Pair a device':
@@ -472,6 +478,14 @@ const spanish = <String, String>{
       'Grabación guardada: {path}',
   'Recording… tap ⏹ to stop':
       'Grabando… toca ⏹ para detener',
+  'Relay address':
+      'Dirección del servidor de retransmisión',
+  'Relay password':
+      'Contraseña del servidor de retransmisión',
+  'Relay server (TURN)':
+      'Servidor de retransmisión (TURN)',
+  'Relay username':
+      'Usuario del servidor de retransmisión',
   'Remote control needs an X11 session. Log out and choose "Ubuntu on Xorg" (or your desktop\'s X11 option) at the login screen.':
       'El control remoto necesita una sesión X11. Cierra la sesión y elige "Ubuntu on Xorg" (o la opción X11 de tu escritorio) en la pantalla de inicio.',
   'Remote control needs permission.':
@@ -682,6 +696,8 @@ const spanish = <String, String>{
       'Deslizar con tres dedos',
   'Timed out':
       'Se agotó el tiempo',
+  'Too long':
+      'Demasiado largo',
   'Too many wrong passwords. Try again in 10 minutes.':
       'Demasiadas contraseñas incorrectas. Inténtalo de nuevo en 10 minutos.',
   'Too much data':

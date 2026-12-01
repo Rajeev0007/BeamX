@@ -132,6 +132,8 @@ const hindi = <String, String>{
       'ID से कनेक्ट करें',
   'Connect to share or view a screen':
       'स्क्रीन शेयर करने या देखने के लिए कनेक्ट करें',
+  'Connecting by ID over mobile data or a strict network often needs a relay. Your own internet server includes one; with the free public server, add a relay here.':
+      'मोबाइल डेटा या सख़्त नेटवर्क पर ID से कनेक्ट करने के लिए अक्सर रिले चाहिए। आपके अपने इंटरनेट सर्वर में रिले होता है; मुफ़्त सार्वजनिक सर्वर के साथ यहाँ रिले जोड़ें।',
   'Connecting to internet…':
       'इंटरनेट से कनेक्ट हो रहा है…',
   'Connecting to {name}…':
@@ -332,6 +334,8 @@ const hindi = <String, String>{
       'फ़िल्में',
   'Must be a wss:// address (encrypted), see server/README.md':
       'यह wss:// पता (एन्क्रिप्टेड) होना चाहिए, server/README.md देखें',
+  'Must start with turn: or turns:':
+      'turn: या turns: से शुरू होना चाहिए',
   'Mute':
       'म्यूट',
   'Mute my microphone':
@@ -412,6 +416,8 @@ const hindi = <String, String>{
       'इंटरनेट पर',
   'Over the internet · ID {id}':
       'इंटरनेट पर · ID {id}',
+  'Over the internet, the two devices couldn\'t reach each other directly, which is common on mobile data. Add a relay in Settings → Relay server (TURN), or use your own internet server (it includes a relay).':
+      'इंटरनेट पर दोनों डिवाइस सीधे एक-दूसरे तक नहीं पहुँच सके, जो मोबाइल डेटा पर आम है। सेटिंग्स → रिले सर्वर (TURN) में रिले जोड़ें, या अपना इंटरनेट सर्वर इस्तेमाल करें (उसमें रिले होता है)।',
   'Pair':
       'पेयर करें',
   'Pair a device':
@@ -472,6 +478,14 @@ const hindi = <String, String>{
       'रिकॉर्डिंग सहेजी गई: {path}',
   'Recording… tap ⏹ to stop':
       'रिकॉर्डिंग हो रही है… रोकने के लिए ⏹ दबाएँ',
+  'Relay address':
+      'रिले का पता',
+  'Relay password':
+      'रिले पासवर्ड',
+  'Relay server (TURN)':
+      'रिले सर्वर (TURN)',
+  'Relay username':
+      'रिले उपयोगकर्ता नाम',
   'Remote control needs an X11 session. Log out and choose "Ubuntu on Xorg" (or your desktop\'s X11 option) at the login screen.':
       'रिमोट कंट्रोल के लिए X11 सत्र चाहिए। लॉग आउट करें और लॉगिन स्क्रीन पर "Ubuntu on Xorg" (या आपके डेस्कटॉप का X11 विकल्प) चुनें।',
   'Remote control needs permission.':
@@ -682,6 +696,8 @@ const hindi = <String, String>{
       'तीन उँगलियों से स्वाइप',
   'Timed out':
       'समय समाप्त',
+  'Too long':
+      'बहुत लंबा',
   'Too many wrong passwords. Try again in 10 minutes.':
       'बहुत बार गलत पासवर्ड। 10 मिनट बाद फिर कोशिश करें।',
   'Too much data':
