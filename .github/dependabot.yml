@@ -4,6 +4,13 @@ updates:
     directory: /app
     schedule:
       interval: weekly
+    ignore:
+      # 0.6+ replaces the API BeamX uses and needs native runner changes.
+      - dependency-name: window_manager
+        versions: [">=0.6.0"]
+      # 0.9+ needs cross_file 0.4, which conflicts with file_picker.
+      - dependency-name: desktop_drop
+        versions: [">=0.9.0"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
