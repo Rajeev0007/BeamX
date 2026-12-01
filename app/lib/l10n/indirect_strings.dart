@@ -9,6 +9,9 @@ const indirectStrings = <String>[
   // BeamSession.couldNotConnect.
   'Could not connect the video. A firewall, VPN or guest Wi-Fi may be '
       'blocking the devices from reaching each other.',
+  // BeamSession._sharerNotStarted.
+  'The other device didn\'t start sharing. Someone may need to allow '
+      'screen sharing on it, or BeamX is in the background there.',
   // BeamSession.close() default reason.
   'Session ended',
   // Reasons sent by older BeamX versions, shown with tr().

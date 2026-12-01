@@ -85,12 +85,12 @@ const gamepadLayouts = <String, Map<String, String>>{
   'arrows': {
     'up': 'up', 'down': 'down', 'left': 'left', 'right': 'right', //
     'A': 'space', 'B': 'enter', 'X': 'ctrl', 'Y': 'shift',
-    'Start': 'escape', 'Select': 'tab',
+    'Start': 'escape', 'Select': 'tab', 'LB': 'z', 'RB': 'x',
   },
   'wasd': {
     'up': 'w', 'down': 's', 'left': 'a', 'right': 'd', //
     'A': 'space', 'B': 'e', 'X': 'q', 'Y': 'r',
-    'Start': 'escape', 'Select': 'tab',
+    'Start': 'escape', 'Select': 'tab', 'LB': 'f', 'RB': 'g',
   },
 };
 

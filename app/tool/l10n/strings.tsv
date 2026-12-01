@@ -411,3 +411,14 @@ Terms	शर्तें	Términos
 Privacy	गोपनीयता	Privacidad
 Licence	लाइसेंस	Licencia
 Licence and credits	लाइसेंस और श्रेय	Licencia y créditos
+Game controller connected: {name}. It now controls {peer}.	गेम कंट्रोलर जुड़ा: {name}। अब यह {peer} को नियंत्रित करता है।	Mando conectado: {name}. Ahora controla {peer}.
+Game controller connected: {name}. It works while you control a computer.	गेम कंट्रोलर जुड़ा: {name}। यह तब काम करता है जब आप किसी कंप्यूटर को नियंत्रित करते हैं।	Mando conectado: {name}. Funciona mientras controlas un ordenador.
+Connecting to {name}…	{name} से कनेक्ट हो रहा है…	Conectando con {name}…
+Starting screen sharing…	स्क्रीन शेयरिंग शुरू हो रही है…	Iniciando la pantalla compartida…
+Waiting for {name} to start sharing…	{name} के शेयर करना शुरू करने का इंतज़ार…	Esperando a que {name} empiece a compartir…
+Controller: {name}	कंट्रोलर: {name}	Mando: {name}
+Controller connected (works while you control a computer)	कंट्रोलर जुड़ा है (कंप्यूटर को नियंत्रित करते समय काम करता है)	Mando conectado (funciona mientras controlas un ordenador)
+D-pad and left stick: {up}/{left}/{down}/{right}. A {a} · B {b} · X {x} · Y {y} · LB {lb} · RB {rb}. Right stick moves the mouse, triggers click. Change the keys in Settings → Gamepad keys.	डी-पैड और बायाँ स्टिक: {up}/{left}/{down}/{right}। A {a} · B {b} · X {x} · Y {y} · LB {lb} · RB {rb}। दायाँ स्टिक माउस चलाता है, ट्रिगर क्लिक करते हैं। कुंजियाँ सेटिंग्स → गेमपैड कुंजियाँ में बदलें।	Cruceta y stick izquierdo: {up}/{left}/{down}/{right}. A {a} · B {b} · X {x} · Y {y} · LB {lb} · RB {rb}. El stick derecho mueve el ratón y los gatillos hacen clic. Cambia las teclas en Ajustes → Teclas del mando.
+Screen sharing wasn't allowed in time.	स्क्रीन शेयरिंग की अनुमति समय पर नहीं दी गई।	No se permitió compartir la pantalla a tiempo.
+a setup step did not finish	सेटअप का एक चरण पूरा नहीं हुआ	un paso de preparación no terminó
+The other device didn't start sharing. Someone may need to allow screen sharing on it, or BeamX is in the background there.	दूसरे डिवाइस ने शेयर करना शुरू नहीं किया। शायद वहाँ किसी को स्क्रीन शेयरिंग की अनुमति देनी है, या वहाँ BeamX बैकग्राउंड में है।	El otro dispositivo no empezó a compartir. Puede que alguien tenga que permitir la pantalla compartida en él, o BeamX está en segundo plano allí.
