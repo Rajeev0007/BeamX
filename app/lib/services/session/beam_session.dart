@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import '../../core/diag_log.dart';
+import '../../core/format.dart';
 import '../../l10n/strings.dart';
 import '../../models/settings.dart';
 import '../../models/stream_quality.dart';
@@ -63,6 +64,31 @@ class BeamSession extends ChangeNotifier {
   final RTCVideoRenderer renderer = RTCVideoRenderer();
   final List<RTCIceCandidate> _pendingIce = [];
   bool _remoteSet = false;
+
+  /// While a local description is being made, its candidates wait here
+  /// and are sent right after it.
+  bool _holdCandidates = false;
+  final List<Map<String, Object?>> _heldCandidates = [];
+
+  /// Sets [desc] as the local description and sends it, then the
+  /// candidates that were found meanwhile, in that order.
+  Future<void> _sendDescription(RTCSessionDescription desc) async {
+    _holdCandidates = true;
+    try {
+      await _pc!.setLocalDescription(desc);
+      _channel.send({
+        't': desc.type,
+        'sdp': desc.sdp,
+        'mac': PairingService.mac(_code, desc.sdp ?? ''),
+      });
+    } finally {
+      _holdCandidates = false;
+      for (final c in _heldCandidates) {
+        _channel.send(c);
+      }
+      _heldCandidates.clear();
+    }
+  }
   Timer? _statsTimer;
   StreamSubscription<Map<String, dynamic>>? _messages;
 
@@ -289,6 +315,10 @@ class BeamSession extends ChangeNotifier {
 
   /// True if the session ended because of a problem, not a choice.
   bool endedWithError = false;
+
+  /// Send the end reason to the other device even though it's not an
+  /// error (e.g. screen sharing was refused here).
+  bool _tellPeer = false;
   final ValueNotifier<StreamStats> stats = ValueNotifier(const StreamStats());
   final _ended = Completer<String>();
 
@@ -328,7 +358,9 @@ class BeamSession extends ChangeNotifier {
     // Armed before anything that can hang, so a session can never stay on
     // "Connecting…" for ever.
     _watch(
-      isSharer ? _startBudget : _startBudget + _connectBudget,
+      // A little longer than the capture time limit, so a slow permission
+      // is reported as that, not as a network problem.
+      _startBudget + (isSharer ? const Duration(seconds: 10) : _connectBudget),
       isSharer ? couldNotConnect : _sharerNotStarted,
     );
     try {
@@ -340,6 +372,10 @@ class BeamSession extends ChangeNotifier {
         // Internet: the relay's STUN and TURN servers.
         'iceServers': iceServers,
         'sdpSemantics': 'unified-plan',
+        // Video, sound and data share one network path, so only one has to
+        // be found and checked: connects sooner, fewer ports.
+        'bundlePolicy': 'max-bundle',
+        'rtcpMuxPolicy': 'require',
       });
       _pc = pc;
       DiagLog.add('step: peer connection created');
@@ -353,12 +389,20 @@ class BeamSession extends ChangeNotifier {
             : 'udp';
         _localCandidates['$type/$proto'] =
             (_localCandidates['$type/$proto'] ?? 0) + 1;
-        _channel.send({
+        final ice = <String, Object?>{
           't': 'ice',
           'candidate': c.candidate,
           'sdpMid': c.sdpMid,
           'sdpMLineIndex': c.sdpMLineIndex,
-        });
+        };
+        // Candidates for a description that hasn't been sent yet would
+        // reach the other device first and be refused (after an ICE
+        // restart their new credentials don't match the old description).
+        if (_holdCandidates) {
+          _heldCandidates.add(ice);
+        } else {
+          _channel.send(ice);
+        }
       };
       pc.onConnectionState = (s) {
         DiagLog.add('webrtc state: ${s.name}');
@@ -389,6 +433,8 @@ class BeamSession extends ChangeNotifier {
             _recovered();
           case RTCIceConnectionState.RTCIceConnectionStateFailed:
             _interrupted(restart: true);
+          case RTCIceConnectionState.RTCIceConnectionStateDisconnected:
+            _interrupted(restart: false);
           default:
             break;
         }
@@ -432,7 +478,8 @@ class BeamSession extends ChangeNotifier {
       );
     } catch (e) {
       if (e is CaptureDenied) {
-        close(e.toString());
+        _tellPeer = true;
+        close(msg('Screen sharing permission was not given'));
       } else if (e is TimeoutException) {
         fail(
           isSharer && !_captureStarted
@@ -501,20 +548,20 @@ class BeamSession extends ChangeNotifier {
     );
     DiagLog.add('step: mic slot added');
 
-    final offer = await pc.createOffer();
-    await pc.setLocalDescription(offer);
-    DiagLog.add('step: offer created');
-    _channel.send({
-      't': 'offer',
-      'sdp': offer.sdp,
-      'mac': PairingService.mac(_code, offer.sdp ?? ''),
-    });
+    await _sendDescription(await pc.createOffer());
+    DiagLog.add('step: offer sent');
     await _applyEncoding();
   }
 
   /// The setup connection closed. Before the video connects that ends the
   /// session; afterwards it's not needed, so streaming carries on.
   void _signalingLost() {
+    // Handle messages that arrived just before the close first: a "bye"
+    // with the real reason should win over "disconnected".
+    _messageChain = _messageChain.then((_) => _onSignalingLost());
+  }
+
+  void _onSignalingLost() {
     if (phase == SessionPhase.ended) return;
     DiagLog.add(
       'setup connection closed (${_everConnected ? 'stream continues' : 'before connecting'})',
@@ -579,13 +626,7 @@ class BeamSession extends ChangeNotifier {
     }
     try {
       DiagLog.add('ice restart');
-      final offer = await pc.createOffer({'iceRestart': true});
-      await pc.setLocalDescription(offer);
-      _channel.send({
-        't': 'offer',
-        'sdp': offer.sdp,
-        'mac': PairingService.mac(_code, offer.sdp ?? ''),
-      });
+      await _sendDescription(await pc.createOffer({'iceRestart': true}));
     } catch (e) {
       DiagLog.add('ice restart failed: $e');
     }
@@ -609,13 +650,7 @@ class BeamSession extends ChangeNotifier {
           DiagLog.add('step: offer applied');
           await _flushIce(pc);
           if (wantMic && _mic == null) await _attachMic(pc, sdp);
-          final answer = await pc.createAnswer();
-          await pc.setLocalDescription(answer);
-          _channel.send({
-            't': 'answer',
-            'sdp': answer.sdp,
-            'mac': PairingService.mac(_code, answer.sdp ?? ''),
-          });
+          await _sendDescription(await pc.createAnswer());
         case 'answer' when isSharer:
           final original = _verifiedSdp(m);
           try {
@@ -642,7 +677,11 @@ class BeamSession extends ChangeNotifier {
             idx is int ? idx : null,
           );
           if (_remoteSet) {
-            await pc.addCandidate(cand);
+            try {
+              await pc.addCandidate(cand);
+            } catch (e) {
+              DiagLog.add('candidate not used: $e');
+            }
           } else if (_pendingIce.length < 100) {
             _pendingIce.add(cand);
           }
@@ -651,7 +690,14 @@ class BeamSession extends ChangeNotifier {
           await _applyEncoding();
           notifyListeners();
         case 'bye':
-          close(msg('The other device ended the session'));
+          final why = m['reason'];
+          if (why is String && why.trim().isNotEmpty) {
+            // The real cause over there, e.g. screen capture was refused.
+            final text = cleanText(why, 300, fallback: msg('Connection lost'));
+            m['error'] == true ? fail(text) : close(text);
+          } else {
+            close(msg('The other device ended the session'));
+          }
       }
     } on SignalingException catch (e) {
       close(e.message);
@@ -683,7 +729,11 @@ class BeamSession extends ChangeNotifier {
   Future<void> _flushIce(RTCPeerConnection pc) async {
     _remoteSet = true;
     for (final c in _pendingIce) {
-      await pc.addCandidate(c);
+      try {
+        await pc.addCandidate(c);
+      } catch (e) {
+        DiagLog.add('candidate not used: $e');
+      }
     }
     _pendingIce.clear();
   }
@@ -874,8 +924,15 @@ class BeamSession extends ChangeNotifier {
     _graceTimer?.cancel();
     _connectTimer?.cancel();
     _restartTimer?.cancel();
-    if (link.ready.value) link.sendSessionMessage({'t': 'bye'});
-    _channel.send({'t': 'bye'});
+    // A failure's reason goes along, so the other device can show the real
+    // cause instead of "ended the session".
+    final bye = <String, Object?>{
+      't': 'bye',
+      if (endedWithError || _tellPeer) 'reason': reason,
+      if (endedWithError) 'error': true,
+    };
+    if (link.ready.value) link.sendSessionMessage(bye);
+    _channel.send(bye);
     _channel.close(reason);
     // Each step runs even if an earlier one fails, so a single error can't
     // leave the screen capture, peer connection or renderer running.

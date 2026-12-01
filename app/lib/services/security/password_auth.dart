@@ -36,8 +36,19 @@ class PasswordAuth {
 
   /// Derives the 256-bit key (hex) in a background isolate, so the UI
   /// doesn't freeze. [hostId] is the device being connected to.
-  static Future<String> deriveKey(String password, String hostId) =>
-      compute(_derive, [password, hostId]);
+  static Future<String> deriveKey(String password, String hostId) {
+    // 150,000 rounds take a few seconds on a phone, so a key is worked out
+    // once per app session and reused when reconnecting. Kept in memory
+    // only, under a hash of what it's derived from.
+    final id = sha256.convert(utf8.encode('$hostId\u0000$password')).toString();
+    return _cache[id] ??= compute(_derive, [password, hostId])
+      ..catchError((Object _) {
+        _cache.remove(id);
+        return '';
+      });
+  }
+
+  static final Map<String, Future<String>> _cache = {};
 
   static String _derive(List<String> args) {
     final key = pbkdf2Sha256(
