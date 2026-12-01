@@ -1,6 +1,5 @@
 package io.github.rajeev0007.beamx
 
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -83,15 +82,6 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
         null
     }
 
-    /** True in the Control edition, which declares the accessibility service. */
-    private fun isControlEdition(): Boolean = try {
-        packageManager.getServiceInfo(
-            ComponentName(this, BeamXAccessibilityService::class.java), 0)
-        true
-    } catch (e: PackageManager.NameNotFoundException) {
-        false
-    }
-
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "beamx/input")
@@ -99,7 +89,6 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
                 val service = BeamXAccessibilityService.instance
                 when (call.method) {
                     "isEnabled" -> result.success(service != null)
-                    "isControlEdition" -> result.success(isControlEdition())
                     "signingSha1" -> result.success(signingSha1())
                     "openReleases" -> {
                         startActivity(Intent(Intent.ACTION_VIEW,

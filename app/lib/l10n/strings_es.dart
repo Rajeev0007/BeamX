@@ -702,8 +702,6 @@ const spanish = <String, String>{
       'Se le pedirá que acepte cada archivo',
   'Things to check:\n• Both devices run the same BeamX version.\n• Windows: reinstall with the latest BeamX-windows-setup.exe, or allow BeamX in Windows Defender Firewall for Private and Public networks.\n• Turn off VPN apps on both devices.\n• Guest or office Wi-Fi often blocks devices from talking to each other: try a phone hotspot.\n\nIf it still fails, tap Copy log and send it to the developer.':
       'Qué comprobar:\n• Los dos dispositivos tienen la misma versión de BeamX.\n• Windows: reinstala con el último BeamX-windows-setup.exe o permite BeamX en el Firewall de Windows Defender para redes privadas y públicas.\n• Desactiva las apps de VPN en ambos dispositivos.\n• Las Wi-Fi de invitados o de oficina suelen impedir que los dispositivos se comuniquen: prueba con el punto de acceso del teléfono.\n\nSi sigue fallando, toca Copiar registro y envíaselo al desarrollador.',
-  'This BeamX edition can\'t be controlled remotely (it installs without Play Protect blocks). For remote control of this phone, install "BeamX Control" from the Releases page.':
-      'Esta edición de BeamX no se puede controlar a distancia (se instala sin bloqueos de Play Protect). Para controlar este teléfono, instala "BeamX Control" desde la página Releases.',
   'This device can\'t be controlled remotely.':
       'Este dispositivo no se puede controlar a distancia.',
   'This device\'s Internet ID: {id}':

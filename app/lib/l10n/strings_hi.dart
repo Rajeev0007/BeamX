@@ -702,8 +702,6 @@ const hindi = <String, String>{
       'उनसे हर फ़ाइल स्वीकार करने को कहा जाएगा',
   'Things to check:\n• Both devices run the same BeamX version.\n• Windows: reinstall with the latest BeamX-windows-setup.exe, or allow BeamX in Windows Defender Firewall for Private and Public networks.\n• Turn off VPN apps on both devices.\n• Guest or office Wi-Fi often blocks devices from talking to each other: try a phone hotspot.\n\nIf it still fails, tap Copy log and send it to the developer.':
       'जाँचने लायक बातें:\n• दोनों डिवाइसों पर BeamX का एक ही संस्करण हो।\n• Windows: नए BeamX-windows-setup.exe से दोबारा इंस्टॉल करें, या Windows Defender Firewall में BeamX को Private और Public नेटवर्क के लिए अनुमति दें।\n• दोनों डिवाइसों पर VPN ऐप बंद करें।\n• गेस्ट या ऑफ़िस Wi-Fi अक्सर डिवाइसों को आपस में बात करने से रोकता है: फ़ोन हॉटस्पॉट आज़माएँ।\n\nफिर भी काम न करे, तो लॉग कॉपी करें दबाएँ और इसे डेवलपर को भेजें।',
-  'This BeamX edition can\'t be controlled remotely (it installs without Play Protect blocks). For remote control of this phone, install "BeamX Control" from the Releases page.':
-      'BeamX के इस संस्करण को रिमोट से नियंत्रित नहीं किया जा सकता (यह Play Protect की रुकावट के बिना इंस्टॉल होता है)। इस फ़ोन के रिमोट कंट्रोल के लिए Releases पेज से "BeamX Control" इंस्टॉल करें।',
   'This device can\'t be controlled remotely.':
       'इस डिवाइस को रिमोट से नियंत्रित नहीं किया जा सकता।',
   'This device\'s Internet ID: {id}':
