@@ -177,31 +177,10 @@ class ProfilesScreen extends StatelessWidget {
 }
 
 Future<void> _saveProfile(BuildContext context, SettingsStore store) async {
-  final c = TextEditingController();
   final name = await showDialog<String>(
     context: context,
-    builder: (d) => AlertDialog(
-      title: Text(tr('Save profile')),
-      content: TextField(
-        controller: c,
-        autofocus: true,
-        maxLength: 30,
-        decoration: InputDecoration(hintText: tr('e.g. Work laptop')),
-        onSubmitted: (v) => Navigator.pop(d, v.trim()),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(d),
-          child: Text(tr('Cancel')),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(d, c.text.trim()),
-          child: Text(tr('Save')),
-        ),
-      ],
-    ),
+    builder: (d) => const _ProfileNameDialog(),
   );
-  c.dispose();
   if (name == null || name.isEmpty) return;
   if (StreamProfile.builtIn.any((p) => p.name == name)) {
     if (context.mounted) {
@@ -270,4 +249,46 @@ class _ProfileCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Asks for a profile name. Owns its text controller, so it's disposed
+/// only after the closing animation (disposing it right after showDialog
+/// returned broke the still-visible field).
+class _ProfileNameDialog extends StatefulWidget {
+  const _ProfileNameDialog();
+
+  @override
+  State<_ProfileNameDialog> createState() => _ProfileNameDialogState();
+}
+
+class _ProfileNameDialogState extends State<_ProfileNameDialog> {
+  final _c = TextEditingController();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(tr('Save profile')),
+    content: TextField(
+      controller: _c,
+      autofocus: true,
+      maxLength: 30,
+      decoration: InputDecoration(hintText: tr('e.g. Work laptop')),
+      onSubmitted: (v) => Navigator.pop(context, v.trim()),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(tr('Cancel')),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, _c.text.trim()),
+        child: Text(tr('Save')),
+      ),
+    ],
+  );
 }

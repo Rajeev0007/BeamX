@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import '../../core/diag_log.dart';
@@ -161,23 +162,27 @@ class DataLink implements FileTransferChannel {
     _tickTimer?.cancel();
     _tickTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       _pollClipboard();
-      files.tick();
-      if (++_ticks % 30 == 0) _sendBattery();
+      unawaited(files.tick().catchError((Object _) {}));
+      if (++_ticks % 30 == 0) unawaited(_sendBattery());
     });
-    _sendBattery();
+    unawaited(_sendBattery());
     files.pump();
   }
 
   /// Tells the other device this device's battery level, when it changes.
   Future<void> _sendBattery() async {
-    final b = await Battery.read();
-    if (b == null || b == _sentBattery || _closed) return;
-    _sentBattery = b;
-    await sendJson({
-      't': 'battery',
-      'level': b.percent,
-      'charging': b.charging,
-    });
+    try {
+      final b = await Battery.read();
+      if (b == null || b == _sentBattery || _closed) return;
+      _sentBattery = b;
+      await sendJson({
+        't': 'battery',
+        'level': b.percent,
+        'charging': b.charging,
+      });
+    } catch (_) {
+      // The channel closed meanwhile.
+    }
   }
 
   // ---------- FileTransferChannel ----------
@@ -185,14 +190,29 @@ class DataLink implements FileTransferChannel {
   @override
   bool get isOpen => _dc != null && ready.value && !_closed;
 
+  /// Asks the native side: the cached [RTCDataChannel.bufferedAmount] is
+  /// only updated by events that some platforms never send.
   @override
-  int get bufferedAmount => _dc?.bufferedAmount ?? 0;
+  Future<int> bufferedAmount() async {
+    final dc = _dc;
+    if (dc == null) return 0;
+    try {
+      return await dc.getBufferedAmount();
+    } catch (_) {
+      return dc.bufferedAmount ?? 0;
+    }
+  }
 
   @override
   Future<void> sendJson(Map<String, Object?> m) async {
     final dc = _dc;
-    if (dc == null || !ready.value) return;
-    await dc.send(RTCDataChannelMessage(jsonEncode(m)));
+    if (dc == null || !ready.value || _closed) return;
+    try {
+      await dc.send(RTCDataChannelMessage(jsonEncode(m)));
+    } catch (e) {
+      // Closing underneath us: messages are best effort then.
+      DiagLog.add('data channel send failed: $e');
+    }
   }
 
   @override
@@ -347,6 +367,16 @@ class DataLink implements FileTransferChannel {
 
   Future<void> _pollClipboard() async {
     if (!_clipOut || !ready.value) return;
+    // iPhones ask "Allow paste?" every time an app reads what another app
+    // copied, and Android gives background apps nothing (and shows a
+    // notice on every read). So phones read only while BeamX is in front,
+    // and iPhones only receive.
+    if (AppPlatform.isMobile) {
+      if (defaultTargetPlatform == TargetPlatform.iOS) return;
+      if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return;
+      }
+    }
     try {
       final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
       if (text == null || text.isEmpty || text == _lastClip) return;

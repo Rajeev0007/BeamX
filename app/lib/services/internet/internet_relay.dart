@@ -29,6 +29,11 @@ abstract class InternetRelay {
   void start();
   void stop();
 
+  /// Retries at once if the server connection is down and waiting to
+  /// retry (e.g. the app comes back from the background, where the wait
+  /// may have grown to a minute).
+  void refresh();
+
   /// Rings the device with [internetId]. Throws if it's offline or busy.
   Future<SignalingTransport> dial(String internetId);
 }

@@ -104,37 +104,66 @@ class SettingsStore extends ValueNotifier<BeamSettings> {
     _lastJson = json;
     value = next;
     if (_prefs == null) return; // in memory: nothing to save
-    // Sliders send a change for every pixel; save once they settle.
+    // A single change (a tap) is saved at once. Sliders send a change for
+    // every pixel: while changes keep coming, save once they settle.
+    final now = DateTime.now();
+    final burst = now.difference(_lastChange) < _settle;
+    _lastChange = now;
     _saveTimer?.cancel();
-    _saveTimer = Timer(const Duration(milliseconds: 300), flush);
+    if (burst) {
+      _saveTimer = Timer(_settle, flush);
+    } else {
+      unawaited(flush());
+    }
   }
+
+  static const _settle = Duration(milliseconds: 300);
+  DateTime _lastChange = DateTime.fromMillisecondsSinceEpoch(0);
 
   String? _lastJson;
   String? _savedJson;
   Timer? _saveTimer;
 
   /// Writes pending changes now (also called when the app is paused).
-  void flush() {
+  Future<void> flush() async {
     _saveTimer?.cancel();
     _saveTimer = null;
     final json = _lastJson;
-    if (json == null || json == _savedJson) return;
+    final prefs = _prefs;
+    if (prefs == null || json == null || json == _savedJson) return;
     _savedJson = json;
-    _prefs?.setString(_key, json);
+    try {
+      if (!await prefs.setString(_key, json)) _savedJson = null;
+    } catch (_) {
+      _savedJson = null; // retried on the next save
+    }
   }
 
-  /// The settings as JSON, without the relay password (exports end up in
-  /// chats and notes).
-  String exportJson() =>
-      const JsonEncoder.withIndent('  ')
-          .convert(value.toJson()..remove('turnPassword'));
+  /// Settings that belong to this device and aren't exported or imported:
+  /// the relay password (exports end up in chats and notes), the name (two
+  /// devices with one name get mixed up) and the folder path (it doesn't
+  /// exist on another device).
+  static const _deviceOnly = {'turnPassword', 'deviceName', 'saveFolder'};
 
-  /// Returns false if [json] is not a valid settings export.
+  /// The settings as JSON, without [_deviceOnly] settings.
+  String exportJson() => const JsonEncoder.withIndent('  ')
+      .convert(value.toJson()..removeWhere((k, _) => _deviceOnly.contains(k)));
+
+  /// Applies an export on top of the current settings. Returns false if
+  /// [json] isn't a BeamX settings export (any other JSON on the clipboard
+  /// used to reset every setting).
   bool importJson(String json) {
     try {
       final map = jsonDecode(json);
       if (map is! Map<String, dynamic>) return false;
-      update((_) => BeamSettings.fromJson(map));
+      final known = const BeamSettings().toJson().keys.toSet();
+      if (map.keys.where(known.contains).length < 5) return false;
+      update(
+        (current) => BeamSettings.fromJson({
+          ...current.toJson(),
+          ...map..removeWhere((k, _) => _deviceOnly.contains(k)),
+        }),
+      );
       return true;
     } catch (_) {
       return false;

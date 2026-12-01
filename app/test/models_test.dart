@@ -112,6 +112,60 @@ void main() {
       expect(notified, 1);
       store.dispose();
     });
+
+    test('importing other JSON changes nothing', () {
+      final store = SettingsStore.memory(
+        const BeamSettings(deviceName: 'Desk', port: 50123),
+      );
+      expect(store.importJson('{}'), isFalse);
+      expect(store.importJson('{"name":"app","version":"1.0.0"}'), isFalse);
+      expect(store.importJson('[1,2]'), isFalse);
+      expect(store.importJson('not json'), isFalse);
+      expect(store.value.deviceName, 'Desk');
+      expect(store.value.port, 50123);
+    });
+
+    test('import keeps this device\'s name, folder and relay password', () {
+      final from = SettingsStore.memory(
+        const BeamSettings(
+          deviceName: 'Other PC',
+          saveFolder: r'C:\Users\other',
+          fps: 30,
+          themeStyle: ThemeStyle.midnight,
+        ),
+      );
+      final export = from.exportJson();
+      expect(export.contains('Other PC'), isFalse);
+      expect(export.contains('saveFolder'), isFalse);
+
+      final to = SettingsStore.memory(
+        const BeamSettings(
+          deviceName: 'Phone',
+          saveFolder: '/sdcard/BeamX',
+          turnPassword: 'secret',
+        ),
+      );
+      expect(to.importJson(export), isTrue);
+      expect(to.value.fps, 30);
+      expect(to.value.themeStyle, ThemeStyle.midnight);
+      expect(to.value.deviceName, 'Phone');
+      expect(to.value.saveFolder, '/sdcard/BeamX');
+      expect(to.value.turnPassword, 'secret');
+    });
+
+    test('an imported server must be an encrypted address', () {
+      expect(
+        BeamSettings.fromJson({'signalingServer': 'ws://evil.example'})
+            .signalingServer,
+        '',
+      );
+      expect(
+        BeamSettings.fromJson({
+          'signalingServer': 'wss://1-2-3-4.sslip.io/beamx',
+        }).signalingServer,
+        'wss://1-2-3-4.sslip.io/beamx',
+      );
+    });
   });
 
   group('StreamQuality', () {

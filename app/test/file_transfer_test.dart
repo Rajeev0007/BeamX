@@ -20,7 +20,7 @@ class _Pipe implements FileTransferChannel {
   bool get isOpen => open;
 
   @override
-  int get bufferedAmount => 0;
+  Future<int> bufferedAmount() async => 0;
 
   // Like the real data channel, sending doesn't wait for the other side to
   // handle the message, and messages arrive in order.
@@ -124,6 +124,37 @@ void main() {
     final item = received.items.single;
     expect(item.status, TransferStatus.done);
     expect(await File(item.path!).readAsBytes(), await source.readAsBytes());
+  });
+
+  test('several files in a row are all received', () async {
+    final sender = sender0();
+    final receiver = receiver0(_Answer(() async => true));
+    toReceiver.other = receiver;
+    toSender.other = sender;
+    final paths = <String>[];
+    for (var i = 0; i < 4; i++) {
+      final f = File('${tmp.path}/file$i.bin');
+      await f.writeAsBytes(List.generate(64 * 1024 + i, (j) => (j + i) % 256));
+      paths.add(f.path);
+    }
+
+    sender.sendPaths(paths);
+    await waitUntil(
+      () =>
+          sent.items.length == 4 &&
+          sent.items.every((t) => t.status != TransferStatus.active) &&
+          sent.items.every((t) => t.status != TransferStatus.waiting),
+    );
+    expect(sent.items.map((t) => t.status), everyElement(TransferStatus.done));
+    expect(received.items, hasLength(4));
+    for (var i = 0; i < 4; i++) {
+      final got = received.items.firstWhere((t) => t.name == 'file$i.bin');
+      expect(got.status, TransferStatus.done);
+      expect(
+        await File(got.path!).readAsBytes(),
+        await File(paths[i]).readAsBytes(),
+      );
+    }
   });
 
   test('a declined file is not saved', () async {
@@ -253,6 +284,30 @@ void main() {
     test('drops leading dots and handles empty names', () {
       expect(FileTransfer.safeFileName('.bashrc'), 'bashrc');
       expect(FileTransfer.safeFileName('...'), 'file');
+    });
+    test('removes invisible direction marks', () {
+      // Would display as "invoiceexe.pdf".
+      expect(
+        FileTransfer.safeFileName('invoice\u202Efdp.exe'),
+        'invoicefdp.exe',
+      );
+    });
+    test('avoids names Windows reserves', () {
+      expect(FileTransfer.safeFileName('CON'), '_CON');
+      expect(FileTransfer.safeFileName('nul.txt'), '_nul.txt');
+      expect(FileTransfer.safeFileName('com1.log'), '_com1.log');
+      expect(FileTransfer.safeFileName('console.txt'), 'console.txt');
+      expect(FileTransfer.safeFileName('report. '), 'report');
+    });
+    test('never cuts an emoji in half', () {
+      final n = FileTransfer.safeFileName('${'😀' * 130}.png');
+      expect(n.endsWith('.png'), isTrue);
+      expect(
+        n.runes.every(
+          (r) => r == 0x1F600 || '.png'.contains(String.fromCharCode(r)),
+        ),
+        isTrue,
+      );
     });
     test('shortens long names but keeps the extension', () {
       final n = FileTransfer.safeFileName('${'x' * 200}.pdf');

@@ -144,13 +144,17 @@ class BeamSession extends ChangeNotifier {
   ) {
     final c = Completer<RTCPeerConnection>();
     _pcLock = _pcLock.then((_) async {
+      final creating = createPeerConnection(config);
       try {
         // A creation that never returns must not block every later session.
-        c.complete(
-          await createPeerConnection(config)
-              .timeout(const Duration(seconds: 15)),
-        );
+        c.complete(await creating.timeout(const Duration(seconds: 15)));
       } catch (e, st) {
+        // If it does arrive late, nobody uses it: close it.
+        if (e is TimeoutException) {
+          unawaited(
+            creating.then((pc) => pc.close()).catchError((Object _) {}),
+          );
+        }
         c.completeError(e, st);
       }
     });
@@ -235,44 +239,59 @@ class BeamSession extends ChangeNotifier {
   static bool get _recordsWithFfmpeg => Platform.isWindows || Platform.isLinux;
 
   bool get canCapture => !isSharer && _remoteVideo != null;
-  bool get recording => _recorder != null || _frameRecorder != null;
+  bool get recording =>
+      _recorder != null || _frameRecorder != null || _recordingStarting;
+
+  /// Set while a recording is starting, so a second tap can't start
+  /// another one.
+  bool _recordingStarting = false;
 
   /// Viewer: saves the current picture as a PNG. Returns the file path.
   Future<String> screenshot() async {
     final track = _remoteVideo;
     if (track == null) throw StateError(tr('No video yet'));
-    final bytes = await track.captureFrame();
+    final bytes = (await track.captureFrame()).asUint8List();
+    // Some platforms give a JPEG: name the file after what it really is.
+    final jpeg = bytes.length > 2 && bytes[0] == 0xFF && bytes[1] == 0xD8;
     final file = await SaveLocation.uniqueFile(
       await SaveLocation.dir(custom: link.saveFolder),
-      SaveLocation.timestamped(peerName, 'png'),
+      SaveLocation.timestamped(peerName, jpeg ? 'jpg' : 'png'),
     );
-    await file.writeAsBytes(bytes.asUint8List(), flush: true);
+    await file.writeAsBytes(bytes, flush: true);
     return file.path;
   }
 
   /// Viewer: starts recording the stream to MP4 (with sound on Android).
   Future<void> startRecording() async {
     final track = _remoteVideo;
-    if (track == null || recording) return;
-    final file = await SaveLocation.uniqueFile(
-      await SaveLocation.dir(custom: link.saveFolder),
-      SaveLocation.timestamped(peerName, 'mp4'),
-    );
-    if (_recordsWithFfmpeg) {
-      _frameRecorder = await FrameRecorder.start(track, file.path);
-    } else {
-      final r = MediaRecorder();
-      await r.start(
-        file.path,
-        videoTrack: track,
-        audioChannel: Platform.isAndroid && receivingAudio
-            ? RecorderAudioChannel.OUTPUT
-            : null,
-      );
-      _recorder = r;
-    }
-    _recordingPath = file.path;
+    if (track == null || recording || phase == SessionPhase.ended) return;
+    _recordingStarting = true;
     notifyListeners();
+    try {
+      final file = await SaveLocation.uniqueFile(
+        await SaveLocation.dir(custom: link.saveFolder),
+        SaveLocation.timestamped(peerName, 'mp4'),
+      );
+      _recordingPath = file.path;
+      if (_recordsWithFfmpeg) {
+        _frameRecorder = await FrameRecorder.start(track, file.path);
+      } else {
+        final r = MediaRecorder();
+        await r.start(
+          file.path,
+          videoTrack: track,
+          audioChannel: Platform.isAndroid && receivingAudio
+              ? RecorderAudioChannel.OUTPUT
+              : null,
+        );
+        _recorder = r;
+      }
+    } finally {
+      _recordingStarting = false;
+      notifyListeners();
+    }
+    // The session ended while the recorder was starting: save and stop.
+    if (phase == SessionPhase.ended) await stopRecording();
   }
 
   /// Viewer: stops recording. Returns the saved file path.
@@ -368,6 +387,7 @@ class BeamSession extends ChangeNotifier {
     try {
       DiagLog.add('step: ${isSharer ? 'sharer' : 'viewer'} session starting');
       await renderer.initialize().timeout(const Duration(seconds: 10));
+      if (_over) return;
       DiagLog.add('step: renderer ready');
       final pc = await _createPeerConnectionSerialized(<String, dynamic>{
         // Local network: none, so no outside server is contacted.
@@ -379,6 +399,11 @@ class BeamSession extends ChangeNotifier {
         'bundlePolicy': 'max-bundle',
         'rtcpMuxPolicy': 'require',
       });
+      // Ended while it was being created (e.g. the other side gave up).
+      if (_over) {
+        await _quietly(pc.close);
+        return;
+      }
       _pc = pc;
       DiagLog.add('step: peer connection created');
 
@@ -470,10 +495,12 @@ class BeamSession extends ChangeNotifier {
 
       if (isSharer) {
         await _startSharing(pc);
+        if (_over) return;
         // If the video never connects (blocked network, crashed peer),
         // don't leave both devices waiting for ever.
         _watch(_connectBudget, couldNotConnect);
       }
+      if (_over) return;
       _statsTimer = Timer.periodic(
         const Duration(seconds: 1),
         (_) => _pollStats(),
@@ -503,6 +530,16 @@ class BeamSession extends ChangeNotifier {
       fps: _quality.fps,
       audio: _quality.audio,
     ).timeout(_startBudget);
+    // Ended while someone was still answering the capture prompt: stop the
+    // capture that has just started, or the screen keeps being recorded.
+    if (_over) {
+      for (final t in capture.stream.getTracks()) {
+        await _quietly(t.stop);
+      }
+      await _quietly(capture.stream.dispose);
+      await _quietly(ScreenCapture.stopService);
+      return;
+    }
     _captureStarted = true;
     notifyListeners();
     // Phones capture their whole display: use its size for the very first
@@ -598,7 +635,9 @@ class BeamSession extends ChangeNotifier {
 
   /// The network dropped. Keep the session for [_grace] while WebRTC
   /// reconnects; on failure the sharing side also restarts ICE so a new
-  /// network path (e.g. Wi-Fi → mobile data) can be found.
+  /// network path can be found. That needs the setup connection, so it
+  /// helps with short drops and changed routes, not with a device moving
+  /// to a different network (its setup connection drops too).
   void _interrupted({required bool restart}) {
     if (phase == SessionPhase.ended) return;
     if (!_everConnected) {
@@ -613,17 +652,26 @@ class BeamSession extends ChangeNotifier {
     // Don't leave a finger or button pressed for the whole reconnect time.
     if (isSharer) unawaited(link.releaseInput());
     if (restart && isSharer && _restartTimer == null) {
-      unawaited(_restartIce());
+      _queueRestart();
       // The first restart can be lost with the network; keep trying.
       _restartTimer = Timer.periodic(
         const Duration(seconds: 5),
-        (_) => unawaited(_restartIce()),
+        (_) => _queueRestart(),
       );
     }
   }
 
+  /// Queued with the incoming messages, so a restart offer never overlaps
+  /// another offer or the handling of an answer.
+  void _queueRestart() {
+    _messageChain = _messageChain
+        .then((_) => _restartIce())
+        .catchError((Object _) {});
+  }
+
   Future<void> _restartIce() async {
     final pc = _pc;
+    if (_over) return;
     if (pc == null || _channel.isClosed) {
       DiagLog.add('ice restart skipped: setup connection closed');
       return;
@@ -884,6 +932,8 @@ class BeamSession extends ChangeNotifier {
       // Stats are best-effort.
     }
   }
+
+  bool get _over => phase == SessionPhase.ended;
 
   void _setPhase(SessionPhase p) {
     if (phase == p || phase == SessionPhase.ended) return;

@@ -16,6 +16,7 @@
 //   TURN_URLS    comma-separated TURN URLs, e.g. turn:1.2.3.4:3478?transport=udp
 //   TURN_SECRET  shared secret configured in coturn (static-auth-secret)
 //   STUN_URLS    comma-separated STUN URLs (default: TURN host as STUN)
+//   MAX_NEW_IDS_PER_HOUR  new devices one IP address may register per hour (60)
 
 import { createServer } from 'node:http';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
@@ -34,17 +35,55 @@ const MAX_MSGS_PER_SECOND = 200;
 const MAX_CONNECTIONS_PER_IP = 20;
 const TURN_TTL_SECONDS = 12 * 3600;
 const PROTOCOL = 1;
+/**
+ * New IDs one address may register per hour. A device registers once and
+ * keeps its ID, so this only limits someone filling the server with fake
+ * IDs; it's generous because many people can share one mobile-network
+ * address.
+ */
+const MAX_NEW_IDS_PER_IP_PER_HOUR = Number(process.env.MAX_NEW_IDS_PER_HOUR ?? 60);
+/** IDs not seen for this long are forgotten (and can be registered again). */
+const REGISTRATION_EXPIRY_DAYS = 180;
+/** A receiver this far behind is dropped instead of filling the memory. */
+const MAX_QUEUED_BYTES = 1024 * 1024;
 
 // ---------- Device registrations (who owns which ID) ----------
 
 mkdirSync(DATA_DIR, { recursive: true });
 const REG_FILE = join(DATA_DIR, 'registrations.json');
-/** @type {Record<string, string>} device id -> sha256(registration key) */
-let registrations = {};
+const today = () => Math.floor(Date.now() / 86400000);
+
+/**
+ * device id -> { k: sha256(registration key) as hex, d: day last seen }.
+ * Older servers saved only the key hash; those entries are read too.
+ * Anything malformed in the file is skipped rather than crashing later.
+ * @type {Map<string, {k: string, d: number}>}
+ */
+const registrations = new Map();
 try {
-  registrations = JSON.parse(readFileSync(REG_FILE, 'utf8'));
+  const saved = JSON.parse(readFileSync(REG_FILE, 'utf8'));
+  if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+    for (const [id, v] of Object.entries(saved)) {
+      const k = typeof v === 'string' ? v : v?.k;
+      const d = typeof v === 'object' && Number.isInteger(v?.d) ? v.d : today();
+      if (/^[0-9a-f]{32}$/.test(id) && typeof k === 'string' && /^[0-9a-f]{64}$/.test(k)) {
+        registrations.set(id, { k, d });
+      }
+    }
+  }
 } catch {
-  registrations = {};
+  // No file yet, or unreadable: start empty.
+}
+function expireRegistrations() {
+  const oldest = today() - REGISTRATION_EXPIRY_DAYS;
+  let removed = 0;
+  for (const [id, r] of registrations) {
+    if (r.d < oldest) {
+      registrations.delete(id);
+      removed++;
+    }
+  }
+  if (removed) saveRegistrations();
 }
 let saveTimer = null;
 function saveRegistrations() {
@@ -54,7 +93,7 @@ function saveRegistrations() {
     // server; registrations stay in memory and are saved next time.
     try {
       const tmp = REG_FILE + '.tmp';
-      writeFileSync(tmp, JSON.stringify(registrations));
+      writeFileSync(tmp, JSON.stringify(Object.fromEntries(registrations)));
       renameSync(tmp, REG_FILE);
     } catch (e) {
       console.error(`Could not save registrations to ${REG_FILE}: ${e.message}`);
@@ -139,14 +178,28 @@ class Socket {
 
   #frame(op, payload) {
     if (this.closed) return;
+    // Someone who stops reading would otherwise make the server buffer
+    // everything sent to them.
+    if (this.sock.writableLength > MAX_QUEUED_BYTES) {
+      this.sock.destroy();
+      return this.#finish();
+    }
     const len = payload.length;
-    const head = len < 126 ? Buffer.from([0x80 | op, len]) : Buffer.from([0x80 | op, 126, len >> 8, len & 0xff]);
+    let head;
+    if (len < 126) head = Buffer.from([0x80 | op, len]);
+    else if (len <= 0xffff) head = Buffer.from([0x80 | op, 126, len >> 8, len & 0xff]);
+    else {
+      // A 64 KB message plus the relay envelope can be just over 0xffff.
+      head = Buffer.alloc(10);
+      head[0] = 0x80 | op;
+      head[1] = 127;
+      head.writeBigUInt64BE(BigInt(len), 2);
+    }
     this.sock.write(Buffer.concat([head, payload]));
   }
 
   send(obj) {
-    const p = Buffer.from(JSON.stringify(obj), 'utf8');
-    if (p.length <= 0xffff) this.#frame(0x1, p);
+    this.#frame(0x1, Buffer.from(JSON.stringify(obj), 'utf8'));
   }
 
   ping() {
@@ -226,12 +279,16 @@ function handle(dev, raw) {
     if (typeof key !== 'string' || !/^[0-9a-f]{64}$/.test(key)) return dev.ws.close(1008, 'bad key');
     // The first device to register an ID owns it (trust on first use).
     const keyHash = sha256(key).toString('hex');
-    const known = registrations[id];
-    if (known && !timingSafeEqual(Buffer.from(known, 'hex'), Buffer.from(keyHash, 'hex'))) {
+    const known = registrations.get(id);
+    if (known && !timingSafeEqual(Buffer.from(known.k, 'hex'), Buffer.from(keyHash, 'hex'))) {
       return dev.ws.close(1008, 'This ID belongs to another device');
     }
     if (!known) {
-      registrations[id] = keyHash;
+      if (!allowNewId(dev.ws.ip)) return dev.ws.close(1008, 'Too many new devices from this address, try later');
+      registrations.set(id, { k: keyHash, d: today() });
+      saveRegistrations();
+    } else if (known.d !== today()) {
+      known.d = today();
       saveRegistrations();
     }
     const shortId = shortIdFor(id);
@@ -259,8 +316,10 @@ function handle(dev, raw) {
       sessions.set(sid, { a: dev, b: target });
       dev.sids.add(sid);
       target.sids.add(sid);
-      target.ws.send({ t: 'ring', sid, from: dev.shortId });
-      return dev.ws.send({ t: 'ringing', sid });
+      // Fresh TURN passwords with every call: the ones sent on connecting
+      // expire after TURN_TTL_SECONDS, and apps stay connected for days.
+      target.ws.send({ t: 'ring', sid, from: dev.shortId, ice: iceServersFor(target.id) });
+      return dev.ws.send({ t: 'ringing', sid, ice: iceServersFor(dev.id) });
     }
     case 'relay': {
       const s = sessions.get(sid);
@@ -285,7 +344,22 @@ const server = createServer((req, res) => {
   res.end();
 });
 
+/** address -> { start, n }: new registrations in the current hour. */
+const newIds = new Map();
+function allowNewId(ip) {
+  const now = Date.now();
+  const e = newIds.get(ip);
+  if (!e || now - e.start > 3600000) {
+    newIds.set(ip, { start: now, n: 1 });
+    return true;
+  }
+  return ++e.n <= MAX_NEW_IDS_PER_IP_PER_HOUR;
+}
+
 server.on('upgrade', (req, sock) => {
+  // First: a connection reset before or while it's refused must not
+  // become an unhandled 'error' that stops the whole server.
+  sock.on('error', () => sock.destroy());
   const ip = (req.headers['x-forwarded-for']?.split(',')[0] ?? req.socket.remoteAddress ?? '').trim();
   const key = req.headers['sec-websocket-key'];
   const n = (connectionsPerIp.get(ip) ?? 0) + 1;
@@ -326,7 +400,17 @@ setInterval(() => {
   }
 }, 20000).unref();
 
+// Housekeeping once an hour: old registrations and rate-limit entries.
+setInterval(() => {
+  expireRegistrations();
+  const now = Date.now();
+  for (const [ip, e] of newIds) if (now - e.start > 3600000) newIds.delete(ip);
+}, 3600000).unref();
+
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
+  expireRegistrations();
+  // Log and keep serving: one bad connection must not take everyone offline.
+  process.on('uncaughtException', (e) => console.error('Unexpected error:', e));
   server.listen(PORT, () => console.log(`BeamX relay listening on :${PORT}`));
 }
 

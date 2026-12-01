@@ -17,7 +17,7 @@ abstract class FileTransferChannel {
   bool get isOpen;
 
   /// Bytes queued for sending but not sent yet.
-  int get bufferedAmount;
+  Future<int> bufferedAmount();
 
   Future<void> sendJson(Map<String, Object?> message);
   Future<void> sendBinary(Uint8List data);
@@ -176,6 +176,7 @@ class FileTransfer {
     _transfers.changed();
     try {
       var lastUi = DateTime.now();
+      var chunks = 0;
       await for (final chunk in f.read()) {
         final data = chunk is Uint8List ? chunk : Uint8List.fromList(chunk);
         for (var o = 0; o < data.length; o += _chunk) {
@@ -186,7 +187,9 @@ class FileTransfer {
             throw StateError(tr('Cancelled by {name}', {'name': peerName}));
           }
           final end = o + _chunk > data.length ? data.length : o + _chunk;
-          await _waitForBuffer();
+          // Asking for the queue size is a call into the native side, so
+          // only every 128 KB (well under the 1 MB limit).
+          if (++chunks % 8 == 0) await _waitForBuffer();
           await _channel.sendBinary(Uint8List.sublistView(data, o, end));
           item.transferred += end - o;
           if (DateTime.now().difference(lastUi).inMilliseconds > 200) {
@@ -212,13 +215,36 @@ class FileTransfer {
 
   /// Keeps the send buffer small so memory use stays low and the video
   /// isn't starved.
+  /// Sending on regardless would let the queue grow until WebRTC closes
+  /// the data channel (about 16 MB), which ends files, clipboard and
+  /// control for the whole session; so a link that stays stuck fails the
+  /// file instead.
   Future<void> _waitForBuffer() async {
     var waited = 0;
-    while (_channel.bufferedAmount > _maxBuffered && waited < 30000) {
+    while (await _channel.bufferedAmount() > _maxBuffered) {
+      if (waited >= 30000) throw StateError(msg('The connection is too slow'));
       await Future<void>.delayed(const Duration(milliseconds: 20));
       waited += 20;
     }
   }
+
+  /// Receiving steps run one after another: writing a chunk, finishing a
+  /// file and starting the next one. Data channel messages are handled
+  /// without waiting for the previous one, so without this the next file's
+  /// offer could arrive while the last file was still being written, and
+  /// was declined.
+  Future<void> _rx = Future.value();
+
+  Future<T> _serial<T>(Future<T> Function() step) {
+    final r = _rx.then((_) => step());
+    _rx = r.then((_) {}, onError: (Object _) {});
+    return r;
+  }
+
+  /// Bytes written since the last flush. The file is flushed every few MB,
+  /// so a fast network and a slow disk can't fill the memory.
+  int _unflushed = 0;
+  static const _flushEvery = 4 * 1024 * 1024;
 
   // ---------- Receiving ----------
 
@@ -231,7 +257,7 @@ class FileTransfer {
         final id = m['id'];
         if (id is String) _answers.remove(id)?.complete(m['ok'] == true);
       case 'file-done':
-        await _onFileDone(m['id']);
+        await _serial(() => _onFileDone(m['id']));
       case 'file-cancel':
         final id = m['id'], reason = m['reason'];
         final text = reason is String
@@ -243,7 +269,9 @@ class FileTransfer {
         // The receiver gave up on the file we're sending: stop sending.
         if (id is String && id == _outgoing?.id) _outgoingCancelled = id;
         // Only cancel the transfer the message is about.
-        if (id == null || id == _incoming?.id) await _failIncoming(text);
+        await _serial(() async {
+          if (id == null || id == _incoming?.id) await _failIncoming(text);
+        });
       default:
         return false;
     }
@@ -255,17 +283,24 @@ class FileTransfer {
     if (id is! String || id.length > 32 || name is! String || size is! int) {
       return;
     }
-    // One file at a time: a second offer while one is being asked about or
+    // Checked after the previous file has been completely written. One
+    // file at a time: a second offer while one is being asked about or
     // received would mix up the two files.
-    if (size < 0 ||
-        size > maxFileSize ||
-        _incoming != null ||
-        _offerId != null) {
+    final busy = await _serial(() async {
+      if (size < 0 ||
+          size > maxFileSize ||
+          _incoming != null ||
+          _offerId != null) {
+        return true;
+      }
+      _offerId = id; // claimed here, before the next offer is checked
+      return false;
+    });
+    if (busy) {
       await _channel.sendJson({'t': 'file-answer', 'id': id, 'ok': false});
       return;
     }
     final safe = safeFileName(name);
-    _offerId = id;
     final ok = await _prompts.confirmIncomingFile(
       from: peerName,
       name: safe,
@@ -281,8 +316,25 @@ class FileTransfer {
     try {
       final dir = await SaveLocation.dir(custom: _saveFolder());
       final file = await SaveLocation.uniqueFile(dir, safe);
-      _sink = file.openWrite();
+      final sink = file.openWrite();
+      _sink = sink;
       _file = file;
+      _unflushed = 0;
+      // A write that fails (disk full, folder removed) shows up here.
+      unawaited(
+        sink.done.then<void>(
+          (_) {},
+          onError: (Object e) => _serial(() async {
+            if (_incoming?.id != id) return;
+            await _channel.sendJson({
+              't': 'file-cancel',
+              'id': id,
+              'reason': msg('Could not save the file'),
+            });
+            await _failIncoming(msg('Could not save the file'));
+          }),
+        ),
+      );
       final item =
           TransferItem(
               id: id,
@@ -303,7 +355,9 @@ class FileTransfer {
   }
 
   /// Handles a binary message: the next part of the incoming file.
-  Future<void> handleChunk(Uint8List data) async {
+  Future<void> handleChunk(Uint8List data) => _serial(() => _onChunk(data));
+
+  Future<void> _onChunk(Uint8List data) async {
     final item = _incoming;
     final sink = _sink;
     if (item == null || sink == null) return;
@@ -318,6 +372,16 @@ class FileTransfer {
     }
     sink.add(data);
     item.transferred += data.length;
+    _unflushed += data.length;
+    if (_unflushed >= _flushEvery) {
+      _unflushed = 0;
+      try {
+        await sink.flush();
+      } catch (_) {
+        await _failIncoming(msg('Could not save the file'));
+        return;
+      }
+    }
     _incomingActivity = DateTime.now();
     if (DateTime.now().difference(_lastRecvUi).inMilliseconds > 200) {
       _lastRecvUi = DateTime.now();
@@ -326,7 +390,7 @@ class FileTransfer {
   }
 
   /// Call about once a second: gives up an incoming file that stopped.
-  Future<void> tick() async {
+  Future<void> tick() => _serial(() async {
     final item = _incoming;
     if (item != null &&
         DateTime.now().difference(_incomingActivity) > _incomingTimeout) {
@@ -337,7 +401,7 @@ class FileTransfer {
       });
       await _failIncoming(msg('The sender stopped sending'));
     }
-  }
+  });
 
   Future<void> _onFileDone(Object? id) async {
     final item = _incoming;
@@ -346,11 +410,22 @@ class FileTransfer {
       await _failIncoming(msg('File is incomplete'));
       return;
     }
-    await _sink?.flush();
-    await _sink?.close();
+    final sink = _sink, file = _file;
     _sink = null;
     _file = null;
     _incoming = null;
+    try {
+      await sink?.flush();
+      await sink?.close();
+    } catch (_) {
+      // Disk full or the folder went away: don't leave half a file.
+      try {
+        await file?.delete();
+      } catch (_) {}
+      item.path = null;
+      _finish(item, TransferStatus.failed, msg('Could not save the file'));
+      return;
+    }
     _finish(item, TransferStatus.done, null);
   }
 
@@ -358,12 +433,17 @@ class FileTransfer {
     final item = _incoming;
     if (item == null) return;
     _incoming = null;
-    try {
-      await _sink?.close();
-      await _file?.delete();
-    } catch (_) {}
+    final sink = _sink, file = _file;
     _sink = null;
     _file = null;
+    // Separately: a sink that failed to close must not keep the partial
+    // file.
+    try {
+      await sink?.close();
+    } catch (_) {}
+    try {
+      await file?.delete();
+    } catch (_) {}
     item.path = null;
     _finish(item, TransferStatus.failed, reason);
   }
@@ -378,12 +458,31 @@ class FileTransfer {
   /// characters.
   static String safeFileName(String name) {
     var n = name.split(RegExp(r'[\\/]')).last;
+    // Invisible direction marks could make "photo\u202Egpj.exe" look like
+    // "photoexe.jpg".
+    n = n.replaceAll(
+      RegExp(r'[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]'),
+      '',
+    );
     n = n.replaceAll(RegExp(r'[\u0000-\u001F\u007F<>:"|?*]'), '_').trim();
     n = n.replaceAll(RegExp(r'^[.\s]+'), '');
-    if (n.length > 120) {
+    // Windows refuses names ending in a dot or space.
+    n = n.replaceAll(RegExp(r'[.\s]+$'), '');
+    if (n.runes.length > 120) {
       final dot = n.lastIndexOf('.');
       final ext = dot > 0 && n.length - dot <= 10 ? n.substring(dot) : '';
-      n = n.substring(0, 120 - ext.length) + ext;
+      // By characters, so an emoji is never cut in half.
+      final stem = String.fromCharCodes(
+        n.substring(0, n.length - ext.length).runes.take(120 - ext.length),
+      );
+      n = stem + ext;
+    }
+    // Names Windows reserves for devices, with or without an extension.
+    if (RegExp(
+      r'^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)',
+      caseSensitive: false,
+    ).hasMatch(n)) {
+      n = '_$n';
     }
     return n.isEmpty ? 'file' : n;
   }
@@ -410,7 +509,7 @@ class FileTransfer {
     _queue.clear();
     final out = _outgoing;
     if (out != null) _finish(out, TransferStatus.failed, msg('Disconnected'));
-    await _failIncoming(msg('Disconnected'));
+    await _serial(() => _failIncoming(msg('Disconnected')));
   }
 }
 

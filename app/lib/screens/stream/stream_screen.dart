@@ -331,24 +331,42 @@ class _StreamScreenState extends State<StreamScreen> {
                       right: 0,
                       child: SharingPill(),
                     ),
+                  // Sharer: under the centred pill, one below the other, so
+                  // they can't cover each other on a narrow phone.
                   if (s.isSharer)
                     Positioned(
                       top: 64,
                       left: 16,
                       right: 16,
-                      child: ControlProblemBanner(session: s),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          ControlProblemBanner(session: s),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            alignment: WrapAlignment.end,
+                            children: [
+                              BatteryChip(battery: s.link.peerBattery),
+                              if (showStats) StatsOverlay(session: s),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  if (showStats)
+                  if (showStats && !s.isSharer)
                     Positioned(
-                      top: s.isSharer ? 64 : 16,
+                      top: 16,
                       right: 16,
                       child: StatsOverlay(session: s),
                     ),
-                  Positioned(
-                    top: 16,
-                    left: 16,
-                    child: BatteryChip(battery: s.link.peerBattery),
-                  ),
+                  if (!s.isSharer)
+                    Positioned(
+                      top: 16,
+                      left: 16,
+                      child: BatteryChip(battery: s.link.peerBattery),
+                    ),
                   if (_gamepad && !s.isSharer)
                     Positioned.fill(
                       child: GamepadOverlay(
@@ -446,12 +464,17 @@ class _StreamScreenState extends State<StreamScreen> {
 
   Widget _sharerView(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    // A phone in landscape: less padding, so the text fits.
+    final short = MediaQuery.sizeOf(context).height < 520;
     return Center(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(32, 80, 32, 120),
+        padding: short
+            ? const EdgeInsets.fromLTRB(24, 56, 24, 88)
+            : const EdgeInsets.fromLTRB(32, 80, 32, 120),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // Shrinks first when space is short.
             Flexible(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(

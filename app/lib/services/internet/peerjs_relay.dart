@@ -318,6 +318,8 @@ class PeerJsRelay implements InternetRelay {
     if (sid is! String || !RegExp(r'^[0-9a-f]{16}$').hasMatch(sid)) return;
     switch (p['k']) {
       case 'dial':
+        // A repeated dial must not replace the session it started.
+        if (_sessions.containsKey(sid)) return;
         if (_sessions.length >= 4) {
           _send(from, {'k': 'hangup', 'sid': sid, 'reason': 'busy'});
           return;
@@ -395,6 +397,15 @@ class PeerJsRelay implements InternetRelay {
       throw SignalingException(error);
     }
     return t;
+  }
+
+  @override
+  void refresh() {
+    if (_stopped || _ws != null) return;
+    if (status.value.state == RelayState.connecting) return;
+    _retry?.cancel();
+    _attempt = 0;
+    _connect();
   }
 
   @override

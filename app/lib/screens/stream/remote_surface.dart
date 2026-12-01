@@ -305,7 +305,9 @@ class _RemoteSurfaceState extends State<RemoteSurface> {
     if (_isTouch(e)) return _touchUp(e);
     final b = _buttonForPointer.remove(e.pointer);
     if (b == null) return;
-    final p = _norm(e.localPosition);
+    // Always release: if the video size is briefly unknown (a resize or
+    // reconnect), use the last position rather than leave the button held.
+    final p = _norm(e.localPosition) ?? _lastPointer;
     if (p != null) _send({'e': 'up', 'b': b, 'x': p.dx, 'y': p.dy});
   }
 

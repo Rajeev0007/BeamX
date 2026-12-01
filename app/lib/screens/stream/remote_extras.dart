@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -111,116 +113,130 @@ class GamepadOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final map = gamepadLayouts[layout] ?? gamepadLayouts['arrows']!;
-    Widget key(String name, {IconData? icon, double size = 72, Color? color}) =>
-        _HoldButton(
-          link: link,
-          keyName: map[name]!,
-          size: size,
-          color: color,
-          child: icon != null
-              ? Icon(icon, color: Colors.white, size: size * 0.5)
-              : Text(
-                  name,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: size * 0.3,
-                    fontWeight: FontWeight.w700,
-                  ),
+    // The two button clusters, sized so they fit side by side on a narrow
+    // portrait phone (72 px buttons need 480 px).
+    var cluster = 216.0;
+    Widget key(String name, {IconData? icon, double? size, Color? color}) {
+      final s = size ?? cluster / 3;
+      return _HoldButton(
+        link: link,
+        keyName: map[name]!,
+        size: s,
+        color: color,
+        child: icon != null
+            ? Icon(icon, color: Colors.white, size: s * 0.5)
+            : Text(
+                name,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: s * 0.3,
+                  fontWeight: FontWeight.w700,
                 ),
-        );
+              ),
+      );
+    }
 
     return ColoredBox(
       color: Colors.black.withValues(alpha: 0.25),
       child: SafeArea(
-        child: Stack(
-          children: [
-            Positioned(
-              left: 24,
-              bottom: 24,
-              child: SizedBox(
-                width: 216,
-                height: 216,
-                child: Stack(
-                  children: [
-                    Align(
-                      alignment: Alignment.topCenter,
-                      child: key('up', icon: Icons.arrow_drop_up_rounded),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            cluster = math.max(132, math.min(216, (box.maxWidth - 72) / 2));
+            return Stack(
+              children: [
+                Positioned(
+                  left: 24,
+                  // Above the key hint line.
+                  bottom: 32,
+                  child: SizedBox(
+                    width: cluster,
+                    height: cluster,
+                    child: Stack(
+                      children: [
+                        Align(
+                          alignment: Alignment.topCenter,
+                          child: key('up', icon: Icons.arrow_drop_up_rounded),
+                        ),
+                        Align(
+                          alignment: Alignment.bottomCenter,
+                          child: key(
+                            'down',
+                            icon: Icons.arrow_drop_down_rounded,
+                          ),
+                        ),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: key('left', icon: Icons.arrow_left_rounded),
+                        ),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: key('right', icon: Icons.arrow_right_rounded),
+                        ),
+                      ],
                     ),
-                    Align(
-                      alignment: Alignment.bottomCenter,
-                      child: key('down', icon: Icons.arrow_drop_down_rounded),
-                    ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: key('left', icon: Icons.arrow_left_rounded),
-                    ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: key('right', icon: Icons.arrow_right_rounded),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Positioned(
-              right: 24,
-              bottom: 24,
-              child: SizedBox(
-                width: 216,
-                height: 216,
-                child: Stack(
-                  children: [
-                    Align(
-                      alignment: Alignment.topCenter,
-                      child: key('Y', color: Colors.amber),
-                    ),
-                    Align(
-                      alignment: Alignment.bottomCenter,
-                      child: key('A', color: Colors.green),
-                    ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: key('X', color: Colors.blue),
-                    ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: key('B', color: Colors.red),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Positioned(
-              top: 16,
-              left: 0,
-              right: 0,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  key('Select', size: 56),
-                  const SizedBox(width: 16),
-                  key('Start', size: 56),
-                  const SizedBox(width: 16),
-                  IconButton.filled(
-                    tooltip: tr('Close gamepad'),
-                    onPressed: onClose,
-                    icon: const Icon(Icons.close_rounded),
                   ),
-                ],
-              ),
-            ),
-            Positioned(
-              bottom: 8,
-              left: 0,
-              right: 0,
-              child: Text(
-                'A ${map['A']} · B ${map['B']} · X ${map['X']} · Y ${map['Y']}'
-                ' · pad ${map['up']}/${map['left']}/${map['down']}/${map['right']}',
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70, fontSize: 12),
-              ),
-            ),
-          ],
+                ),
+                Positioned(
+                  right: 24,
+                  bottom: 32,
+                  child: SizedBox(
+                    width: cluster,
+                    height: cluster,
+                    child: Stack(
+                      children: [
+                        Align(
+                          alignment: Alignment.topCenter,
+                          child: key('Y', color: Colors.amber),
+                        ),
+                        Align(
+                          alignment: Alignment.bottomCenter,
+                          child: key('A', color: Colors.green),
+                        ),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: key('X', color: Colors.blue),
+                        ),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: key('B', color: Colors.red),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 16,
+                  left: 0,
+                  right: 0,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      key('Select', size: 56),
+                      const SizedBox(width: 16),
+                      key('Start', size: 56),
+                      const SizedBox(width: 16),
+                      IconButton.filled(
+                        tooltip: tr('Close gamepad'),
+                        onPressed: onClose,
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ],
+                  ),
+                ),
+                Positioned(
+                  bottom: 8,
+                  left: 0,
+                  right: 0,
+                  child: Text(
+                    'A ${map['A']} · B ${map['B']} · X ${map['X']} · Y ${map['Y']}'
+                    ' · pad ${map['up']}/${map['left']}/${map['down']}/${map['right']}',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

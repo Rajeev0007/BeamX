@@ -426,7 +426,9 @@ class BeamSettings {
         d.connectionMode,
       ),
       port: pickInt('port', d.port, 1024, 65535),
-      signalingServer: pick('signalingServer', d.signalingServer),
+      signalingServer: _serverOrEmpty(
+        pick('signalingServer', d.signalingServer),
+      ),
       turnUrl: _turnUrlOrEmpty(pick('turnUrl', d.turnUrl)),
       turnUsername: _short(pick('turnUsername', d.turnUsername), 256),
       turnPassword: _short(pick('turnPassword', d.turnPassword), 256),
@@ -471,6 +473,12 @@ class BeamSettings {
 }
 
 String _short(String s, int max) => s.length > max ? s.substring(0, max) : s;
+
+/// Keeps [s] only if it's an encrypted (wss://) server address.
+String _serverOrEmpty(String s) {
+  final u = Uri.tryParse(s.trim());
+  return u != null && u.scheme == 'wss' && u.host.isNotEmpty ? s.trim() : '';
+}
 
 /// Keeps [s] only if it's a valid relay address.
 String _turnUrlOrEmpty(String s) => isValidTurnUrl(s.trim()) ? s.trim() : '';

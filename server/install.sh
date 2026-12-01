@@ -29,12 +29,12 @@ source .env
 
 # Open the firewall on the machine itself (cloud firewalls are separate).
 if command -v ufw >/dev/null && ufw status | grep -q active; then
-  ufw allow 80/tcp; ufw allow 443/tcp; ufw allow 3478; ufw allow 49160:49200/udp
+  ufw allow 80/tcp; ufw allow 443/tcp; ufw allow 3478; ufw allow 49160:49659/udp
 fi
 iptables -C INPUT -p tcp -m multiport --dports 80,443,3478 -j ACCEPT 2>/dev/null ||
   iptables -I INPUT -p tcp -m multiport --dports 80,443,3478 -j ACCEPT
-iptables -C INPUT -p udp -m multiport --dports 3478,49160:49200 -j ACCEPT 2>/dev/null ||
-  iptables -I INPUT -p udp -m multiport --dports 3478,49160:49200 -j ACCEPT
+iptables -C INPUT -p udp -m multiport --dports 3478,49160:49659 -j ACCEPT 2>/dev/null ||
+  iptables -I INPUT -p udp -m multiport --dports 3478,49160:49659 -j ACCEPT
 
 docker compose up -d --build
 echo

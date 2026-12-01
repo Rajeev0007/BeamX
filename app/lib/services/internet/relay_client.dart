@@ -152,24 +152,21 @@ class RelayClient implements InternetRelay {
     switch (m['t']) {
       case 'welcome':
         _attempt = 0;
-        final ice = m['ice'];
-        iceServers = ice is List
-            ? [
-                for (final s in ice)
-                  if (s is Map) Map<String, dynamic>.from(s),
-              ]
-            : const [];
+        iceServers = const [];
+        _takeIce(m['ice']);
         final id = m['shortId'];
         status.value = RelayStatus(
           RelayState.online,
           internetId: id is String ? id : InternetId.of(deviceId),
         );
-      case 'ring' when sid is String:
+      case 'ring' when sid is String && !_sessions.containsKey(sid):
+        _takeIce(m['ice']);
         final from = m['from'];
         final t = RelayTransport._(this, sid);
         _sessions[sid] = t;
         onIncoming(t, from is String ? from : 'unknown');
       case 'ringing' when sid is String:
+        _takeIce(m['ice']);
         _dialing.remove(sid)?.complete(null);
       case 'relay' when sid is String:
         final d = m['d'];
@@ -186,6 +183,16 @@ class RelayClient implements InternetRelay {
         _dialing.remove(sid)?.complete(text);
         _sessions.remove(sid)?._remoteClosed(text);
     }
+  }
+
+  /// TURN passwords from the server expire (12 h). Servers since 1.1.2
+  /// send fresh ones with every call, not only when connecting.
+  void _takeIce(Object? ice) {
+    if (ice is! List) return;
+    iceServers = [
+      for (final s in ice)
+        if (s is Map) Map<String, dynamic>.from(s),
+    ];
   }
 
   @override
@@ -209,6 +216,15 @@ class RelayClient implements InternetRelay {
       throw SignalingException(error);
     }
     return t;
+  }
+
+  @override
+  void refresh() {
+    if (_stopped || _ws != null) return;
+    if (status.value.state == RelayState.connecting) return;
+    _retry?.cancel();
+    _attempt = 0;
+    _connect();
   }
 
   @override
