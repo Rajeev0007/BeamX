@@ -40,13 +40,19 @@ class BeamSession extends ChangeNotifier {
     required this._quality,
     required this.link,
     this.iceServers = const [],
+    this.overInternet = false,
     this.wantMic = false,
   });
+
+  /// Connected through the internet server rather than on the local
+  /// network.
+  final bool overInternet;
 
   /// Viewer: send this device's microphone to the sharing device.
   final bool wantMic;
 
-  /// STUN/TURN servers. Empty on the local network (direct connections).
+  /// STUN/TURN servers. On the local network only a fallback (see
+  /// ConnectionService._localIceServers); direct paths are tried first.
   final List<Map<String, dynamic>> iceServers;
 
   /// Files, clipboard and trust keys for this session.
@@ -107,6 +113,20 @@ class BeamSession extends ChangeNotifier {
   bool reconnecting = false;
   final Map<String, int> _localCandidates = {};
   final Map<String, int> _remoteCandidates = {};
+
+  /// The addresses each side offered (e.g. "host udp 192.168.1.5"), for
+  /// the log when the video can't connect.
+  final Set<String> _localAddresses = {}, _remoteAddresses = {};
+
+  static void _noteAddress(Set<String> into, String candidate) {
+    if (into.length >= 12) return;
+    // candidate:<foundation> <component> <protocol> <priority> <ip> <port> typ <type>
+    final f = candidate.split(' ');
+    final type = RegExp(r' typ (\w+)').firstMatch(candidate)?.group(1);
+    if (f.length > 5 && type != null) {
+      into.add('$type ${f[2].toLowerCase()} ${f[4]}');
+    }
+  }
 
   /// Logs which network path WebRTC chose (direct, relay, …).
   Future<void> _logRoute() async {
@@ -390,8 +410,9 @@ class BeamSession extends ChangeNotifier {
       if (_over) return;
       DiagLog.add('step: renderer ready');
       final pc = await _createPeerConnectionSerialized(<String, dynamic>{
-        // Local network: none, so no outside server is contacted.
-        // Internet: the relay's STUN and TURN servers.
+        // Internet: the relay's STUN and TURN servers. Local network: the
+        // same as a fallback if "Connect from anywhere" is on, else none,
+        // so no outside server is contacted.
         'iceServers': iceServers,
         'sdpSemantics': 'unified-plan',
         // Video, sound and data share one network path, so only one has to
@@ -416,6 +437,7 @@ class BeamSession extends ChangeNotifier {
             : 'udp';
         _localCandidates['$type/$proto'] =
             (_localCandidates['$type/$proto'] ?? 0) + 1;
+        _noteAddress(_localAddresses, c.candidate!);
         final ice = <String, Object?>{
           't': 'ice',
           'candidate': c.candidate,
@@ -466,6 +488,7 @@ class BeamSession extends ChangeNotifier {
             break;
         }
       };
+      pc.onIceGatheringState = (s) => DiagLog.add('ice gathering: ${s.name}');
       pc.onDataChannel = (dc) {
         if (dc.label == 'beamx') link.attach(dc);
         if (dc.label == 'beamx-input') link.attachInput(dc);
@@ -723,6 +746,7 @@ class BeamSession extends ChangeNotifier {
           if (c is! String || c.length > 1024) return;
           final type = RegExp(r' typ (\w+)').firstMatch(c)?.group(1) ?? '?';
           _remoteCandidates[type] = (_remoteCandidates[type] ?? 0) + 1;
+          _noteAddress(_remoteAddresses, c);
           final cand = RTCIceCandidate(
             c,
             mid is String ? mid : null,
@@ -880,7 +904,7 @@ class BeamSession extends ChangeNotifier {
   String _boostStartBitrate(String sdp) {
     final maxKbps = (_quality.maxBitrate / 1000).round();
     // Internet paths are less predictable, so start lower there.
-    final target = iceServers.isEmpty ? (maxKbps * 0.6).round() : 2500;
+    final target = overInternet ? 2500 : (maxKbps * 0.6).round();
     return withStartBitrate(
       sdp,
       startKbps: target < maxKbps ? target : maxKbps,
@@ -964,6 +988,14 @@ class BeamSession extends ChangeNotifier {
     endReason = reason;
     endMessage = tr(template, args);
     endedWithError = failed;
+    // What each side offered: shows whether the devices could ever have
+    // reached each other (e.g. different networks, or no relay).
+    if (!_everConnected && _pc != null) {
+      DiagLog.add(
+        'addresses: this device $_localAddresses, other device '
+        '$_remoteAddresses',
+      );
+    }
     DiagLog.add('session ended: $reason');
     try {
       await _closeResources(reason);

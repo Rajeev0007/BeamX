@@ -75,6 +75,15 @@ class ConnectionService {
     return [...?_relay?.iceServers, ?turn];
   }
 
+  /// Local network sessions normally connect directly. Some networks
+  /// still block that: phone hotspots (the phone sharing its connection
+  /// often can't offer its hotspot address to WebRTC), guest Wi-Fi and
+  /// mesh systems that keep devices apart. With "Connect from anywhere"
+  /// on, the internet server's STUN/TURN servers are added as a fallback;
+  /// a direct path is still preferred when one works.
+  List<Map<String, dynamic>> get _localIceServers =>
+      _settings.value.internetEnabled ? _internetIceServers : const [];
+
   /// The relay built into official releases, if any.
   static Map<String, dynamic>? get _defaultTurn =>
       AppConfig.defaultTurnUrl.isEmpty
@@ -143,6 +152,7 @@ class ConnectionService {
       ch,
       'Internet · ID ${InternetId.format(from)}',
       iceServers: _internetIceServers,
+      overInternet: true,
     );
   }
 
@@ -242,7 +252,7 @@ class ConnectionService {
     ws.pingInterval = const Duration(seconds: 30);
     final ch = SignalingChannel(WebSocketTransport(ws));
     final address = req.connectionInfo?.remoteAddress.address ?? 'unknown';
-    await _hostChannel(ch, address);
+    await _hostChannel(ch, address, iceServers: _localIceServers);
   }
 
   /// Runs the host side of the handshake on [ch], from the local network or
@@ -251,6 +261,7 @@ class ConnectionService {
     SignalingChannel ch,
     String address, {
     List<Map<String, dynamic>> iceServers = const [],
+    bool overInternet = false,
   }) async {
     if (busy) {
       ch.send({
@@ -263,7 +274,7 @@ class ConnectionService {
     _handshaking = true;
     DiagLog.add('incoming connection from $address');
     try {
-      await _handshakeAsHost(ch, address, iceServers);
+      await _handshakeAsHost(ch, address, iceServers, overInternet);
       DiagLog.add('incoming connection accepted');
     } on SignalingException catch (e) {
       DiagLog.add('incoming connection refused: ${e.message}');
@@ -312,6 +323,7 @@ class ConnectionService {
     SignalingChannel ch,
     String address,
     List<Map<String, dynamic>> iceServers,
+    bool overInternet,
   ) async {
     final s = _settings.value;
     final nonce = PairingService.newNonce();
@@ -537,6 +549,7 @@ class ConnectionService {
           trustToSend: trustPayload,
         ),
         iceServers: iceServers,
+        overInternet: overInternet,
         wantMic: role == SessionRole.viewer && s.micSharing,
       ),
     );
@@ -658,7 +671,8 @@ class ConnectionService {
           password,
           mode,
           allowControl,
-          internetId != null ? _internetIceServers : const [],
+          internetId != null ? _internetIceServers : _localIceServers,
+          overInternet: internetId != null,
         );
         DiagLog.add('connected, starting stream');
         return session;
@@ -684,8 +698,9 @@ class ConnectionService {
     String? password,
     StreamMode mode,
     bool allowControl,
-    List<Map<String, dynamic>> iceServers,
-  ) async {
+    List<Map<String, dynamic>> iceServers, {
+    required bool overInternet,
+  }) async {
     final challenge = await ch.next(
       'challenge',
       timeout: const Duration(seconds: 10),
@@ -856,6 +871,7 @@ class ConnectionService {
         expectedPeerId: hostId,
       ),
       iceServers: iceServers,
+      overInternet: overInternet,
       wantMic: role == SessionRole.viewer && s.micSharing,
     );
     _begin(session);

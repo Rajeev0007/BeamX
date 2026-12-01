@@ -19,7 +19,10 @@ travel **directly between your devices**, end-to-end encrypted. We never
 receive them.
 
 ## What other services can see
-- **Same network:** no outside server is contacted.
+- **Same network:** no outside server is contacted. If Connect from
+  anywhere is on, the STUN and relay servers below may also be used, only
+  to find a route when the network keeps the devices from reaching each
+  other directly.
 - **Connect from anywhere (public server):** the PeerJS public server
   (0.peerjs.com, run by the PeerJS project) sees your device's 9-digit ID,
   your IP address and encrypted setup messages. Public STUN servers

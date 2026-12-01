@@ -136,9 +136,26 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
                         service?.key(call.argument<String>("key") ?: "") ?: false)
                     "media" -> result.success(media(call.argument<String>("key") ?: ""))
                     "battery" -> result.success(battery())
+                    "captureServiceRunning" -> result.success(captureServiceRunning())
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /**
+     * True once the screen-sharing foreground service is really running in
+     * the foreground. Starting it is asynchronous, and Android refuses
+     * screen capture until it is.
+     */
+    @Suppress("DEPRECATION")
+    private fun captureServiceRunning(): Boolean = try {
+        val am = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        am.getRunningServices(Int.MAX_VALUE).any {
+            it.service.className == "de.julianassmann.flutter_background.IsolateHolderService" &&
+                it.foreground
+        }
+    } catch (e: Exception) {
+        false
     }
 
     /** Battery level (0-100) and whether it's charging, or null if unknown. */
