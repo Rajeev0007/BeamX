@@ -27,6 +27,13 @@
   <url type="bugtracker">https://github.com/Rajeev0007/BeamX/issues</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.1.2" date="2026-12-02">
+      <description>
+        <p>New glass look, connecting by ID through the BeamX server with a
+        relay, game controllers, and fixes for sessions that got stuck on
+        Connecting.</p>
+      </description>
+    </release>
     <release version="1.1.0" date="2026-12-01">
       <description>
         <p>Safer password and code login, recording on Linux, drawing on

@@ -115,7 +115,7 @@
 - [x] Credit protection: GPL section 7 attribution terms, official-build
       check on Android
 
-## v1.1: Safer logins, more of everything (current)
+## v1.1: Safer logins, more of everything ✅
 - [x] Password and pairing-code logins with SRP: a device pretending to be
       the host learns nothing it could guess them from
 - [x] Remote control follows the monitor you share
@@ -127,6 +127,14 @@
 - [x] Linux AppImage, and a Flatpak manifest with every release for Flathub
 - [x] Nothing is announced on the network before the Terms are accepted
 - [x] Unit tests for the protocol, security, transfers and translations
+
+## v1.1.2: Launch (current)
+- [x] New glass look, liquid navigation, layouts for every screen size
+- [x] Game controllers detected automatically and used for remote control
+- [x] Sessions can't hang on "Connecting…"; tall phones and ultrawide
+      monitors stream at sizes every encoder accepts
+- [x] Connecting by ID through the BeamX server (with relay), built into
+      official releases; relay settings for everyone else
 
 ## Later (needs native work)
 - [ ] Phone notifications and messages on the PC (Android notification

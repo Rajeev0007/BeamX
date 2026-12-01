@@ -16,6 +16,22 @@ if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
   # Shown in Settings → About.
   args+=("--dart-define=BEAMX_VERSION=$full")
 fi
+# Official builds: the BeamX server and relay (repository settings, see
+# docs/SETUP.md "Before launch"). Left out when not set.
+for name in BEAMX_SERVER BEAMX_TURN_URL BEAMX_TURN_USERNAME BEAMX_TURN_PASSWORD; do
+  value="${!name:-}"
+  if [[ -n "$value" ]]; then
+    if [[ "$value" =~ [[:space:]] ]]; then
+      echo "version_args.sh: $name must not contain spaces" >&2
+      exit 1
+    fi
+    args+=("--dart-define=$name=$value")
+  fi
+done
+if [[ -n "${BEAMX_SERVER:-}" && ! "$BEAMX_SERVER" =~ ^wss://[^/]+/ ]]; then
+  echo "version_args.sh: BEAMX_SERVER must look like wss://host/beamx" >&2
+  exit 1
+fi
 if [[ -n "${GITHUB_RUN_NUMBER:-}" ]]; then
   args+=("--build-number=$GITHUB_RUN_NUMBER")
 fi

@@ -26,7 +26,7 @@ site** in your browser menu if you can't find **Settings**.
 | 3 | [Publish a release](#3-publish-a-release) | 2 min | Each new version |
 | 4 | [Free Windows signing](#4-free-windows-signing-signpath) | 15 min + waiting | Removing the SmartScreen warning |
 | 5 | [Android developer verification](#5-android-developer-verification) | 15 min | Installs in 2027 and later |
-| 6 | [Internet server](../server/README.md) (optional) | 30 min | Most reliable "connect from anywhere" |
+| 6 | [**Before launch: the BeamX server**](#6-before-launch-the-beamx-server) | 30 min | **Connecting by ID on mobile data** |
 | 7 | [Play Protect review](#7-play-protect-review) (optional) | 20 min | Fewer warnings for BeamX Control |
 
 ---
@@ -173,6 +173,40 @@ Before 2027:
 2. Verify your identity.
 3. Register the app with package name **`io.github.rajeev0007.beamx`** and
    your signing key from step 2. The console explains how to prove you own the key.
+
+---
+
+## 6. Before launch: the BeamX server
+
+Without it, connecting by ID uses a free public server that has no relay.
+The two devices then have to reach each other directly, which fails on
+most mobile data and on many office, school and hotel networks: the
+session gets stuck on "Connecting…" and ends. Your own server includes a
+relay (TURN), so connecting by ID works everywhere.
+
+1. **Run the server** on a small cloud machine (about $4–6 a month, or a
+   free tier). Follow [server/README.md](../server/README.md), Option 1. At
+   the end it prints an address like `wss://203-0-113-5.sslip.io/beamx`.
+2. **Check it:** open `https://203-0-113-5.sslip.io/health` (your address,
+   with `https://` and `/health`). It should say `ok`.
+3. **Build it into the app:** in the repository, open **Settings → Secrets
+   and variables → Actions → Variables → New repository variable**:
+   - Name `BEAMX_SERVER`, value your `wss://…/beamx` address.
+4. **Publish a release** (step 3). Every app built from now on connects by
+   ID through your server. Users who enter their own server in Settings
+   still use theirs.
+
+The build checks the address and warns when it's missing. Size: one small
+machine handles a few hundred people online; video goes directly between
+devices whenever possible and only through the relay when it must. The
+relay is limited to 12 sessions per person and 100 in total
+(`server/docker-compose.yml`); raise these for more users.
+
+**Using a hosted relay instead** (no server of your own): set the
+variables `BEAMX_TURN_URL` (e.g. `turn:relay.example.com:3478`) and
+`BEAMX_TURN_USERNAME`, and the secret `BEAMX_TURN_PASSWORD`. Note that
+these are readable inside the app, so use a relay account you can limit
+or rotate.
 
 ---
 

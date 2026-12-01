@@ -464,6 +464,8 @@ const spanish = <String, String>{
       'Calidad',
   'Reachable by ID over the internet through your own server':
       'Accesible por ID a través de internet mediante tu propio servidor',
+  'Reachable by ID over the internet while BeamX is open, through the BeamX server.':
+      'Accesible por ID a través de internet mientras BeamX esté abierto, mediante el servidor de BeamX.',
   'Reachable by ID over the internet while BeamX is open. Uses the free public server (no setup).':
       'Accesible por ID a través de internet mientras BeamX esté abierto. Usa el servidor público gratuito (sin configuración).',
   'Reachable from anywhere':

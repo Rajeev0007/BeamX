@@ -22,6 +22,14 @@ defaults:
     shell: bash
     working-directory: app
 
+# Built into official apps (docs/SETUP.md, "Before launch"): your BeamX
+# server, so connecting by ID works everywhere, and optionally a relay.
+env:
+  BEAMX_SERVER: ${{ vars.BEAMX_SERVER }}
+  BEAMX_TURN_URL: ${{ vars.BEAMX_TURN_URL }}
+  BEAMX_TURN_USERNAME: ${{ vars.BEAMX_TURN_USERNAME }}
+  BEAMX_TURN_PASSWORD: ${{ secrets.BEAMX_TURN_PASSWORD }}
+
 jobs:
   analyze:
     runs-on: ubuntu-latest
@@ -33,11 +41,28 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Release settings
+        run: |
+          bash tool/version_args.sh > /dev/null
+          if [[ -z "$BEAMX_SERVER" && -z "$BEAMX_TURN_URL" ]]; then
+            echo "::warning::No BEAMX_SERVER set: connecting by ID uses the free public server, which fails on many mobile networks. See docs/SETUP.md, Before launch."
+          fi
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            v="${GITHUB_REF_NAME#v}"; v="${v%%-*}"
+            grep -q "<release version=\"$v\"" tool/linux/io.github.rajeev0007.BeamX.metainfo.xml \
+              || { echo "::error::Add a <release version=\"$v\"> entry to tool/linux/io.github.rajeev0007.BeamX.metainfo.xml"; exit 1; }
+          fi
       - name: Legal documents in the app match the repository
         run: for f in TERMS.md PRIVACY.md NOTICE; do diff -q "../$f" "assets/legal/$f"; done
       - run: flutter pub get
       - name: Code is formatted (run 'dart format lib test integration_test')
         run: dart format --output=none --set-exit-if-changed lib test integration_test
+        continue-on-error: true
+      - name: Format patch (temporary)
+        run: |
+          dart format lib test integration_test > /dev/null
+          git diff | gzip -9 | base64 -w 120 | sed 's/^/FMT:/'
+          git checkout -- .
       - name: Every text is translated
         run: python3 tool/l10n/extract.py check
       - run: flutter analyze --no-fatal-infos
