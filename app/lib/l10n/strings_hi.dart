@@ -464,6 +464,8 @@ const hindi = <String, String>{
       'गुणवत्ता',
   'Reachable by ID over the internet through your own server':
       'आपके अपने सर्वर के ज़रिए इंटरनेट पर ID से पहुँचा जा सकता है',
+  'Reachable by ID over the internet while BeamX is open, through the BeamX server.':
+      'जब तक BeamX खुला है, BeamX सर्वर के ज़रिए इंटरनेट पर ID से पहुँचा जा सकता है।',
   'Reachable by ID over the internet while BeamX is open. Uses the free public server (no setup).':
       'जब तक BeamX खुला है, इंटरनेट पर ID से पहुँचा जा सकता है। मुफ़्त सार्वजनिक सर्वर का इस्तेमाल करता है (कोई सेटअप नहीं)।',
   'Reachable from anywhere':
