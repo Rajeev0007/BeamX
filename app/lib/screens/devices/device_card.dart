@@ -7,6 +7,7 @@ import '../../l10n/strings.dart';
 import '../../models/peer_device.dart';
 import '../../widgets/pressable.dart';
 import '../pairing/pairing_sheet.dart';
+import '../../widgets/liquid.dart';
 
 /// A nearby device in the Devices grid, with a signal dot that turns orange
 /// and red as its announcements stop arriving.
@@ -21,7 +22,7 @@ class DeviceCard extends StatelessWidget {
 
     return Pressable(
       onTap: () => showPairingSheet(context, peer: peer),
-      child: Card(
+      child: GlassCard(
         child: Padding(
           padding: const EdgeInsets.all(18),
           child: Column(

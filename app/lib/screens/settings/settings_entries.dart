@@ -513,6 +513,25 @@ final settingsEntries = <SettingsEntry>[
   }),
 
   // Appearance
+  SettingsEntry(
+    msg('Appearance'),
+    msg('Glass effects'),
+    'liquid glass blur transparency performance battery style',
+    (c, st, s) {
+      return SwitchListTile(
+        secondary: const Icon(Icons.blur_on_rounded),
+        title: Text(tr('Glass effects')),
+        subtitle: Text(
+          tr(
+            'See-through panels and a gently moving background. Turn off '
+            'for plain panels on older devices.',
+          ),
+        ),
+        value: s.glassEffects,
+        onChanged: (v) => st.update((x) => x.copyWith(glassEffects: v)),
+      );
+    },
+  ),
   SettingsEntry(msg('Appearance'), msg('Language'), 'language hindi spanish', (
     c,
     st,

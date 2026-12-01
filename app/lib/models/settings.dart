@@ -60,6 +60,7 @@ class BeamSettings {
     this.deviceName = 'My device',
     this.themeMode = ThemeMode.system,
     this.accentIndex = 0,
+    this.glassEffects = true,
     this.resolution = 1080,
     this.fps = 60,
     this.autoBitrate = true,
@@ -102,6 +103,10 @@ class BeamSettings {
   final String deviceName;
   final ThemeMode themeMode;
   final int accentIndex;
+
+  /// Glass panels and the moving background. Off: plain solid panels,
+  /// lighter on older devices.
+  final bool glassEffects;
 
   // Streaming
   final int resolution; // vertical pixels, e.g. 1080
@@ -203,6 +208,7 @@ class BeamSettings {
     String? deviceName,
     ThemeMode? themeMode,
     int? accentIndex,
+    bool? glassEffects,
     int? resolution,
     int? fps,
     bool? autoBitrate,
@@ -245,6 +251,7 @@ class BeamSettings {
       deviceName: deviceName ?? this.deviceName,
       themeMode: themeMode ?? this.themeMode,
       accentIndex: accentIndex ?? this.accentIndex,
+      glassEffects: glassEffects ?? this.glassEffects,
       resolution: resolution ?? this.resolution,
       fps: fps ?? this.fps,
       autoBitrate: autoBitrate ?? this.autoBitrate,
@@ -290,6 +297,7 @@ class BeamSettings {
     'deviceName': deviceName,
     'themeMode': themeMode.name,
     'accentIndex': accentIndex,
+    'glassEffects': glassEffects,
     'resolution': resolution,
     'fps': fps,
     'autoBitrate': autoBitrate,
@@ -373,6 +381,7 @@ class BeamSettings {
           : (name.length > 40 ? name.substring(0, 40) : name),
       themeMode: pickEnum('themeMode', ThemeMode.values, d.themeMode),
       accentIndex: pickInt('accentIndex', d.accentIndex, 0, 63),
+      glassEffects: pick('glassEffects', d.glassEffects),
       resolution: pickInt('resolution', d.resolution, 360, 2160),
       fps: pickInt('fps', d.fps, 10, 120),
       autoBitrate: pick('autoBitrate', d.autoBitrate),

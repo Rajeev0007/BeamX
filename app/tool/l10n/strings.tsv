@@ -431,3 +431,5 @@ Relay username	रिले उपयोगकर्ता नाम	Usuario del
 Relay password	रिले पासवर्ड	Contraseña del servidor de retransmisión
 Too long	बहुत लंबा	Demasiado largo
 Over the internet, the two devices couldn't reach each other directly, which is common on mobile data. Add a relay in Settings → Relay server (TURN), or use your own internet server (it includes a relay).	इंटरनेट पर दोनों डिवाइस सीधे एक-दूसरे तक नहीं पहुँच सके, जो मोबाइल डेटा पर आम है। सेटिंग्स → रिले सर्वर (TURN) में रिले जोड़ें, या अपना इंटरनेट सर्वर इस्तेमाल करें (उसमें रिले होता है)।	Por internet, los dos dispositivos no pudieron comunicarse directamente, algo habitual con datos móviles. Añade un servidor de retransmisión en Ajustes → Servidor de retransmisión (TURN) o usa tu propio servidor de internet (incluye uno).
+Glass effects	ग्लास इफ़ेक्ट	Efectos de cristal
+See-through panels and a gently moving background. Turn off for plain panels on older devices.	पारदर्शी पैनल और हल्की-सी चलती पृष्ठभूमि। पुराने डिवाइसों पर सादे पैनल के लिए बंद करें।	Paneles translúcidos y un fondo que se mueve suavemente. Desactívalo para tener paneles lisos en dispositivos antiguos.

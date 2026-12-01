@@ -5,6 +5,7 @@ import '../../app/app_scope.dart';
 import '../../l10n/strings.dart';
 import '../../models/profile.dart';
 import '../../services/storage/settings_store.dart';
+import '../../widgets/liquid.dart';
 import '../../widgets/page_header.dart';
 import '../../widgets/pressable.dart';
 
@@ -229,19 +230,9 @@ class _ProfileCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Pressable(
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
+      child: Glass(
+        tint: selected ? scheme.primary : null,
         padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          color: selected
-              ? scheme.primaryContainer
-              : scheme.surfaceContainerLow,
-          border: Border.all(
-            color: selected ? scheme.primary : Colors.transparent,
-            width: 2,
-          ),
-        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
+import '../l10n/strings.dart';
 import '../services/connection/connection_service.dart';
 import '../services/session/beam_session.dart';
+import '../widgets/liquid_nav.dart';
 import 'devices/devices_screen.dart';
 import 'legal/terms_gate.dart';
 import 'pairing/incoming_request_dialog.dart';
@@ -10,7 +12,6 @@ import 'profiles/profiles_screen.dart';
 import 'settings/settings_screen.dart';
 import 'stream/stream_screen.dart';
 import 'transfers/transfers_screen.dart';
-import '../l10n/strings.dart';
 
 class _Destination {
   const _Destination(this.label, this.icon, this.selectedIcon);
@@ -106,110 +107,87 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    final compact = width < 640;
-    final extended = width >= 1100;
+    final size = MediaQuery.sizeOf(context);
+    final bar = useBottomBar(size);
+    final extended = size.width >= 1100;
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
     final body = AnimatedSwitcher(
-      duration: const Duration(milliseconds: 280),
+      duration: Duration(milliseconds: reduce ? 0 : 320),
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
       transitionBuilder: (child, anim) => FadeTransition(
         opacity: anim,
-        child: SlideTransition(
-          position: Tween(
-            begin: const Offset(0, 0.02),
-            end: Offset.zero,
-          ).animate(anim),
+        child: ScaleTransition(
+          scale: Tween(begin: 0.985, end: 1.0).animate(anim),
           child: child,
         ),
       ),
       child: KeyedSubtree(key: ValueKey(_index), child: _page(_index)),
     );
+    // Very wide windows: keep lines readable instead of stretching.
+    final page = Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1240),
+        child: body,
+      ),
+    );
+    final destinations = [
+      for (final d in _destinations)
+        LiquidDestination(tr(d.label), d.icon, d.selectedIcon),
+    ];
+    void select(int i) => setState(() => _index = i);
 
-    if (compact) {
+    if (bar) {
+      final bottom = MediaQuery.paddingOf(context).bottom;
       return Scaffold(
-        body: SafeArea(bottom: false, child: body),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _index,
-          onDestinationSelected: (i) => setState(() => _index = i),
-          destinations: [
-            for (final d in _destinations)
-              NavigationDestination(
-                icon: Icon(d.icon),
-                selectedIcon: Icon(d.selectedIcon),
-                label: tr(d.label),
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              Expanded(child: page),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  14,
+                  6,
+                  14,
+                  bottom > 0 ? bottom : 12,
+                ),
+                child: LiquidNav(
+                  destinations: destinations,
+                  index: _index,
+                  onSelect: select,
+                ),
               ),
-          ],
+            ],
+          ),
         ),
       );
     }
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Row(
           children: [
-            NavigationRail(
-              extended: extended,
-              selectedIndex: _index,
-              labelType: extended
-                  ? NavigationRailLabelType.none
-                  : NavigationRailLabelType.all,
-              onDestinationSelected: (i) => setState(() => _index = i),
-              leading: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                child: _Logo(extended: extended),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+              child: LiquidNav(
+                axis: Axis.vertical,
+                extended: extended,
+                showLabels: !extended,
+                destinations: destinations,
+                index: _index,
+                onSelect: select,
+                leading: BeamMark(withName: extended),
               ),
-              destinations: [
-                for (final d in _destinations)
-                  NavigationRailDestination(
-                    icon: Icon(d.icon),
-                    selectedIcon: Icon(d.selectedIcon),
-                    label: Text(tr(d.label)),
-                  ),
-              ],
             ),
-            const VerticalDivider(width: 1, thickness: 1),
-            Expanded(child: body),
+            Expanded(child: page),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _Logo extends StatelessWidget {
-  const _Logo({required this.extended});
-  final bool extended;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final mark = Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        gradient: LinearGradient(
-          colors: [scheme.primary, scheme.tertiary],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: Icon(Icons.cast_rounded, color: scheme.onPrimary, size: 22),
-    );
-    if (!extended) return mark;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        mark,
-        const SizedBox(width: 12),
-        Text(
-          'BeamX',
-          style: Theme.of(context).textTheme.titleLarge
-              ?.copyWith(fontWeight: FontWeight.w800),
-        ),
-      ],
     );
   }
 }

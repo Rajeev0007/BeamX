@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../screens/shell.dart';
 import '../services/platform/prompts.dart';
 import 'app_scope.dart';
+import '../widgets/liquid.dart';
 import 'app_theme.dart';
 
 class BeamXApp extends StatelessWidget {
@@ -28,6 +29,11 @@ class BeamXApp extends StatelessWidget {
             theme: AppTheme.build(seed, Brightness.light),
             darkTheme: AppTheme.build(seed, Brightness.dark),
             themeAnimationDuration: const Duration(milliseconds: 350),
+            // The glass look and its moving background, under every page.
+            builder: (context, page) => LiquidStyle(
+              glass: s.glassEffects,
+              child: LiquidBackground(child: page ?? const SizedBox()),
+            ),
             home: child,
           );
         },

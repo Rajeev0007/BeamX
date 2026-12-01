@@ -91,7 +91,7 @@ class _MyCodeSheetState extends State<_MyCodeSheet> {
           children: [
             Text(
               tr('Pair a device'),
-              style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              style: t.titleLarge?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 4),
             Text(
@@ -107,7 +107,7 @@ class _MyCodeSheetState extends State<_MyCodeSheet> {
                 formatCode(code),
                 key: ValueKey(code),
                 style: t.displaySmall?.copyWith(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   letterSpacing: 6,
                 ),
               ),
@@ -396,7 +396,7 @@ class _ConnectSheetState extends State<_ConnectSheet> {
                     Text(
                       peer.name,
                       style: t.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     Text(
