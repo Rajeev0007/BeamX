@@ -39,10 +39,11 @@ class AppTheme {
     Color seed,
     Brightness brightness, {
     bool midnight = false,
-  }) => _cache.putIfAbsent(
-    (seed.toARGB32(), brightness, midnight),
-    () => build(seed, brightness, midnight: midnight),
-  );
+  }) => _cache.putIfAbsent((
+    seed.toARGB32(),
+    brightness,
+    midnight,
+  ), () => build(seed, brightness, midnight: midnight));
 
   static ThemeData build(
     Color seed,
