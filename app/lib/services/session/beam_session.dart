@@ -89,6 +89,7 @@ class BeamSession extends ChangeNotifier {
       _heldCandidates.clear();
     }
   }
+
   Timer? _statsTimer;
   StreamSubscription<Map<String, dynamic>>? _messages;
 
