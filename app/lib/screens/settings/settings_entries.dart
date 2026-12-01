@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_scope.dart';
 import '../../app/app_theme.dart';
+import '../../core/app_config.dart';
 import '../../core/credits.dart';
 import '../../core/diag_log.dart';
 import '../../core/platform.dart';
@@ -208,12 +209,17 @@ final settingsEntries = <SettingsEntry>[
         secondary: const Icon(Icons.public_rounded),
         title: Text(tr('Connect from anywhere')),
         subtitle: Text(
-          s.signalingServer.isEmpty
+          s.signalingServer.isNotEmpty
+              ? tr('Reachable by ID over the internet through your own server')
+              : AppConfig.hasDefaultServer
               ? tr(
+                  'Reachable by ID over the internet while BeamX is open, '
+                  'through the BeamX server.',
+                )
+              : tr(
                   'Reachable by ID over the internet while BeamX is open. '
                   'Uses the free public server (no setup).',
-                )
-              : tr('Reachable by ID over the internet through your own server'),
+                ),
         ),
         value: s.internetEnabled,
         onChanged: (v) => st.update((x) => x.copyWith(internetEnabled: v)),

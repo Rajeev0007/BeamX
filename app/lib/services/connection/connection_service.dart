@@ -5,12 +5,14 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../core/app_config.dart';
 import '../../core/credits.dart';
 import '../../core/diag_log.dart';
 import '../../core/format.dart';
 import '../../core/platform.dart';
 import '../../l10n/strings.dart';
 import '../../models/peer_device.dart';
+import '../../models/settings.dart';
 import '../internet/internet_relay.dart';
 import '../internet/peerjs_relay.dart';
 import '../internet/relay_client.dart';
@@ -54,22 +56,34 @@ class ConnectionService {
 
   static const _publicServer = 'public';
 
-  /// Your own server's address, [_publicServer] for the free public one,
-  /// or '' when "connect from anywhere" is off.
+  /// The internet server to use: your own (Settings), else the one built
+  /// into official releases, else the free public one; '' when "connect
+  /// from anywhere" is off.
   String _relayTarget() {
     final s = _settings.value;
     if (!s.internetEnabled) return '';
     final own = s.signalingServer.trim();
-    return own.isEmpty ? _publicServer : own;
+    if (own.isNotEmpty) return own;
+    return AppConfig.hasDefaultServer ? AppConfig.defaultServer : _publicServer;
   }
 
   /// STUN/TURN servers for an internet session: the internet server's,
   /// plus the relay set in Settings, which lets devices connect when a
   /// direct path is blocked.
   List<Map<String, dynamic>> get _internetIceServers {
-    final turn = _settings.value.turnServer;
+    final turn = _settings.value.turnServer ?? _defaultTurn;
     return [...?_relay?.iceServers, ?turn];
   }
+
+  /// The relay built into official releases, if any.
+  static Map<String, dynamic>? get _defaultTurn =>
+      AppConfig.defaultTurnUrl.isEmpty
+      ? null
+      : BeamSettings(
+          turnUrl: AppConfig.defaultTurnUrl,
+          turnUsername: AppConfig.defaultTurnUsername,
+          turnPassword: AppConfig.defaultTurnPassword,
+        ).turnServer;
 
   /// True when using the free public server rather than your own.
   bool get usingPublicServer => _relayUrl == _publicServer;
