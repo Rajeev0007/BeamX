@@ -132,6 +132,8 @@ const spanish = <String, String>{
       'Conéctate para compartir o ver una pantalla',
   'Connecting to internet…':
       'Conectando a internet…',
+  'Connecting to {name}…':
+      'Conectando con {name}…',
   'Connecting…':
       'Conectando…',
   'Connection':
@@ -150,6 +152,10 @@ const spanish = <String, String>{
       'Continuar',
   'Control & display':
       'Control y pantalla',
+  'Controller connected (works while you control a computer)':
+      'Mando conectado (funciona mientras controlas un ordenador)',
+  'Controller: {name}':
+      'Mando: {name}',
   'Controlling (tap to only watch)':
       'Controlando (toca para solo mirar)',
   'Copy ID':
@@ -164,6 +170,8 @@ const spanish = <String, String>{
       'No se pudo preparar la transmisión: {error}',
   'Could not start: {error}':
       'No se pudo iniciar: {error}',
+  'D-pad and left stick: {up}/{left}/{down}/{right}. A {a} · B {b} · X {x} · Y {y} · LB {lb} · RB {rb}. Right stick moves the mouse, triggers click. Change the keys in Settings → Gamepad keys.':
+      'Cruceta y stick izquierdo: {up}/{left}/{down}/{right}. A {a} · B {b} · X {x} · Y {y} · LB {lb} · RB {rb}. El stick derecho mueve el ratón y los gatillos hacen clic. Cambia las teclas en Ajustes → Teclas del mando.',
   'Dark':
       'Oscuro',
   'Decline':
@@ -232,6 +240,10 @@ const spanish = <String, String>{
       'Fotogramas por segundo',
   'Full screen':
       'Pantalla completa',
+  'Game controller connected: {name}. It now controls {peer}.':
+      'Mando conectado: {name}. Ahora controla {peer}.',
+  'Game controller connected: {name}. It works while you control a computer.':
+      'Mando conectado: {name}. Funciona mientras controlas un ordenador.',
   'Gamepad':
       'Mando',
   'Gamepad keys':
@@ -504,6 +516,8 @@ const spanish = <String, String>{
       'No se dio permiso para compartir la pantalla',
   'Screen sharing was stopped':
       'Se ha detenido la pantalla compartida',
+  'Screen sharing wasn\'t allowed in time.':
+      'No se permitió compartir la pantalla a tiempo.',
   'Screen {number}':
       'Pantalla {number}',
   'Screenshot':
@@ -578,6 +592,8 @@ const spanish = <String, String>{
       'Iniciar (F5)',
   'Start a session from Devices to send files':
       'Inicia una sesión desde Dispositivos para enviar archivos',
+  'Starting screen sharing…':
+      'Iniciando la pantalla compartida…',
   'Stats overlay':
       'Superposición de estadísticas',
   'Still ask me to Allow':
@@ -630,6 +646,8 @@ const spanish = <String, String>{
       'El servidor de internet no ha respondido',
   'The other device did not respond':
       'El otro dispositivo no ha respondido',
+  'The other device didn\'t start sharing. Someone may need to allow screen sharing on it, or BeamX is in the background there.':
+      'El otro dispositivo no empezó a compartir. Puede que alguien tenga que permitir la pantalla compartida en él, o BeamX está en segundo plano allí.',
   'The other device disconnected':
       'El otro dispositivo se ha desconectado',
   'The other device ended the session':
@@ -740,6 +758,8 @@ const spanish = <String, String>{
       'Esperando a que {name} acepte',
   'Waiting for {name} to accept…':
       'Esperando a que {name} acepte…',
+  'Waiting for {name} to start sharing…':
+      'Esperando a que {name} empiece a compartir…',
   'Watch without controlling the other device':
       'Mirar sin controlar el otro dispositivo',
   'Watching (tap to control)':
@@ -770,6 +790,8 @@ const spanish = <String, String>{
       'Se está compartiendo tu pantalla',
   'Your trusted devices · over the internet':
       'Tus dispositivos de confianza · por internet',
+  'a setup step did not finish':
+      'un paso de preparación no terminó',
   'auto bitrate':
       'tasa de bits automática',
   'e.g. Work laptop':

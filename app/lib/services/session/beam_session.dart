@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import '../../core/diag_log.dart';
+import '../../core/format.dart';
 import '../../l10n/strings.dart';
 import '../../models/settings.dart';
 import '../../models/stream_quality.dart';
@@ -62,12 +64,38 @@ class BeamSession extends ChangeNotifier {
   final RTCVideoRenderer renderer = RTCVideoRenderer();
   final List<RTCIceCandidate> _pendingIce = [];
   bool _remoteSet = false;
+
+  /// While a local description is being made, its candidates wait here
+  /// and are sent right after it.
+  bool _holdCandidates = false;
+  final List<Map<String, Object?>> _heldCandidates = [];
+
+  /// Sets [desc] as the local description and sends it, then the
+  /// candidates that were found meanwhile, in that order.
+  Future<void> _sendDescription(RTCSessionDescription desc) async {
+    _holdCandidates = true;
+    try {
+      await _pc!.setLocalDescription(desc);
+      _channel.send({
+        't': desc.type,
+        'sdp': desc.sdp,
+        'mac': PairingService.mac(_code, desc.sdp ?? ''),
+      });
+    } finally {
+      _holdCandidates = false;
+      for (final c in _heldCandidates) {
+        _channel.send(c);
+      }
+      _heldCandidates.clear();
+    }
+  }
+
   Timer? _statsTimer;
   StreamSubscription<Map<String, dynamic>>? _messages;
 
   /// The captured screen's short side in pixels (e.g. 1080 for a
   /// 2400×1080 phone or a 1920×1080 PC), learned from the local preview.
-  int? _sourceShortSide;
+  int? _sourceWidth, _sourceHeight;
   double _scale = 1;
   late final _statsReader = StatsReader(outbound: isSharer);
 
@@ -116,7 +144,11 @@ class BeamSession extends ChangeNotifier {
     final c = Completer<RTCPeerConnection>();
     _pcLock = _pcLock.then((_) async {
       try {
-        c.complete(await createPeerConnection(config));
+        // A creation that never returns must not block every later session.
+        c.complete(
+          await createPeerConnection(config)
+              .timeout(const Duration(seconds: 15)),
+        );
       } catch (e, st) {
         c.completeError(e, st);
       }
@@ -166,10 +198,13 @@ class BeamSession extends ChangeNotifier {
         mid = RegExp(r'a=mid:(\S+)').firstMatch(section)?.group(1);
       }
       if (mid == null) return; // older BeamX on the other side
-      final mic = await navigator.mediaDevices.getUserMedia(<String, dynamic>{
-        'audio': {'echoCancellation': true, 'noiseSuppression': true},
-        'video': false,
-      });
+      // A permission prompt nobody answers must not hold up the answer.
+      final mic = await navigator.mediaDevices
+          .getUserMedia(<String, dynamic>{
+            'audio': {'echoCancellation': true, 'noiseSuppression': true},
+            'video': false,
+          })
+          .timeout(const Duration(seconds: 15));
       for (final t in await pc.getTransceivers()) {
         if (t.mid == mid) {
           await t.sender.replaceTrack(mic.getAudioTracks().first);
@@ -281,6 +316,10 @@ class BeamSession extends ChangeNotifier {
 
   /// True if the session ended because of a problem, not a choice.
   bool endedWithError = false;
+
+  /// Send the end reason to the other device even though it's not an
+  /// error (e.g. screen sharing was refused here).
+  bool _tellPeer = false;
   final ValueNotifier<StreamStats> stats = ValueNotifier(const StreamStats());
   final _ended = Completer<String>();
 
@@ -289,16 +328,55 @@ class BeamSession extends ChangeNotifier {
   bool get isSharer => role == SessionRole.sharer;
   StreamQuality get quality => _quality;
 
+  /// How long the viewer waits for the sharing device to start (it may be
+  /// asking someone to allow screen capture or pick a monitor).
+  static const _startBudget = Duration(seconds: 90);
+
+  /// How long the video may take to connect once both sides are ready.
+  static const _connectBudget = Duration(seconds: 40);
+
+  /// Viewer: true once the sharing device has sent its offer.
+  bool get offerReceived => _offerReceived;
+  bool _offerReceived = false;
+
+  /// Sharer: true once screen capture is running.
+  bool get captureStarted => _captureStarted;
+  bool _captureStarted = false;
+
+  /// (Re)starts the watchdog that ends a session stuck before connecting.
+  void _watch(Duration budget, String reason) {
+    _connectTimer?.cancel();
+    _connectTimer = Timer(budget, () {
+      if (!_everConnected) fail(reason);
+    });
+  }
+
+  static const _sharerNotStarted =
+      'The other device didn\'t start sharing. Someone may need to allow '
+      'screen sharing on it, or BeamX is in the background there.';
+
   Future<void> start() async {
+    // Armed before anything that can hang, so a session can never stay on
+    // "Connecting…" for ever.
+    _watch(
+      // A little longer than the capture time limit, so a slow permission
+      // is reported as that, not as a network problem.
+      _startBudget + (isSharer ? const Duration(seconds: 10) : _connectBudget),
+      isSharer ? couldNotConnect : _sharerNotStarted,
+    );
     try {
       DiagLog.add('step: ${isSharer ? 'sharer' : 'viewer'} session starting');
-      await renderer.initialize();
+      await renderer.initialize().timeout(const Duration(seconds: 10));
       DiagLog.add('step: renderer ready');
       final pc = await _createPeerConnectionSerialized(<String, dynamic>{
         // Local network: none, so no outside server is contacted.
         // Internet: the relay's STUN and TURN servers.
         'iceServers': iceServers,
         'sdpSemantics': 'unified-plan',
+        // Video, sound and data share one network path, so only one has to
+        // be found and checked: connects sooner, fewer ports.
+        'bundlePolicy': 'max-bundle',
+        'rtcpMuxPolicy': 'require',
       });
       _pc = pc;
       DiagLog.add('step: peer connection created');
@@ -312,12 +390,20 @@ class BeamSession extends ChangeNotifier {
             : 'udp';
         _localCandidates['$type/$proto'] =
             (_localCandidates['$type/$proto'] ?? 0) + 1;
-        _channel.send({
+        final ice = <String, Object?>{
           't': 'ice',
           'candidate': c.candidate,
           'sdpMid': c.sdpMid,
           'sdpMLineIndex': c.sdpMLineIndex,
-        });
+        };
+        // Candidates for a description that hasn't been sent yet would
+        // reach the other device first and be refused (after an ICE
+        // restart their new credentials don't match the old description).
+        if (_holdCandidates) {
+          _heldCandidates.add(ice);
+        } else {
+          _channel.send(ice);
+        }
       };
       pc.onConnectionState = (s) {
         DiagLog.add('webrtc state: ${s.name}');
@@ -339,8 +425,19 @@ class BeamSession extends ChangeNotifier {
           'ice state: ${s.name} (local candidates: $_localCandidates, '
           'remote: $_remoteCandidates)',
         );
-        if (s == RTCIceConnectionState.RTCIceConnectionStateConnected) {
-          unawaited(_logRoute());
+        switch (s) {
+          // Some platforms report the ICE state but not the overall
+          // connection state, which left sessions on "Connecting…".
+          case RTCIceConnectionState.RTCIceConnectionStateConnected ||
+              RTCIceConnectionState.RTCIceConnectionStateCompleted:
+            unawaited(_logRoute());
+            _recovered();
+          case RTCIceConnectionState.RTCIceConnectionStateFailed:
+            _interrupted(restart: true);
+          case RTCIceConnectionState.RTCIceConnectionStateDisconnected:
+            _interrupted(restart: false);
+          default:
+            break;
         }
       };
       pc.onDataChannel = (dc) {
@@ -370,19 +467,27 @@ class BeamSession extends ChangeNotifier {
       );
       unawaited(_channel.closed.then((_) => _signalingLost()));
 
-      if (isSharer) await _startSharing(pc);
-      // If the video never connects (blocked network, crashed peer), don't
-      // leave both devices waiting forever.
-      _connectTimer = Timer(const Duration(seconds: 40), () {
-        if (!_everConnected) fail(couldNotConnect);
-      });
+      if (isSharer) {
+        await _startSharing(pc);
+        // If the video never connects (blocked network, crashed peer),
+        // don't leave both devices waiting for ever.
+        _watch(_connectBudget, couldNotConnect);
+      }
       _statsTimer = Timer.periodic(
         const Duration(seconds: 1),
         (_) => _pollStats(),
       );
     } catch (e) {
       if (e is CaptureDenied) {
-        close(e.toString());
+        _tellPeer = true;
+        close(msg('Screen sharing permission was not given'));
+      } else if (e is TimeoutException) {
+        fail(
+          isSharer && !_captureStarted
+              ? msg('Screen sharing wasn\'t allowed in time.')
+              : msg('Could not start: {error}'),
+          {'error': msg('a setup step did not finish')},
+        );
       } else {
         fail(msg('Could not start: {error}'), {'error': e});
       }
@@ -391,10 +496,23 @@ class BeamSession extends ChangeNotifier {
 
   Future<void> _startSharing(RTCPeerConnection pc) async {
     DiagLog.add('step: starting screen capture');
+    // Waits for the user to allow capture or pick a monitor, but not for
+    // ever.
     final capture = await ScreenCapture.start(
       fps: _quality.fps,
       audio: _quality.audio,
-    );
+    ).timeout(_startBudget);
+    _captureStarted = true;
+    notifyListeners();
+    // Phones capture their whole display: use its size for the very first
+    // frames, before the preview reports it.
+    if (Platform.isAndroid) {
+      final d = ui.PlatformDispatcher.instance.displays.firstOrNull;
+      if (d != null && d.size.width > 0) {
+        _sourceWidth = d.size.width.round();
+        _sourceHeight = d.size.height.round();
+      }
+    }
     final stream = capture.stream;
     // Remote control aims at the monitor being shown.
     link.controlledScreen = capture.screenId;
@@ -431,20 +549,20 @@ class BeamSession extends ChangeNotifier {
     );
     DiagLog.add('step: mic slot added');
 
-    final offer = await pc.createOffer();
-    await pc.setLocalDescription(offer);
-    DiagLog.add('step: offer created');
-    _channel.send({
-      't': 'offer',
-      'sdp': offer.sdp,
-      'mac': PairingService.mac(_code, offer.sdp ?? ''),
-    });
+    await _sendDescription(await pc.createOffer());
+    DiagLog.add('step: offer sent');
     await _applyEncoding();
   }
 
   /// The setup connection closed. Before the video connects that ends the
   /// session; afterwards it's not needed, so streaming carries on.
   void _signalingLost() {
+    // Handle messages that arrived just before the close first: a "bye"
+    // with the real reason should win over "disconnected".
+    _messageChain = _messageChain.then((_) => _onSignalingLost());
+  }
+
+  void _onSignalingLost() {
     if (phase == SessionPhase.ended) return;
     DiagLog.add(
       'setup connection closed (${_everConnected ? 'stream continues' : 'before connecting'})',
@@ -509,13 +627,7 @@ class BeamSession extends ChangeNotifier {
     }
     try {
       DiagLog.add('ice restart');
-      final offer = await pc.createOffer({'iceRestart': true});
-      await pc.setLocalDescription(offer);
-      _channel.send({
-        't': 'offer',
-        'sdp': offer.sdp,
-        'mac': PairingService.mac(_code, offer.sdp ?? ''),
-      });
+      await _sendDescription(await pc.createOffer({'iceRestart': true}));
     } catch (e) {
       DiagLog.add('ice restart failed: $e');
     }
@@ -529,17 +641,17 @@ class BeamSession extends ChangeNotifier {
         case 'offer' when !isSharer:
           final sdp = _verifiedSdp(m);
           DiagLog.add('step: offer received');
+          if (!_offerReceived) {
+            _offerReceived = true;
+            // The sharer is ready: now only the network can hold things up.
+            _watch(_connectBudget, couldNotConnect);
+            notifyListeners();
+          }
           await pc.setRemoteDescription(RTCSessionDescription(sdp, 'offer'));
           DiagLog.add('step: offer applied');
           await _flushIce(pc);
           if (wantMic && _mic == null) await _attachMic(pc, sdp);
-          final answer = await pc.createAnswer();
-          await pc.setLocalDescription(answer);
-          _channel.send({
-            't': 'answer',
-            'sdp': answer.sdp,
-            'mac': PairingService.mac(_code, answer.sdp ?? ''),
-          });
+          await _sendDescription(await pc.createAnswer());
         case 'answer' when isSharer:
           final original = _verifiedSdp(m);
           try {
@@ -566,7 +678,11 @@ class BeamSession extends ChangeNotifier {
             idx is int ? idx : null,
           );
           if (_remoteSet) {
-            await pc.addCandidate(cand);
+            try {
+              await pc.addCandidate(cand);
+            } catch (e) {
+              DiagLog.add('candidate not used: $e');
+            }
           } else if (_pendingIce.length < 100) {
             _pendingIce.add(cand);
           }
@@ -575,7 +691,14 @@ class BeamSession extends ChangeNotifier {
           await _applyEncoding();
           notifyListeners();
         case 'bye':
-          close(msg('The other device ended the session'));
+          final why = m['reason'];
+          if (why is String && why.trim().isNotEmpty) {
+            // The real cause over there, e.g. screen capture was refused.
+            final text = cleanText(why, 300, fallback: msg('Connection lost'));
+            m['error'] == true ? fail(text) : close(text);
+          } else {
+            close(msg('The other device ended the session'));
+          }
       }
     } on SignalingException catch (e) {
       close(e.message);
@@ -607,7 +730,11 @@ class BeamSession extends ChangeNotifier {
   Future<void> _flushIce(RTCPeerConnection pc) async {
     _remoteSet = true;
     for (final c in _pendingIce) {
-      await pc.addCandidate(c);
+      try {
+        await pc.addCandidate(c);
+      } catch (e) {
+        DiagLog.add('candidate not used: $e');
+      }
     }
     _pendingIce.clear();
   }
@@ -641,12 +768,11 @@ class BeamSession extends ChangeNotifier {
     final sender = _sender;
     if (sender == null) return;
     final q = _quality;
-    // "1080p" means the short side, so a portrait phone (1080×2400) stays
-    // sharp. Scaling by the height used to shrink phones to ~486 px wide.
-    final short = _sourceShortSide;
-    if (short != null && short > 0) {
-      _scale = (short / q.resolution).clamp(1.0, 8.0);
-    }
+    // "1080p" means the short side, so a portrait phone stays sharp, and
+    // the long side is capped so every encoder accepts the frames.
+    final w = _sourceWidth, h = _sourceHeight;
+    if (w != null && h != null) _scale = encodeScale(w, h, q.resolution);
+    final short = w == null || h == null ? null : (w < h ? w : h);
     try {
       final params = sender.parameters;
       final cached = (params.encodings?.isNotEmpty ?? false)
@@ -738,10 +864,14 @@ class BeamSession extends ChangeNotifier {
 
       // Learn the real screen size once from the local preview (the
       // captured frames), then scale to the target.
-      if (isSharer && _sourceShortSide == null) {
+      // The captured size, from the local preview. Learned on the first
+      // frames and again when it changes (a phone rotating, a monitor
+      // changing resolution), then the encoder is scaled to the target.
+      if (isSharer) {
         final vw = renderer.videoWidth, vh = renderer.videoHeight;
-        if (vw > 0 && vh > 0) {
-          _sourceShortSide = vw < vh ? vw : vh;
+        if (vw > 0 && vh > 0 && (vw != _sourceWidth || vh != _sourceHeight)) {
+          _sourceWidth = vw;
+          _sourceHeight = vh;
           DiagLog.add('capturing ${vw}x$vh');
           await _applyEncoding();
         }
@@ -795,8 +925,15 @@ class BeamSession extends ChangeNotifier {
     _graceTimer?.cancel();
     _connectTimer?.cancel();
     _restartTimer?.cancel();
-    if (link.ready.value) link.sendSessionMessage({'t': 'bye'});
-    _channel.send({'t': 'bye'});
+    // A failure's reason goes along, so the other device can show the real
+    // cause instead of "ended the session".
+    final bye = <String, Object?>{
+      't': 'bye',
+      if (endedWithError || _tellPeer) 'reason': reason,
+      if (endedWithError) 'error': true,
+    };
+    if (link.ready.value) link.sendSessionMessage(bye);
+    _channel.send(bye);
     _channel.close(reason);
     // Each step runs even if an earlier one fails, so a single error can't
     // leave the screen capture, peer connection or renderer running.
