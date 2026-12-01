@@ -111,8 +111,10 @@ class _StreamScreenState extends State<StreamScreen> {
           behavior: SnackBarBehavior.floating,
           content: Text(
             _padsControl
-                ? tr('Game controller connected: {name}. It now controls {peer}.',
-                    {'name': added.first, 'peer': s.peerName})
+                ? tr(
+                    'Game controller connected: {name}. It now controls {peer}.',
+                    {'name': added.first, 'peer': s.peerName},
+                  )
                 : tr(
                     'Game controller connected: {name}. It works while you '
                     'control a computer.',
@@ -683,9 +685,16 @@ class _StreamScreenState extends State<StreamScreen> {
               'stick moves the mouse, triggers click. Change the keys in '
               'Settings → Gamepad keys.',
               {
-                'up': k('up'), 'left': k('left'), 'down': k('down'),
-                'right': k('right'), 'a': k('A'), 'b': k('B'), 'x': k('X'),
-                'y': k('Y'), 'lb': k('LB'), 'rb': k('RB'),
+                'up': k('up'),
+                'left': k('left'),
+                'down': k('down'),
+                'right': k('right'),
+                'a': k('A'),
+                'b': k('B'),
+                'x': k('X'),
+                'y': k('Y'),
+                'lb': k('LB'),
+                'rb': k('RB'),
               },
             ),
           ),

@@ -119,9 +119,8 @@ class BeamSession extends ChangeNotifier {
       try {
         // A creation that never returns must not block every later session.
         c.complete(
-          await createPeerConnection(config).timeout(
-            const Duration(seconds: 15),
-          ),
+          await createPeerConnection(config)
+              .timeout(const Duration(seconds: 15)),
         );
       } catch (e, st) {
         c.completeError(e, st);
@@ -175,9 +174,10 @@ class BeamSession extends ChangeNotifier {
       // A permission prompt nobody answers must not hold up the answer.
       final mic = await navigator.mediaDevices
           .getUserMedia(<String, dynamic>{
-        'audio': {'echoCancellation': true, 'noiseSuppression': true},
-        'video': false,
-      }).timeout(const Duration(seconds: 15));
+            'audio': {'echoCancellation': true, 'noiseSuppression': true},
+            'video': false,
+          })
+          .timeout(const Duration(seconds: 15));
       for (final t in await pc.getTransceivers()) {
         if (t.mid == mid) {
           await t.sender.replaceTrack(mic.getAudioTracks().first);
