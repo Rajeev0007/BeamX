@@ -15,7 +15,7 @@ site** in your browser menu if you can't find **Settings**.
 - [x] Release pipeline with checksums and signed build attestations
 - [x] Dependabot version updates and weekly OpenSSF security scorecard
 - [x] Public releases up to **v1.0.0**
-- [x] Two Android editions, so the main one isn't blocked by Play Protect
+- [x] One Android APK for every phone, with every feature
 
 ## Checklist
 
@@ -27,7 +27,7 @@ site** in your browser menu if you can't find **Settings**.
 | 4 | [Free Windows signing](#4-free-windows-signing-signpath) | 15 min + waiting | Removing the SmartScreen warning |
 | 5 | [Android developer verification](#5-android-developer-verification) | 15 min | Installs in 2027 and later |
 | 6 | [**Before launch: the BeamX server**](#6-before-launch-the-beamx-server) | 30 min | **Connecting by ID on mobile data** |
-| 7 | [Play Protect review](#7-play-protect-review) (optional) | 20 min | Fewer warnings for BeamX Control |
+| 7 | [Play Protect review](#7-play-protect-review) | 20 min | **Installs in India and other countries with fraud protection** |
 
 ---
 
@@ -213,8 +213,11 @@ or rotate.
 ## 7. Play Protect review
 
 Play Protect can block or warn about apps installed from outside the Play
-Store, especially **BeamX Control**, which has an accessibility service.
-The main **BeamX** edition leaves that service out so it installs normally.
+Store. BeamX includes an accessibility service (so a computer can control
+the phone), and in India, Brazil, Singapore, Thailand and other countries
+Play Protect's enhanced fraud protection blocks downloaded apps that have
+one. Until this review succeeds, people there have to turn Play Protect
+off to install (see [INSTALL.md](INSTALL.md#if-play-protect-blocks-the-install)).
 
 To reduce warnings over time:
 1. Complete [Android developer verification](#5-android-developer-verification)
@@ -236,6 +239,6 @@ To reduce warnings over time:
 | A build shows a red ✗ | Open **Actions**, tap the failed run, then the red job, to see the error. Re-run with **Re-run failed jobs** if it looks like a temporary GitHub problem. |
 | `hdiutil: create failed - Resource busy` | Temporary macOS runner problem. The workflow retries 5 times; if it still fails, re-run the job. |
 | "Stable releases need the ANDROID_KEYSTORE_* secrets" | Finish step 2, delete the failed release and its tag, and publish again. Or use a `-preview` tag. |
-| Play Protect says "Unsafe app blocked" | Install the main **BeamX** edition, which has no accessibility service. See [INSTALL.md](INSTALL.md#two-android-editions). |
+| Play Protect says "Unsafe app blocked" | Tap **More details → Install anyway**. If there's no such button, see [INSTALL.md](INSTALL.md#if-play-protect-blocks-the-install), and do [step 7](#7-play-protect-review). |
 | Android says "App not installed" when updating | The new APK has a different key than the installed one. Uninstall BeamX, then install the new APK. This happens once, when moving from preview builds to the permanent key. |
 | Dependabot PR fails its checks | Comment `@dependabot rebase` on the PR. If it still fails, ask your developer to look. |

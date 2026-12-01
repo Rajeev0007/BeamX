@@ -12,12 +12,6 @@ import shutil
 import subprocess
 import sys
 
-# BEAMX_CONTROL=1 builds the "Control" edition, which declares the
-# accessibility service needed to be remote-controlled. Play Protect's
-# enhanced fraud protection (India and other countries) blocks sideloaded
-# apps that declare one, so the main edition leaves it out.
-CONTROL_EDITION = os.environ.get("BEAMX_CONTROL") == "1"
-
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ALL = ["android", "ios", "macos", "windows", "linux"]
 
@@ -64,10 +58,10 @@ def android(s: str) -> str:
             '<uses-feature android:name="android.hardware.camera" android:required="false"/>\n    <application',
             1,
         )
+    # Remote control of this phone (off until the user turns it on in
+    # Android's accessibility settings).
     a11y = ".BeamXAccessibilityService"
-    if not CONTROL_EDITION:
-        s = re.sub(r'\s*<service android:name="\.BeamXAccessibilityService".*?</service>', "", s, flags=re.S)
-    if CONTROL_EDITION and a11y not in s:
+    if a11y not in s:
         s = s.replace(
             "</application>",
             f'    <service android:name="{a11y}"\n'

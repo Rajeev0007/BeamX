@@ -19,8 +19,7 @@ Step-by-step help for each device: **[install guide](docs/INSTALL.md)**.
 | **Windows** 10/11 | `BeamX-windows-setup.exe` (installer) · `BeamX-windows-x64.zip` (portable) |
 | **macOS** | `BeamX-macos.dmg` |
 | **Linux** | `BeamX-linux-amd64.deb` (Ubuntu, Debian, Mint) · `BeamX-linux-x86_64.AppImage` (any distribution) · `BeamX-linux-x64.tar.gz` |
-| **Android** | `BeamX-android-arm64.apk` (most phones) · `BeamX-android-armv7.apk` (older phones) · `BeamX-android.apk` (any phone, larger) |
-| **Android, to be controlled remotely** | `BeamX-Control-android-arm64.apk` (see [why there are two editions](docs/INSTALL.md#two-android-editions)) |
+| **Android** 7+ | `BeamX-android.apk` (every phone and tablet, every feature) |
 | **iPhone / iPad** | `BeamX-ios-unsigned.ipa` (install with AltStore or SideStore) |
 
 ## What it does
@@ -42,9 +41,9 @@ Step-by-step help for each device: **[install guide](docs/INSTALL.md)**.
   AnyDesk, with no setup, or through **your own server** for the best
   reliability ([guide](server/README.md))
 - Works over **Wi-Fi, a phone hotspot or a USB cable** too
-- A calm **glass** look with a softly moving background (switch it off for
-  plain panels), light and dark, six accent colours, and layouts for
-  phones, tablets and desktops
+- Four looks: **Liquid** (glass over softly moving colour), **Frost**,
+  **Solid** and pure-black **Midnight**; light and dark, six accent
+  colours, and layouts for phones, tablets and desktops
 - Every setting adjustable, saved **profiles**
 
 ## Quick start
@@ -74,7 +73,7 @@ Step-by-step help for each device: **[install guide](docs/INSTALL.md)**.
 - **Open source and verifiable:** every release is built by GitHub Actions
   from this code, with SHA-256 checksums and signed build attestations:
   ```
-  gh attestation verify BeamX-android-arm64.apk --repo Rajeev0007/BeamX
+  gh attestation verify BeamX-android.apk --repo Rajeev0007/BeamX
   ```
 
 Details and how to report a problem: [SECURITY.md](SECURITY.md).

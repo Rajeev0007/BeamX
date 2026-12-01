@@ -32,7 +32,10 @@ if [[ -n "${BEAMX_SERVER:-}" && ! "$BEAMX_SERVER" =~ ^wss://[^/]+/ ]]; then
   echo "version_args.sh: BEAMX_SERVER must look like wss://host/beamx" >&2
   exit 1
 fi
+# Plus 10000: earlier releases also had per-phone-type APKs, whose Android
+# version codes were 1000 or 2000 plus the run number. The single APK must
+# stay above those, or phones refuse it as a downgrade.
 if [[ -n "${GITHUB_RUN_NUMBER:-}" ]]; then
-  args+=("--build-number=$GITHUB_RUN_NUMBER")
+  args+=("--build-number=$((GITHUB_RUN_NUMBER + 10000))")
 fi
 echo "${args[@]:-}"

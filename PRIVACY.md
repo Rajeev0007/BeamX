@@ -41,7 +41,7 @@ receive them.
 | Camera | Only to scan pairing QR codes |
 | Local network | To find and connect to your devices |
 | Notifications | To show that your screen is being shared |
-| Accessibility (BeamX Control edition only) | To let a device you allowed tap and type on this phone. It reads no screen content. |
+| Accessibility (Android, off until you turn it on) | To let a device you allowed tap and type on this phone. It reads no screen content. |
 
 ## Children
 BeamX isn't directed at children under 13.

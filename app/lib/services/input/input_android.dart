@@ -13,14 +13,10 @@ class AndroidInput implements InputInjector {
 
   bool _down = false;
   DateTime _lastMove = DateTime(2000);
-  bool? _controlEdition;
 
   @override
   Future<bool> isReady() async {
     try {
-      _controlEdition ??=
-          await _ch.invokeMethod<bool>('isControlEdition') ?? false;
-      if (_controlEdition == false) return false;
       return await _ch.invokeMethod<bool>('isEnabled') ?? false;
     } catch (_) {
       return false;
@@ -28,26 +24,14 @@ class AndroidInput implements InputInjector {
   }
 
   @override
-  String get permissionHelp => _controlEdition == false
-      ? msg(
-          'This BeamX edition can\'t be controlled remotely (it installs '
-          'without Play Protect blocks). For remote control of this phone, '
-          'install "BeamX Control" from the Releases page.',
-        )
-      : msg(
-          'Turn on BeamX in Settings → Accessibility → Installed apps (or '
-          'Downloaded apps). If Android says it\'s a restricted setting, open '
-          'Settings → Apps → BeamX → ⋮ → Allow restricted settings first.',
-        );
+  String get permissionHelp => msg(
+    'Turn on BeamX in Settings → Accessibility → Installed apps (or '
+    'Downloaded apps). If Android says it\'s a restricted setting, open '
+    'Settings → Apps → BeamX → ⋮ → Allow restricted settings first.',
+  );
 
   @override
   Future<void> openPermissionSettings() async {
-    if (_controlEdition == false) {
-      try {
-        await _ch.invokeMethod<void>('openReleases');
-      } catch (_) {}
-      return;
-    }
     try {
       await _ch.invokeMethod<void>('openSettings');
     } catch (_) {}

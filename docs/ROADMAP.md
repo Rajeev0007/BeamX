@@ -96,7 +96,7 @@
 - [x] Faster response: live touch on Android, separate input channel
 - [x] Nearby devices appear reliably on Android (multicast lock)
 - [x] Two Android editions: BeamX installs everywhere; BeamX Control can be
-      controlled remotely
+      controlled remotely (merged back into one APK in v1.1.2)
 - [x] © Rajeev Development; About screen, NOTICE, publisher info in installers
 
 ## v1.0.1: Connection fixes ✅
