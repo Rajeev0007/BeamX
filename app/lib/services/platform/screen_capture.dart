@@ -1,8 +1,10 @@
 import 'dart:io' show Platform;
 
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_background/flutter_background.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
+import '../../core/diag_log.dart';
 import '../../l10n/strings.dart';
 import 'prompts.dart';
 
@@ -65,10 +67,18 @@ class ScreenCapture {
           ),
         );
       }
-      final stream = await navigator.mediaDevices.getDisplayMedia(
-        <String, dynamic>{'video': true, 'audio': false},
-      );
-      return (stream: stream, screenId: null);
+      // Starting the service only asks Android to start it; capturing
+      // before it's really running fails with "Media projections require
+      // a foreground service of type mediaProjection".
+      await _waitForService();
+      try {
+        return (stream: await _androidCapture(), screenId: null);
+      } catch (e) {
+        if (!'$e'.contains('FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION')) rethrow;
+        DiagLog.add('capture refused before the service was ready, retrying');
+        await Future<void>.delayed(const Duration(seconds: 1));
+        return (stream: await _androidCapture(), screenId: null);
+      }
     }
 
     // Desktop: share the only screen, or ask which one if there are several.
@@ -96,6 +106,29 @@ class ScreenCapture {
       },
     );
     return (stream: stream, screenId: sources.length > 1 ? source.id : null);
+  }
+
+  static Future<MediaStream> _androidCapture() => navigator.mediaDevices
+      .getDisplayMedia(<String, dynamic>{'video': true, 'audio': false});
+
+  static const _native = MethodChannel('beamx/input');
+
+  /// Waits up to 5 seconds for the screen-sharing service to be running.
+  static Future<void> _waitForService() async {
+    final started = DateTime.now();
+    while (DateTime.now().difference(started) < const Duration(seconds: 5)) {
+      try {
+        if (await _native.invokeMethod<bool>('captureServiceRunning') == true) {
+          final ms = DateTime.now().difference(started).inMilliseconds;
+          DiagLog.add('step: sharing service running after $ms ms');
+          return;
+        }
+      } catch (_) {
+        return; // older build without the check: carry on as before
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    DiagLog.add('sharing service not reported running after 5 s');
   }
 
   /// Stops the Android foreground service after sharing ends.
