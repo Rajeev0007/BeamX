@@ -63,6 +63,14 @@ class ConnectionService {
     return own.isEmpty ? _publicServer : own;
   }
 
+  /// STUN/TURN servers for an internet session: the internet server's,
+  /// plus the relay set in Settings, which lets devices connect when a
+  /// direct path is blocked.
+  List<Map<String, dynamic>> get _internetIceServers {
+    final turn = _settings.value.turnServer;
+    return [...?_relay?.iceServers, ?turn];
+  }
+
   /// True when using the free public server rather than your own.
   bool get usingPublicServer => _relayUrl == _publicServer;
 
@@ -116,7 +124,7 @@ class ConnectionService {
     await _hostChannel(
       ch,
       'Internet · ID ${InternetId.format(from)}',
-      iceServers: _relay?.iceServers ?? const [],
+      iceServers: _internetIceServers,
     );
   }
 
@@ -617,7 +625,7 @@ class ConnectionService {
           password,
           mode,
           allowControl,
-          internetId != null ? (_relay?.iceServers ?? const []) : const [],
+          internetId != null ? _internetIceServers : const [],
         );
         DiagLog.add('connected, starting stream');
         return session;

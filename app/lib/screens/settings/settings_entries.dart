@@ -300,6 +300,53 @@ final settingsEntries = <SettingsEntry>[
   ),
   SettingsEntry(
     msg('Connection'),
+    msg('Relay server (TURN)'),
+    'turn relay mobile data internet nat firewall',
+    (c, st, s) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Text(
+              tr(
+                'Connecting by ID over mobile data or a strict network '
+                'often needs a relay. Your own internet server includes '
+                'one; with the free public server, add a relay here.',
+              ),
+            ),
+          ),
+          SettingsTextRow(
+            title: tr('Relay address'),
+            icon: Icons.alt_route_rounded,
+            initial: s.turnUrl,
+            hint: 'turn:relay.example.com:3478',
+            validate: (v) => isValidTurnUrl(v.trim())
+                ? null
+                : tr('Must start with turn: or turns:'),
+            onSaved: (v) => st.update((x) => x.copyWith(turnUrl: v.trim())),
+          ),
+          SettingsTextRow(
+            title: tr('Relay username'),
+            icon: Icons.person_rounded,
+            initial: s.turnUsername,
+            validate: (v) => v.length > 256 ? tr('Too long') : null,
+            onSaved: (v) => st.update((x) => x.copyWith(turnUsername: v)),
+          ),
+          SettingsTextRow(
+            title: tr('Relay password'),
+            icon: Icons.password_rounded,
+            initial: s.turnPassword,
+            obscure: true,
+            validate: (v) => v.length > 256 ? tr('Too long') : null,
+            onSaved: (v) => st.update((x) => x.copyWith(turnPassword: v)),
+          ),
+        ],
+      );
+    },
+  ),
+  SettingsEntry(
+    msg('Connection'),
     msg('Auto-connect trusted devices'),
     'reconnect',
     (c, st, s) {
@@ -466,6 +513,25 @@ final settingsEntries = <SettingsEntry>[
   }),
 
   // Appearance
+  SettingsEntry(
+    msg('Appearance'),
+    msg('Glass effects'),
+    'liquid glass blur transparency performance battery style',
+    (c, st, s) {
+      return SwitchListTile(
+        secondary: const Icon(Icons.blur_on_rounded),
+        title: Text(tr('Glass effects')),
+        subtitle: Text(
+          tr(
+            'See-through panels and a gently moving background. Turn off '
+            'for plain panels on older devices.',
+          ),
+        ),
+        value: s.glassEffects,
+        onChanged: (v) => st.update((x) => x.copyWith(glassEffects: v)),
+      );
+    },
+  ),
   SettingsEntry(msg('Appearance'), msg('Language'), 'language hindi spanish', (
     c,
     st,

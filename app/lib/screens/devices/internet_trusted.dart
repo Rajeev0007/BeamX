@@ -6,6 +6,7 @@ import '../../models/peer_device.dart';
 import '../../services/internet/internet_relay.dart';
 import '../../services/security/trust_store.dart';
 import '../pairing/pairing_sheet.dart';
+import '../../widgets/liquid.dart';
 
 /// Devices that trust this one, reachable over the internet with one tap.
 class InternetTrustedDevices extends StatelessWidget {
@@ -26,7 +27,7 @@ class InternetTrustedDevices extends StatelessWidget {
               }
               return Padding(
                 padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-                child: Card(
+                child: GlassCard(
                   clipBehavior: Clip.antiAlias,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

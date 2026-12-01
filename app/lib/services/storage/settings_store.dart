@@ -98,8 +98,11 @@ class SettingsStore extends ValueNotifier<BeamSettings> {
     _prefs?.setString(_key, jsonEncode(value.toJson()));
   }
 
+  /// The settings as JSON, without the relay password (exports end up in
+  /// chats and notes).
   String exportJson() =>
-      const JsonEncoder.withIndent('  ').convert(value.toJson());
+      const JsonEncoder.withIndent('  ')
+          .convert(value.toJson()..remove('turnPassword'));
 
   /// Returns false if [json] is not a valid settings export.
   bool importJson(String json) {

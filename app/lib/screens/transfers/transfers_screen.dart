@@ -9,6 +9,7 @@ import '../../models/settings.dart';
 import '../../services/session/beam_session.dart';
 import '../../services/session/transfer_service.dart';
 import '../../widgets/page_header.dart';
+import '../../widgets/liquid.dart';
 
 class TransfersScreen extends StatelessWidget {
   const TransfersScreen({super.key});
@@ -47,7 +48,7 @@ class TransfersScreen extends StatelessWidget {
         const SizedBox(height: 16),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Card(
+          child: GlassCard(
             child: ListenableBuilder(
               listenable: store,
               builder: (context, _) => ListTile(
@@ -102,7 +103,7 @@ class TransfersScreen extends StatelessWidget {
             }
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Card(
+              child: GlassCard(
                 clipBehavior: Clip.antiAlias,
                 child: Column(
                   children: [for (final i in items) _TransferTile(item: i)],
@@ -159,17 +160,11 @@ class _SendCardState extends State<_SendCard> {
     final s = widget.session;
     final scheme = widget.scheme;
     final t = widget.t;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 150),
+    // Glows in the accent colour while files are dragged over it.
+    return Glass(
+      radius: 26,
+      tint: _hover ? scheme.primary : null,
       padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: _hover ? scheme.primary : scheme.outlineVariant,
-          width: 2,
-        ),
-        color: _hover ? scheme.primaryContainer : scheme.surfaceContainerLow,
-      ),
       child: Column(
         children: [
           Icon(Icons.upload_file_rounded, size: 44, color: scheme.primary),

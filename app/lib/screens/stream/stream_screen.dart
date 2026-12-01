@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/services.dart';
@@ -20,6 +21,7 @@ import '../../services/platform/window_control.dart';
 import '../../services/session/beam_session.dart';
 import '../../services/session/data_link.dart';
 import '../../services/storage/settings_store.dart';
+import '../../widgets/liquid.dart';
 import 'remote_extras.dart';
 import 'remote_surface.dart';
 import 'stream_overlays.dart';
@@ -130,6 +132,8 @@ class _StreamScreenState extends State<StreamScreen> {
     super.initState();
     s.addListener(_onSession);
     s.addListener(_syncGamepads);
+    // Nothing shows through the stream, so the moving background rests.
+    LiquidBackground.coveredBy.value++;
     s.link.remote.addListener(_syncGamepads);
     _knownPads = _pads.connected.value;
     _pads.connected.addListener(_onPadsChanged);
@@ -160,6 +164,7 @@ class _StreamScreenState extends State<StreamScreen> {
     s.link.remote.removeListener(_syncGamepads);
     _pads.connected.removeListener(_onPadsChanged);
     _pads.detach(_padMapper);
+    LiquidBackground.coveredBy.value--;
     _settings?.removeListener(_onSettings);
     WindowControl.setOnTop(false);
     WakelockPlus.disable().catchError((Object _) {});
@@ -196,7 +201,13 @@ class _StreamScreenState extends State<StreamScreen> {
       if (s.endedWithError && shown != null) {
         // Real failures get an explanation and the log, not a toast.
         WidgetsBinding.instance.addPostFrameCallback(
-          (_) => _showFailure(shown),
+          (_) => _showFailure(
+            shown,
+            // Over the internet without a relay: the usual cause.
+            needsRelay:
+                s.iceServers.isNotEmpty &&
+                !s.iceServers.any((e) => '${e['urls']}'.contains('turn')),
+          ),
         );
       } else if (shown != null && reason != 'You ended the session') {
         messenger.showSnackBar(
@@ -208,7 +219,7 @@ class _StreamScreenState extends State<StreamScreen> {
     setState(() {});
   }
 
-  static void _showFailure(String reason) {
+  static void _showFailure(String reason, {bool needsRelay = false}) {
     final ctx = navigatorKey.currentContext;
     if (ctx == null) return;
     showDialog<void>(
@@ -218,7 +229,9 @@ class _StreamScreenState extends State<StreamScreen> {
         title: Text(tr('The connection didn\'t work')),
         content: SingleChildScrollView(
           child: Text(
-            '$reason\n\n${tr('Things to check:\n'
+            '$reason\n\n'
+            '${needsRelay ? '${tr('Over the internet, the two devices couldn\'t reach each other directly, which is common on mobile data. Add a relay in Settings → Relay server (TURN), or use your own internet server (it includes a relay).')}\n\n' : ''}'
+            '${tr('Things to check:\n'
             '• Both devices run the same BeamX version.\n'
             '• Windows: reinstall with the latest BeamX-windows-setup.exe, or '
             'allow BeamX in Windows Defender Firewall for Private and Public '
@@ -731,30 +744,39 @@ class _StreamScreenState extends State<StreamScreen> {
             shown = [...pinned, ...extra];
             more = all.where((a) => !shown.contains(a)).toList();
           }
-          return Material(
-            color: Colors.black.withValues(alpha: 0.7),
-            shape: const StadiumBorder(),
-            elevation: 8,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final a in shown)
-                    ToolbarButton(
-                      icon: a.icon,
-                      tooltip: a.label,
-                      onTap: a.onTap,
-                      color: a.color,
-                      active: a.active,
-                    ),
-                  if (more.isNotEmpty)
-                    ToolbarButton(
-                      icon: Icons.more_horiz_rounded,
-                      tooltip: tr('More'),
-                      onTap: () => _moreSheet(context, more),
-                    ),
-                ],
+          // Frosted glass over the video.
+          return ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: Material(
+                color: Colors.black.withValues(alpha: 0.45),
+                shape: const StadiumBorder(),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final a in shown)
+                        ToolbarButton(
+                          icon: a.icon,
+                          tooltip: a.label,
+                          onTap: a.onTap,
+                          color: a.color,
+                          active: a.active,
+                        ),
+                      if (more.isNotEmpty)
+                        ToolbarButton(
+                          icon: Icons.more_horiz_rounded,
+                          tooltip: tr('More'),
+                          onTap: () => _moreSheet(context, more),
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ),
           );

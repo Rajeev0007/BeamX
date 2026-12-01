@@ -4,6 +4,7 @@ import '../../app/app_scope.dart';
 import '../../l10n/strings.dart';
 import '../../widgets/app_footer.dart';
 import '../../widgets/page_header.dart';
+import '../../widgets/liquid.dart';
 import 'settings_entries.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -64,7 +65,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Card(
+                child: GlassCard(
                   clipBehavior: Clip.antiAlias,
                   child: Column(
                     children: [

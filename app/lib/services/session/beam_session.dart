@@ -76,6 +76,7 @@ class BeamSession extends ChangeNotifier {
     _holdCandidates = true;
     try {
       await _pc!.setLocalDescription(desc);
+      DiagLog.add('${desc.type} is ${desc.sdp?.length ?? 0} chars');
       _channel.send({
         't': desc.type,
         'sdp': desc.sdp,
@@ -562,10 +563,12 @@ class BeamSession extends ChangeNotifier {
     _messageChain = _messageChain.then((_) => _onSignalingLost());
   }
 
-  void _onSignalingLost() {
+  Future<void> _onSignalingLost() async {
     if (phase == SessionPhase.ended) return;
+    final why = _channel.isClosed ? await _channel.closed : 'stream ended';
     DiagLog.add(
-      'setup connection closed (${_everConnected ? 'stream continues' : 'before connecting'})',
+      'setup connection closed: $why '
+      '(${_everConnected ? 'stream continues' : 'before connecting'})',
     );
     if (!_everConnected) close(msg('The other device disconnected'));
   }

@@ -60,6 +60,7 @@ class BeamSettings {
     this.deviceName = 'My device',
     this.themeMode = ThemeMode.system,
     this.accentIndex = 0,
+    this.glassEffects = true,
     this.resolution = 1080,
     this.fps = 60,
     this.autoBitrate = true,
@@ -72,6 +73,9 @@ class BeamSettings {
     this.connectionMode = ConnectionMode.auto,
     this.port = 47800,
     this.signalingServer = '',
+    this.turnUrl = '',
+    this.turnUsername = '',
+    this.turnPassword = '',
     this.autoConnectTrusted = true,
     this.pointerSpeed = 1.0,
     this.viewOnly = false,
@@ -100,6 +104,10 @@ class BeamSettings {
   final ThemeMode themeMode;
   final int accentIndex;
 
+  /// Glass panels and the moving background. Off: plain solid panels,
+  /// lighter on older devices.
+  final bool glassEffects;
+
   // Streaming
   final int resolution; // vertical pixels, e.g. 1080
   final int fps;
@@ -117,6 +125,31 @@ class BeamSettings {
   final ConnectionMode connectionMode;
   final int port;
   final String signalingServer;
+
+  /// A relay (TURN) server for internet connections, e.g.
+  /// `turn:relay.example.com:3478` ('' = none). Lets devices connect when
+  /// a direct path is blocked (mobile data, strict Wi-Fi).
+  final String turnUrl;
+  final String turnUsername;
+  final String turnPassword;
+
+  /// The relay as a WebRTC ICE server, or null if none is set.
+  Map<String, dynamic>? get turnServer {
+    final url = turnUrl.trim();
+    if (url.isEmpty) return null;
+    // TCP and TLS variants of the same address help on networks that
+    // block UDP.
+    final urls = <String>{url};
+    if (url.startsWith('turn:') && !url.contains('transport=')) {
+      urls.add('$url?transport=tcp');
+    }
+    return {
+      'urls': urls.toList(),
+      if (turnUsername.isNotEmpty) 'username': turnUsername,
+      if (turnPassword.isNotEmpty) 'credential': turnPassword,
+    };
+  }
+
   final bool autoConnectTrusted;
 
   // Control & display
@@ -175,6 +208,7 @@ class BeamSettings {
     String? deviceName,
     ThemeMode? themeMode,
     int? accentIndex,
+    bool? glassEffects,
     int? resolution,
     int? fps,
     bool? autoBitrate,
@@ -187,6 +221,9 @@ class BeamSettings {
     ConnectionMode? connectionMode,
     int? port,
     String? signalingServer,
+    String? turnUrl,
+    String? turnUsername,
+    String? turnPassword,
     bool? autoConnectTrusted,
     double? pointerSpeed,
     bool? viewOnly,
@@ -214,6 +251,7 @@ class BeamSettings {
       deviceName: deviceName ?? this.deviceName,
       themeMode: themeMode ?? this.themeMode,
       accentIndex: accentIndex ?? this.accentIndex,
+      glassEffects: glassEffects ?? this.glassEffects,
       resolution: resolution ?? this.resolution,
       fps: fps ?? this.fps,
       autoBitrate: autoBitrate ?? this.autoBitrate,
@@ -226,6 +264,9 @@ class BeamSettings {
       connectionMode: connectionMode ?? this.connectionMode,
       port: port ?? this.port,
       signalingServer: signalingServer ?? this.signalingServer,
+      turnUrl: turnUrl ?? this.turnUrl,
+      turnUsername: turnUsername ?? this.turnUsername,
+      turnPassword: turnPassword ?? this.turnPassword,
       autoConnectTrusted: autoConnectTrusted ?? this.autoConnectTrusted,
       pointerSpeed: pointerSpeed ?? this.pointerSpeed,
       viewOnly: viewOnly ?? this.viewOnly,
@@ -256,6 +297,7 @@ class BeamSettings {
     'deviceName': deviceName,
     'themeMode': themeMode.name,
     'accentIndex': accentIndex,
+    'glassEffects': glassEffects,
     'resolution': resolution,
     'fps': fps,
     'autoBitrate': autoBitrate,
@@ -268,6 +310,9 @@ class BeamSettings {
     'connectionMode': connectionMode.name,
     'port': port,
     'signalingServer': signalingServer,
+    'turnUrl': turnUrl,
+    'turnUsername': turnUsername,
+    'turnPassword': turnPassword,
     'autoConnectTrusted': autoConnectTrusted,
     'pointerSpeed': pointerSpeed,
     'viewOnly': viewOnly,
@@ -336,6 +381,7 @@ class BeamSettings {
           : (name.length > 40 ? name.substring(0, 40) : name),
       themeMode: pickEnum('themeMode', ThemeMode.values, d.themeMode),
       accentIndex: pickInt('accentIndex', d.accentIndex, 0, 63),
+      glassEffects: pick('glassEffects', d.glassEffects),
       resolution: pickInt('resolution', d.resolution, 360, 2160),
       fps: pickInt('fps', d.fps, 10, 120),
       autoBitrate: pick('autoBitrate', d.autoBitrate),
@@ -352,6 +398,9 @@ class BeamSettings {
       ),
       port: pickInt('port', d.port, 1024, 65535),
       signalingServer: pick('signalingServer', d.signalingServer),
+      turnUrl: _turnUrlOrEmpty(pick('turnUrl', d.turnUrl)),
+      turnUsername: _short(pick('turnUsername', d.turnUsername), 256),
+      turnPassword: _short(pick('turnPassword', d.turnPassword), 256),
       autoConnectTrusted: pick('autoConnectTrusted', d.autoConnectTrusted),
       pointerSpeed: pickDouble('pointerSpeed', d.pointerSpeed, 0.2, 3),
       viewOnly: pick('viewOnly', d.viewOnly),
@@ -391,3 +440,14 @@ class BeamSettings {
     );
   }
 }
+
+String _short(String s, int max) => s.length > max ? s.substring(0, max) : s;
+
+/// Keeps [s] only if it's a valid relay address.
+String _turnUrlOrEmpty(String s) => isValidTurnUrl(s.trim()) ? s.trim() : '';
+
+/// True for `turn:host[:port][?transport=udp|tcp]` and `turns:…` (or '').
+bool isValidTurnUrl(String s) =>
+    s.isEmpty ||
+    RegExp(r'^turns?:[A-Za-z0-9.\-\[\]:]+(\?transport=(udp|tcp))?$')
+        .hasMatch(s);
