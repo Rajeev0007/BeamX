@@ -220,8 +220,23 @@ class MacInput implements InputInjector {
     _release(e);
   }
 
+  /// macOS uses only the first 20 UTF-16 units of each key event's
+  /// text, so longer text goes in pieces (never splitting an emoji).
   void _postText(String s) {
     final units = s.codeUnits;
+    for (var o = 0; o < units.length;) {
+      var end = o + 20 < units.length ? o + 20 : units.length;
+      if (end < units.length &&
+          units[end - 1] >= 0xD800 &&
+          units[end - 1] <= 0xDBFF) {
+        end--;
+      }
+      _postUnits(units.sublist(o, end));
+      o = end;
+    }
+  }
+
+  void _postUnits(List<int> units) {
     final buf = calloc<Uint16>(units.length);
     try {
       for (var i = 0; i < units.length; i++) {
@@ -238,6 +253,9 @@ class MacInput implements InputInjector {
       calloc.free(buf);
     }
   }
+
+  /// Keys held down by the other device, released if it goes away.
+  final Set<int> _heldKeys = {};
 
   @override
   Future<void> handle(RemoteInput input) async {
@@ -281,7 +299,10 @@ class MacInput implements InputInjector {
           return;
         }
         final code = _keyCodes[key];
-        if (code != null) _postKey(code, down);
+        if (code != null) {
+          down ? _heldKeys.add(code) : _heldKeys.remove(code);
+          _postKey(code, down);
+        }
       case TypeText(:final text):
         final parts = text.split('\n');
         for (var i = 0; i < parts.length; i++) {
@@ -324,5 +345,9 @@ class MacInput implements InputInjector {
     }
     _held.clear();
     _flags = 0;
+    for (final k in _heldKeys.toList()) {
+      _postKey(k, false);
+    }
+    _heldKeys.clear();
   }
 }

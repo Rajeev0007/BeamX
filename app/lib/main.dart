@@ -1,3 +1,5 @@
+import 'dart:ui' show AppExitResponse;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -48,13 +50,6 @@ Future<void> main() async {
 
   applyDeviceSettings();
   settings.addListener(applyDeviceSettings);
-  // Settings are saved shortly after a change; save at once when the app
-  // goes to the background, in case it's closed there.
-  AppLifecycleListener(
-    onStateChange: (state) {
-      if (state != AppLifecycleState.resumed) settings.flush();
-    },
-  );
   final discovery = DiscoveryService(settings, trust.deviceId);
   final pairing = PairingService();
   final transfers = TransferService();
@@ -64,6 +59,24 @@ Future<void> main() async {
     trust,
     transfers,
     discovery,
+  );
+  // Settings changed in quick succession (sliders) are saved once they
+  // settle; save at once when the app goes to the background or closes.
+  AppLifecycleListener(
+    onStateChange: (state) {
+      if (state == AppLifecycleState.resumed) {
+        connection.appResumed();
+      } else {
+        settings.flush();
+      }
+    },
+    // Desktop: closing the window. Save before the app exits.
+    onExitRequested: () async {
+      try {
+        await settings.flush();
+      } catch (_) {}
+      return AppExitResponse.exit;
+    },
   );
   // The shell starts the network services after the Terms are accepted.
   runApp(

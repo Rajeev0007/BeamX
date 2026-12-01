@@ -44,8 +44,13 @@ class DiscoveryService {
 
   static bool get canBroadcast => !kIsWeb && !Platform.isIOS;
 
+  bool _starting = false;
+
   Future<void> start() async {
-    if (kIsWeb || _socket != null) return;
+    // A second call while the first is still binding would open a second
+    // socket and timer.
+    if (kIsWeb || _socket != null || _starting) return;
+    _starting = true;
     try {
       final socket = await RawDatagramSocket.bind(
         InternetAddress.anyIPv4,
@@ -67,6 +72,8 @@ class DiscoveryService {
       error.value = tr('Local discovery unavailable: {error}', {
         'error': e.message,
       });
+    } finally {
+      _starting = false;
     }
   }
 

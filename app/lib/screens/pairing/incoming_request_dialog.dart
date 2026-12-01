@@ -16,14 +16,22 @@ Future<void> showIncomingRequestDialog(
   var open = true;
   var trust = false;
   var control = false;
+  BuildContext? dialog;
   // Close the dialog if the request expires or the other device gives up.
+  // Only the dialog itself is popped, never a screen under it (a tap on
+  // Decline may already have closed it).
   req.decided.then((_) {
-    if (open && context.mounted) Navigator.of(context).pop();
+    final d = dialog;
+    if (open && d != null && d.mounted && ModalRoute.of(d)?.isCurrent == true) {
+      open = false;
+      Navigator.of(d).pop();
+    }
   });
   final ok = await showDialog<bool>(
     context: context,
     barrierDismissible: false,
     builder: (d) {
+      dialog = d;
       final scheme = Theme.of(d).colorScheme;
       return StatefulBuilder(
         builder: (d, setState) => AlertDialog(
@@ -88,11 +96,17 @@ Future<void> showIncomingRequestDialog(
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(d, false),
+              onPressed: () {
+                open = false;
+                Navigator.pop(d, false);
+              },
               child: Text(tr('Decline')),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(d, true),
+              onPressed: () {
+                open = false;
+                Navigator.pop(d, true);
+              },
               child: Text(viewing ? tr('Allow and share') : tr('Allow')),
             ),
           ],

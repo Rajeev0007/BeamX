@@ -105,6 +105,9 @@ class LinuxInput implements InputInjector {
   late _SizeDart _height;
 
   final Set<int> _heldButtons = {};
+
+  /// Scrolling not yet sent as wheel clicks, in pixels.
+  double _wheelX = 0, _wheelY = 0;
   final Set<int> _heldKeys = {};
 
   /// The shared monitor, or null for the whole X screen.
@@ -253,16 +256,24 @@ class LinuxInput implements InputInjector {
             ? _heldButtons.add(_buttons[button])
             : _heldButtons.remove(_buttons[button]);
       case Wheel(:final dx, :final dy):
-        // One wheel "click" per ~50 px; buttons 4/5 = up/down, 6/7 = left/right.
-        void clicks(double d, int neg, int pos) {
-          final n = (d.abs() / 50).ceil().clamp(0, 20);
+        // One wheel "click" per 50 px; buttons 4/5 = up/down, 6/7 =
+        // left/right. Small deltas (touchpads send many) add up instead of
+        // each becoming a whole click.
+        _wheelY += dy;
+        _wheelX += dx;
+        int clicks(double acc, int neg, int pos) {
+          final n = (acc.abs() / 50).round().clamp(0, 20);
           for (var i = 0; i < n; i++) {
-            _button(_dpy, d < 0 ? neg : pos, 1, 0);
-            _button(_dpy, d < 0 ? neg : pos, 0, 0);
+            _button(_dpy, acc < 0 ? neg : pos, 1, 0);
+            _button(_dpy, acc < 0 ? neg : pos, 0, 0);
           }
+          return n;
         }
-        if (dy != 0) clicks(dy, 4, 5);
-        if (dx != 0) clicks(dx, 6, 7);
+        _wheelY -= clicks(_wheelY, 4, 5) * 50 * _wheelY.sign;
+        _wheelX -= clicks(_wheelX, 6, 7) * 50 * _wheelX.sign;
+        // Leftovers from a long fling don't scroll later.
+        if (_wheelY.abs() > 1000) _wheelY = 0;
+        if (_wheelX.abs() > 1000) _wheelX = 0;
       case KeyPress(:final key, :final down):
         final sym = _keysymFor(key);
         if (sym == null) break;

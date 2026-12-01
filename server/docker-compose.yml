@@ -34,8 +34,10 @@ services:
       - --static-auth-secret=${TURN_SECRET}
       - --realm=beamx
       - --external-ip=${PUBLIC_IP}
+      # Each relayed session uses up to 4 ports; 500 ports is room for
+      # about 120 at once.
       - --min-port=49160
-      - --max-port=49200
+      - --max-port=49659
       - --no-cli
       - --no-tls
       - --no-dtls
@@ -47,6 +49,11 @@ services:
       - --denied-peer-ip=192.168.0.0-192.168.255.255
       - --denied-peer-ip=127.0.0.0-127.255.255.255
       - --denied-peer-ip=169.254.0.0-169.254.255.255
+      - --denied-peer-ip=0.0.0.0-0.255.255.255
+      - --denied-peer-ip=100.64.0.0-100.127.255.255
+      - --denied-peer-ip=::1
+      - --denied-peer-ip=fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+      - --denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff
       - --total-quota=100
       - --user-quota=12
 

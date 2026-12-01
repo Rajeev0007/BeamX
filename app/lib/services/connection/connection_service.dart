@@ -125,6 +125,10 @@ class ConnectionService {
     r.start();
   }
 
+  /// The app is in front again: reconnect to the internet server now
+  /// rather than after the retry wait.
+  void appResumed() => _relay?.refresh();
+
   void _onRelayStatus() {
     final st = _relay!.status.value;
     DiagLog.add(
@@ -177,7 +181,15 @@ class ConnectionService {
     ch.close('cancelled');
   }
 
-  Future<void> start() async {
+  Future<void> _starting = Future.value();
+
+  /// Starts (or restarts, after a port change) the connection server.
+  /// Calls run one after another, so two quick port changes can't leave
+  /// an old server listening.
+  Future<void> start() =>
+      _starting = _starting.then((_) => _start()).catchError((Object _) {});
+
+  Future<void> _start() async {
     if (kIsWeb) return;
     if (_relay == null) _startRelay();
     await _server?.close(force: true);
@@ -312,7 +324,9 @@ class ConnectionService {
       ..._me(),
     });
 
-    final hello = await ch.next('hello', timeout: const Duration(seconds: 20));
+    // Short timeouts before the other device has proven anything: while a
+    // handshake runs, other devices get "busy".
+    final hello = await ch.next('hello', timeout: const Duration(seconds: 10));
     final id = hello['id'];
     final name = hello['name'];
     final platform = hello['platform'];
@@ -335,7 +349,6 @@ class ConnectionService {
     }
     final safeName = cleanText(name, 40);
     final safePlatform = cleanText(platform, 16, fallback: 'unknown');
-    _checkVersion(hello['app'], safeName);
 
     // A trust key, the owner's password, or the current pairing code.
     final String key;
@@ -444,6 +457,15 @@ class ConnectionService {
     if (mode == StreamMode.view && !ScreenCapture.supported) {
       _reject(ch, ScreenCapture.unsupportedReason);
     }
+    // Only after the other device proved itself, so strangers can't put
+    // their own text in the version banner.
+    _checkVersion(hello['app'], safeName);
+    // Parsed before accepting, so a bad value can't end the session right
+    // after the other device was told it may start.
+    final own = StreamQuality.fromSettings(_settings.value);
+    final theirQuality = mode == StreamMode.view
+        ? StreamQuality.fromJson(hello['quality'], own)
+        : own;
 
     var grantTrust = false;
     var allowControl = usedPassword && s.passwordControl;
@@ -478,7 +500,6 @@ class ConnectionService {
     // One-time code: the next pairing needs a new one.
     if (!usedTrust && !usedPassword) _pairing.regenerate();
 
-    final own = StreamQuality.fromSettings(_settings.value);
     ch.send({
       't': 'accept',
       'name': s.deviceName,
@@ -504,9 +525,7 @@ class ConnectionService {
         peerName: safeName,
         channel: ch,
         code: key,
-        quality: role == SessionRole.sharer
-            ? StreamQuality.fromJson(hello['quality'], own)
-            : own,
+        quality: theirQuality,
         link: DataLink(
           peerName: safeName,
           settings: _settings,
@@ -544,7 +563,7 @@ class ConnectionService {
         : null;
     if (srp == null) _reject(ch, msg('Invalid request'));
     ch.send({'t': 'srp-b', 'B': srp.publicValue});
-    final m = await ch.next('srp-m1', timeout: const Duration(seconds: 20));
+    final m = await ch.next('srp-m1', timeout: const Duration(seconds: 10));
     final m1 = m['m1'];
     return m1 is String && srp.verifyClient(m1) ? srp : null;
   }
@@ -728,9 +747,21 @@ class ConnectionService {
         clientId: _trust.deviceId,
         nonce: nonce,
       );
-    } else if (code != null && challenge['srp'] == 1) {
-      // Pairing codes use SRP too when the host supports it, so someone
-      // listening on the network can't work the code out from the proof.
+    } else if (code != null) {
+      // Pairing codes use SRP too, so a device pretending to be the host
+      // can't work the code out from the proof. Every host since 1.1.0
+      // supports it; refusing the old proof stops a fake host from
+      // asking for it.
+      if (challenge['srp'] != 1) {
+        throw SignalingException(
+          tr(
+            'Update BeamX on {name} to connect to it, or use the same '
+            'version on both devices.',
+            {'name': peer.name},
+          ),
+          code: 'update-needed',
+        );
+      }
       srp = SrpClient(
         passwordKey: code,
         hostId: hostId,
@@ -778,13 +809,13 @@ class ConnectionService {
     }
 
     // Waits while the other person decides.
-    final Map<String, dynamic> accept;
-    try {
-      accept = await ch.next('accept', timeout: const Duration(seconds: 75));
-    } on SignalingException catch (e) {
-      if (e.code == 'untrusted') _trust.forgetKey(hostId);
-      rethrow;
-    }
+    // An "untrusted" refusal isn't authenticated, so the saved key is kept
+    // (a fake host could otherwise delete it); the code the user enters
+    // next replaces it.
+    final accept = await ch.next(
+      'accept',
+      timeout: const Duration(seconds: 75),
+    );
     // The host must prove it knows the password key or code too.
     if (srp != null) {
       final m2 = accept['srp'];

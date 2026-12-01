@@ -51,7 +51,7 @@ is one option with a generous free tier.
 |---|---|---|
 | TCP | 80, 443 | HTTPS certificate and secure connection |
 | TCP + UDP | 3478 | TURN |
-| UDP | 49160-49200 | TURN media |
+| UDP | 49160-49659 | TURN media |
 
 ### 3. Install
 Connect with SSH (`ssh -i your-key ubuntu@YOUR_IP`), then:
@@ -78,7 +78,7 @@ Open `https://203-0-113-5.sslip.io/health` in a browser. It should say
 Needs a Linux PC or WSL2 on Windows, and a router where you can forward ports.
 
 1. Install Docker: <https://docs.docker.com/engine/install/>.
-2. In your router, forward TCP 80, 443, TCP+UDP 3478 and UDP 49160-49200 to
+2. In your router, forward TCP 80, 443, TCP+UDP 3478 and UDP 49160-49659 to
    this PC.
 3. Find your public IP at <https://api.ipify.org>.
 4. Run:

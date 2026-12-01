@@ -47,12 +47,23 @@ def android(s: str) -> str:
         # Mic sharing
         "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS",
+        # Scanning a pairing QR code (declared here too, not only by the
+        # scanner plugin).
+        "android.permission.CAMERA",
     ]
     for p in perms:
         if f'"{p}"' not in s:
             s = s.replace(
                 "<application", f'<uses-permission android:name="{p}"/>\n    <application', 1
             )
+    # The camera is optional: phones and tablets without one can still
+    # install BeamX.
+    if "android.hardware.camera" not in s:
+        s = s.replace(
+            "<application",
+            '<uses-feature android:name="android.hardware.camera" android:required="false"/>\n    <application',
+            1,
+        )
     a11y = ".BeamXAccessibilityService"
     if not CONTROL_EDITION:
         s = re.sub(r'\s*<service android:name="\.BeamXAccessibilityService".*?</service>', "", s, flags=re.S)
@@ -147,6 +158,8 @@ def mac_entitlements(s: str) -> str:
         "com.apple.security.network.server",
         "com.apple.security.network.client",
         "com.apple.security.device.camera",
+        # Sharing the microphone with the other device.
+        "com.apple.security.device.audio-input",
         "com.apple.security.files.user-selected.read-only",
         "com.apple.security.files.downloads.read-write",
     ):

@@ -170,6 +170,8 @@ const hindi = <String, String>{
       'लॉग कॉपी करें',
   'Could not connect the video. A firewall, VPN or guest Wi-Fi may be blocking the devices from reaching each other.':
       'वीडियो कनेक्ट नहीं हो सका। हो सकता है कोई फ़ायरवॉल, VPN या गेस्ट Wi-Fi डिवाइसों को एक-दूसरे तक पहुँचने से रोक रहा हो।',
+  'Could not save the file':
+      'फ़ाइल सेव नहीं हो सकी',
   'Could not set up the stream: {error}':
       'स्ट्रीम सेट नहीं हो सकी: {error}',
   'Could not start: {error}':
@@ -670,6 +672,8 @@ const hindi = <String, String>{
       'यह इसी डिवाइस की ID है',
   'The connection didn\'t work':
       'कनेक्शन काम नहीं किया',
+  'The connection is too slow':
+      'कनेक्शन बहुत धीमा है',
   'The device is busy with another session':
       'डिवाइस किसी दूसरे सत्र में व्यस्त है',
   'The internet server did not respond':
@@ -750,6 +754,8 @@ const hindi = <String, String>{
       'अनौपचारिक बिल्ड: {developer} द्वारा साइन नहीं किया गया',
   'Update BeamX on both devices to the same version':
       'दोनों डिवाइसों पर BeamX को एक ही संस्करण में अपडेट करें',
+  'Update BeamX on {name} to connect to it, or use the same version on both devices.':
+      '{name} से कनेक्ट करने के लिए उस पर BeamX अपडेट करें, या दोनों डिवाइसों पर एक ही वर्ज़न इस्तेमाल करें।',
   'Update BeamX on {name} to connect with a password, or use its pairing code.':
       'पासवर्ड से कनेक्ट करने के लिए {name} पर BeamX अपडेट करें, या उसका पेयरिंग कोड इस्तेमाल करें।',
   'Use 1 to 40 characters':

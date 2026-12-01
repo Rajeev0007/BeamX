@@ -92,7 +92,11 @@ class BeamXAccessibilityService : AccessibilityService() {
 
     private fun toScreen(x: Double, y: Double): Pair<Float, Float> {
         val (w, h) = screenSize()
-        return Pair((x * w).toFloat(), (y * h).toFloat())
+        // The last pixel is w - 1: some phones drop gestures that start
+        // just outside the screen.
+        val fx = (x.coerceIn(0.0, 1.0) * (w - 1)).toFloat()
+        val fy = (y.coerceIn(0.0, 1.0) * (h - 1)).toFloat()
+        return Pair(fx.coerceAtLeast(0f), fy.coerceAtLeast(0f))
     }
 
     private val callback = object : AccessibilityService.GestureResultCallback() {

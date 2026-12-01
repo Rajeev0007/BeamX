@@ -438,3 +438,6 @@ Solid	सॉलिड	Sólido
 Midnight	मिडनाइट	Medianoche
 Liquid moves gently. Frost is the same glass, standing still. Solid is plain and lightest on older devices. Midnight is pure black and always dark.	लिक्विड धीरे-धीरे चलता है। फ़्रॉस्ट वही ग्लास है, पर स्थिर। सॉलिड सादा है और पुराने डिवाइसों पर सबसे हल्का। मिडनाइट पूरी तरह काला है और हमेशा डार्क रहता है।	Líquido se mueve suavemente. Escarcha es el mismo cristal, pero quieto. Sólido es liso y el más ligero en dispositivos antiguos. Medianoche es negro puro y siempre oscuro.
 Reachable by ID over the internet while BeamX is open, through the BeamX server.	जब तक BeamX खुला है, BeamX सर्वर के ज़रिए इंटरनेट पर ID से पहुँचा जा सकता है।	Accesible por ID a través de internet mientras BeamX esté abierto, mediante el servidor de BeamX.
+Update BeamX on {name} to connect to it, or use the same version on both devices.	{name} से कनेक्ट करने के लिए उस पर BeamX अपडेट करें, या दोनों डिवाइसों पर एक ही वर्ज़न इस्तेमाल करें।	Actualiza BeamX en {name} para conectarte, o usa la misma versión en los dos dispositivos.
+The connection is too slow	कनेक्शन बहुत धीमा है	La conexión es demasiado lenta
+Could not save the file	फ़ाइल सेव नहीं हो सकी	No se pudo guardar el archivo

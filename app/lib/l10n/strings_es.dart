@@ -170,6 +170,8 @@ const spanish = <String, String>{
       'Copiar registro',
   'Could not connect the video. A firewall, VPN or guest Wi-Fi may be blocking the devices from reaching each other.':
       'No se pudo conectar el vídeo. Un cortafuegos, una VPN o una Wi-Fi de invitados puede estar impidiendo que los dispositivos se comuniquen.',
+  'Could not save the file':
+      'No se pudo guardar el archivo',
   'Could not set up the stream: {error}':
       'No se pudo preparar la transmisión: {error}',
   'Could not start: {error}':
@@ -670,6 +672,8 @@ const spanish = <String, String>{
       'Ese es el ID de este dispositivo',
   'The connection didn\'t work':
       'La conexión no ha funcionado',
+  'The connection is too slow':
+      'La conexión es demasiado lenta',
   'The device is busy with another session':
       'El dispositivo está ocupado con otra sesión',
   'The internet server did not respond':
@@ -750,6 +754,8 @@ const spanish = <String, String>{
       'Versión no oficial: no firmada por {developer}',
   'Update BeamX on both devices to the same version':
       'Actualiza BeamX a la misma versión en ambos dispositivos',
+  'Update BeamX on {name} to connect to it, or use the same version on both devices.':
+      'Actualiza BeamX en {name} para conectarte, o usa la misma versión en los dos dispositivos.',
   'Update BeamX on {name} to connect with a password, or use its pairing code.':
       'Actualiza BeamX en {name} para conectar con contraseña, o usa su código de emparejamiento.',
   'Use 1 to 40 characters':

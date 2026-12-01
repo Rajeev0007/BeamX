@@ -9,6 +9,7 @@ import { join } from 'node:path';
 process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'beamx-'));
 process.env.TURN_URLS = 'turn:203.0.113.5:3478?transport=udp';
 process.env.TURN_SECRET = 'test-secret';
+process.env.MAX_NEW_IDS_PER_HOUR = '40';
 const { server, shortIdFor } = await import('./beamx-signal.mjs');
 
 await new Promise((r) => server.listen(0, r));
@@ -63,8 +64,16 @@ test('register, dial, relay both ways, hang up', async () => {
 
   const sid = hex(8);
   caller.c.send({ t: 'dial', sid, to: host.w.shortId });
-  assert.deepEqual(await caller.c.next(), { t: 'ringing', sid });
-  assert.deepEqual(await host.c.next(), { t: 'ring', sid, from: caller.w.shortId });
+  const ringing = await caller.c.next();
+  const ring = await host.c.next();
+  assert.equal(ringing.t, 'ringing');
+  assert.equal(ringing.sid, sid);
+  assert.equal(ring.t, 'ring');
+  assert.equal(ring.sid, sid);
+  assert.equal(ring.from, caller.w.shortId);
+  // Fresh TURN passwords come with every call.
+  assert.ok(ring.ice.some((s) => s.username));
+  assert.ok(ringing.ice.some((s) => s.username));
 
   host.c.send({ t: 'relay', sid, d: '{"t":"challenge"}' });
   assert.deepEqual(await caller.c.next(), { t: 'relay', sid, d: '{"t":"challenge"}' });
@@ -136,6 +145,43 @@ test('messages over 64 KB close the connection', async () => {
   const a = await registered();
   a.c.send({ t: 'relay', sid: hex(8), d: 'x'.repeat(70 * 1024) });
   assert.equal((await a.c.next()).t, 'closed');
+});
+
+test('a refused connection that resets does not stop the server', async () => {
+  const { connect } = await import('node:net');
+  const port = server.address().port;
+  // Without the fix the reset became an uncaught error, which stops a real
+  // server process.
+  let crashed = null;
+  const onCrash = (e) => (crashed = e);
+  process.on('uncaughtException', onCrash);
+  await new Promise((resolve) => {
+    const s = connect(port, '127.0.0.1', () => {
+      // Not /beamx: refused. Reset at once instead of reading the reply.
+      s.write('GET /nope HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: a\r\n\r\n');
+      s.resetAndDestroy();
+      resolve();
+    });
+  });
+  await new Promise((r) => setTimeout(r, 200));
+  process.off('uncaughtException', onCrash);
+  assert.equal(crashed, null);
+  const ok = await registered();
+  assert.equal(ok.w.t, 'welcome');
+  ok.c.ws.close();
+});
+
+test('one address cannot register endless new IDs', async () => {
+  // Earlier tests registered some IDs from this address already.
+  let last;
+  for (let i = 0; i < 41; i++) {
+    const r = await registered();
+    last = r.w;
+    r.c.ws.close();
+    if (last.t === 'closed') break;
+  }
+  assert.equal(last.t, 'closed');
+  assert.match(last.reason, /Too many new devices/);
 });
 
 test.after(() => server.close());
