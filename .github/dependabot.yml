@@ -4,6 +4,10 @@ updates:
     directory: /app
     schedule:
       interval: weekly
+    ignore:
+      # 0.6+ replaces the API BeamX uses; moving needs a code change.
+      - dependency-name: window_manager
+        versions: [">=0.6.0"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
