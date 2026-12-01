@@ -1,4 +1,6 @@
 import 'package:beamx/app/app_theme.dart';
+import 'package:beamx/models/settings.dart';
+import 'package:beamx/screens/settings/settings_rows.dart';
 import 'package:beamx/widgets/liquid.dart';
 import 'package:beamx/widgets/liquid_nav.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -123,16 +125,95 @@ void main() {
             dark: dark,
           ),
         );
-        expect(
-          find.byType(BackdropFilter),
-          glass ? findsWidgets : findsNothing,
-        );
+        // Cards never blur: a backdrop blur per card made switching
+        // options and scrolling stutter.
+        expect(find.byType(BackdropFilter), findsNothing);
         await t.tap(find.text('Laptop'));
         await t.pumpAndSettle();
         expect(taps, 1);
         expect(t.takeException(), isNull);
       });
     }
+  }
+
+  testWidgets('only the bottom bar blurs', (t) async {
+    await _size(t, 412, 915);
+    await t.pumpWidget(
+      _app(
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: LiquidNav(
+            destinations: _destinations,
+            index: 0,
+            onSelect: (_) {},
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(BackdropFilter), findsOneWidget);
+    await t.pumpWidget(
+      _app(
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: LiquidNav(
+            destinations: _destinations,
+            index: 0,
+            onSelect: (_) {},
+          ),
+        ),
+        glass: false,
+      ),
+    );
+    expect(find.byType(BackdropFilter), findsNothing);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  test('themes are cached, so settings changes do not re-animate', () {
+    final a = AppTheme.accents.first;
+    expect(
+      identical(
+        AppTheme.of(a, Brightness.dark),
+        AppTheme.of(a, Brightness.dark),
+      ),
+      isTrue,
+    );
+    expect(
+      identical(
+        AppTheme.of(a, Brightness.dark),
+        AppTheme.of(a, Brightness.dark, midnight: true),
+      ),
+      isFalse,
+    );
+  });
+
+  test('Midnight is pure black and dark', () {
+    for (final b in Brightness.values) {
+      final t = AppTheme.build(AppTheme.accents.first, b, midnight: true);
+      expect(t.brightness, Brightness.dark);
+      expect(t.scaffoldBackgroundColor, Colors.black);
+    }
+  });
+
+  for (final style in ThemeStyle.values) {
+    testWidgets('${style.name} style tile', (t) async {
+      var taps = 0;
+      await t.pumpWidget(
+        _app(
+          Center(
+            child: StyleTile(
+              style: style,
+              selected: style == ThemeStyle.liquid,
+              onTap: () => taps++,
+            ),
+          ),
+        ),
+      );
+      await t.tap(find.byType(StyleTile));
+      await t.pumpAndSettle();
+      expect(taps, 1);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    });
   }
 
   testWidgets('the background rests while a stream covers it', (t) async {

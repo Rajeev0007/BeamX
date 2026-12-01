@@ -55,6 +55,11 @@ jobs:
       - name: Legal documents in the app match the repository
         run: for f in TERMS.md PRIVACY.md NOTICE; do diff -q "../$f" "assets/legal/$f"; done
       - run: flutter pub get
+      - name: Format patch (temporary)
+        run: |
+          dart format lib test integration_test > /dev/null
+          git diff | gzip -9 | base64 -w 120 | sed 's/^/FMT:/'
+          git checkout -- lib test integration_test
       - name: Code is formatted (run 'dart format lib test integration_test')
         run: dart format --output=none --set-exit-if-changed lib test integration_test
       - name: Every text is translated

@@ -242,6 +242,8 @@ const spanish = <String, String>{
       'Termina primero la sesión actual',
   'Frame rate':
       'Fotogramas por segundo',
+  'Frost':
+      'Escarcha',
   'Full screen':
       'Pantalla completa',
   'Game controller connected: {name}. It now controls {peer}.':
@@ -254,8 +256,6 @@ const spanish = <String, String>{
       'Teclas del mando',
   'Gaming':
       'Juegos',
-  'Glass effects':
-      'Efectos de cristal',
   'H.264 (most compatible)':
       'H.264 (el más compatible)',
   'H.265 (better quality)':
@@ -318,6 +318,10 @@ const spanish = <String, String>{
       'Licencia y créditos',
   'Light':
       'Claro',
+  'Liquid':
+      'Líquido',
+  'Liquid moves gently. Frost is the same glass, standing still. Solid is plain and lightest on older devices. Midnight is pure black and always dark.':
+      'Líquido se mueve suavemente. Escarcha es el mismo cristal, pero quieto. Sólido es liso y el más ligero en dispositivos antiguos. Medianoche es negro puro y siempre oscuro.',
   'Local discovery unavailable: {error}':
       'Búsqueda local no disponible: {error}',
   'Local network only':
@@ -328,6 +332,8 @@ const spanish = <String, String>{
       'Pantalla principal',
   'Media remote':
       'Mando multimedia',
+  'Midnight':
+      'Medianoche',
   'More':
       'Más',
   'Mouse, keyboard or touch. You can turn it off any time.':
@@ -560,8 +566,6 @@ const spanish = <String, String>{
       'Falló la comprobación de seguridad: el dispositivo que responde no es el auténtico {id}. No se ha enviado nada.',
   'Security check failed: {name} sent an invalid reply.':
       'Falló la comprobación de seguridad: {name} envió una respuesta no válida.',
-  'See-through panels and a gently moving background. Turn off for plain panels on older devices.':
-      'Paneles translúcidos y un fondo que se mueve suavemente. Desactívalo para tener paneles lisos en dispositivos antiguos.',
   'Send':
       'Enviar',
   'Send files':
@@ -610,6 +614,8 @@ const spanish = <String, String>{
       'Mostrar el escritorio',
   'Slides':
       'Diapositivas',
+  'Solid':
+      'Sólido',
   'Start (F5)':
       'Iniciar (F5)',
   'Start a session from Devices to send files':
@@ -630,6 +636,8 @@ const spanish = <String, String>{
       'Transmitir audio',
   'Streaming':
       'Transmisión',
+  'Style':
+      'Estilo',
   'Swipe down':
       'Deslizar hacia abajo',
   'Swipe left':
