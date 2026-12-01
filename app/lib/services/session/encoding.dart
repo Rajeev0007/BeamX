@@ -67,3 +67,22 @@ String withStartBitrate(
   }
   return result.join('\r\n');
 }
+
+/// How much to scale a [width]×[height] screen down for a [target]
+/// resolution ("1080p" = short side 1080), so every encoder accepts it.
+///
+/// The short side is kept at or below [target], and the long side at or
+/// below a 16:9 picture of that size (1920 for 1080p). Tall phones
+/// (1080×2400) and ultrawide monitors (3440×1440) otherwise produce frames
+/// that many hardware H.264 encoders refuse, so no video ever arrives.
+/// Never scales up.
+double encodeScale(int width, int height, int target) {
+  if (width <= 0 || height <= 0 || target <= 0) return 1;
+  final short = width < height ? width : height;
+  final long = width < height ? height : width;
+  final maxLong = (target * 16 / 9).roundToDouble();
+  final byShort = short / target;
+  final byLong = long / maxLong;
+  final s = byShort > byLong ? byShort : byLong;
+  return s < 1 ? 1 : (s > 16 ? 16 : s);
+}

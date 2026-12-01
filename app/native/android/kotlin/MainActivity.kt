@@ -5,20 +5,50 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.hardware.input.InputManager
 import android.net.wifi.WifiManager
 import android.os.Bundle
+import android.os.Handler
 import android.media.AudioManager
 import android.os.BatteryManager
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.KeyEvent
+import android.view.MotionEvent
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import org.flame_engine.gamepads_android.GamepadsCompatibleActivity
 
 /** Connects the Dart remote-control code to BeamXAccessibilityService. */
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
     private var multicastLock: WifiManager.MulticastLock? = null
+
+    // Game controllers: the gamepads plugin reads their buttons and sticks
+    // through these hooks.
+    private var gamepadKeys: ((KeyEvent) -> Boolean)? = null
+    private var gamepadMotion: ((MotionEvent) -> Boolean)? = null
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        gamepadKeys?.invoke(event) == true || super.dispatchKeyEvent(event)
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean =
+        gamepadMotion?.invoke(event) == true || super.dispatchGenericMotionEvent(event)
+
+    override fun registerInputDeviceListener(
+        listener: InputManager.InputDeviceListener, handler: Handler?
+    ) {
+        (getSystemService(INPUT_SERVICE) as InputManager)
+            .registerInputDeviceListener(listener, handler)
+    }
+
+    override fun registerKeyEventHandler(handler: (KeyEvent) -> Boolean) {
+        gamepadKeys = handler
+    }
+
+    override fun registerMotionEventHandler(handler: (MotionEvent) -> Boolean) {
+        gamepadMotion = handler
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

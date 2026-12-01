@@ -11,7 +11,9 @@ import '../../core/diag_log.dart';
 import '../../core/platform.dart';
 import '../../l10n/strings.dart';
 import '../../models/swipe_action.dart';
+import '../../services/input/gamepad_mapper.dart';
 import '../../services/input/input_injector.dart';
+import '../../services/input/physical_gamepads.dart';
 import '../../services/platform/prompts.dart';
 import '../../services/platform/screen_capture.dart';
 import '../../services/platform/window_control.dart';
@@ -62,10 +64,74 @@ class _StreamScreenState extends State<StreamScreen> {
 
   BeamSession get s => widget.session;
 
+  // ---------- Physical game controllers ----------
+
+  final _pads = PhysicalGamepads.instance;
+  late final GamepadMapper _padMapper = GamepadMapper(
+    layout: gamepadLayouts['arrows']!,
+    send: (e) => s.link.sendInput(e),
+  );
+  List<String> _knownPads = const [];
+
+  /// Controllers drive the other device while this device controls a
+  /// computer there.
+  bool get _padsControl {
+    final remote = s.link.remote.value;
+    return !s.isSharer &&
+        s.phase == SessionPhase.live &&
+        remote.allowed &&
+        _controlOn &&
+        !_drawing &&
+        const {'windows', 'macos', 'linux'}.contains(remote.platform);
+  }
+
+  void _syncGamepads() {
+    final layout = _settings?.value.gamepadPreset ?? 'arrows';
+    _padMapper.layout = gamepadLayouts[layout] ?? gamepadLayouts['arrows']!;
+    if (_padsControl && _pads.connected.value.isNotEmpty) {
+      _pads.attach(_padMapper);
+    } else {
+      _pads.detach(_padMapper);
+    }
+  }
+
+  /// A controller was plugged in or switched off: say what it does.
+  void _onPadsChanged() {
+    if (!mounted) return;
+    final now = _pads.connected.value;
+    final added = now.where((n) => !_knownPads.contains(n)).toList();
+    _knownPads = now;
+    _syncGamepads();
+    setState(() {});
+    if (added.isEmpty || s.isSharer) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(
+            _padsControl
+                ? tr('Game controller connected: {name}. It now controls {peer}.',
+                    {'name': added.first, 'peer': s.peerName})
+                : tr(
+                    'Game controller connected: {name}. It works while you '
+                    'control a computer.',
+                    {'name': added.first},
+                  ),
+          ),
+        ),
+      );
+  }
+
   @override
   void initState() {
     super.initState();
     s.addListener(_onSession);
+    s.addListener(_syncGamepads);
+    s.link.remote.addListener(_syncGamepads);
+    _knownPads = _pads.connected.value;
+    _pads.connected.addListener(_onPadsChanged);
+    unawaited(_pads.start());
     _scheduleHide();
     // A sleeping screen pauses the app, and phones then cut its network,
     // which ended sessions with "connection lost". Stay awake meanwhile.
@@ -88,6 +154,10 @@ class _StreamScreenState extends State<StreamScreen> {
   void dispose() {
     _hideTimer?.cancel();
     s.removeListener(_onSession);
+    s.removeListener(_syncGamepads);
+    s.link.remote.removeListener(_syncGamepads);
+    _pads.connected.removeListener(_onPadsChanged);
+    _pads.detach(_padMapper);
     _settings?.removeListener(_onSettings);
     WindowControl.setOnTop(false);
     WakelockPlus.disable().catchError((Object _) {});
@@ -102,6 +172,7 @@ class _StreamScreenState extends State<StreamScreen> {
     if (!mounted || s.isSharer || store == null) return;
     s.requestQuality(StreamQuality.fromSettings(store.value));
     WindowControl.setOnTop(store.value.alwaysOnTop);
+    _syncGamepads(); // e.g. new gamepad layout
     setState(() {}); // e.g. new scroll speed
   }
 
@@ -229,7 +300,9 @@ class _StreamScreenState extends State<StreamScreen> {
                     child: s.isSharer ? _sharerView(context) : _viewerView(),
                   ),
                   if (s.phase == SessionPhase.connecting)
-                    const Positioned.fill(child: ConnectingOverlay()),
+                    Positioned.fill(
+                      child: ConnectingOverlay(text: _connectingText()),
+                    ),
                   if (s.reconnecting)
                     Positioned.fill(
                       child: ConnectingOverlay(
@@ -320,6 +393,18 @@ class _StreamScreenState extends State<StreamScreen> {
       ),
     ],
   );
+
+  /// What the session is waiting for, so a slow step is easy to spot.
+  String _connectingText() {
+    if (s.isSharer) {
+      return s.captureStarted
+          ? tr('Connecting to {name}…', {'name': s.peerName})
+          : tr('Starting screen sharing…');
+    }
+    return s.offerReceived
+        ? tr('Connecting to {name}…', {'name': s.peerName})
+        : tr('Waiting for {name} to start sharing…', {'name': s.peerName});
+  }
 
   Widget _viewerView() {
     final video = _videoWithDrawings();
@@ -442,7 +527,10 @@ class _StreamScreenState extends State<StreamScreen> {
           _controlOn
               ? tr('Controlling (tap to only watch)')
               : tr('Watching (tap to control)'),
-          () => setState(() => _controlOn = !_controlOn),
+          () {
+            setState(() => _controlOn = !_controlOn);
+            _syncGamepads();
+          },
           active: _controlOn,
           pinned: true,
         ),
@@ -483,7 +571,10 @@ class _StreamScreenState extends State<StreamScreen> {
       StreamAction(
         Icons.draw_rounded,
         _drawing ? tr('Stop drawing') : tr('Draw on the screen'),
-        () => setState(() => _drawing = !_drawing),
+        () {
+          setState(() => _drawing = !_drawing);
+          _syncGamepads();
+        },
         active: _drawing,
         color: _drawing ? _penColor : null,
       ),
@@ -511,6 +602,15 @@ class _StreamScreenState extends State<StreamScreen> {
           Icons.music_note_rounded,
           tr('Media remote'),
           () => showMediaRemote(context, s.link),
+        ),
+      if (!s.isSharer && _pads.connected.value.isNotEmpty)
+        StreamAction(
+          Icons.videogame_asset_rounded,
+          _padsControl
+              ? tr('Controller: {name}', {'name': _pads.connected.value.first})
+              : tr('Controller connected (works while you control a computer)'),
+          () => _showPadHelp(context),
+          active: _padsControl,
         ),
       if (controlling && remote.platform != 'android')
         StreamAction(
@@ -567,6 +667,32 @@ class _StreamScreenState extends State<StreamScreen> {
     ];
   }
 
+  void _showPadHelp(BuildContext context) {
+    final m = _padMapper.layout;
+    String k(String c) => m[c] ?? '—';
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 8),
+          content: Text(
+            tr(
+              'D-pad and left stick: {up}/{left}/{down}/{right}. '
+              'A {a} · B {b} · X {x} · Y {y} · LB {lb} · RB {rb}. Right '
+              'stick moves the mouse, triggers click. Change the keys in '
+              'Settings → Gamepad keys.',
+              {
+                'up': k('up'), 'left': k('left'), 'down': k('down'),
+                'right': k('right'), 'a': k('A'), 'b': k('B'), 'x': k('X'),
+                'y': k('Y'), 'lb': k('LB'), 'rb': k('RB'),
+              },
+            ),
+          ),
+        ),
+      );
+  }
+
   Widget _toolbar(BuildContext context, bool showStats) {
     return ListenableBuilder(
       listenable: Listenable.merge([
@@ -574,6 +700,7 @@ class _StreamScreenState extends State<StreamScreen> {
         s.link.remote,
         s.link.controlAllowed,
         s.link.whiteboard,
+        _pads.connected,
       ]),
       builder: (context, _) => LayoutBuilder(
         builder: (context, c) {

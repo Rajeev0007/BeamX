@@ -132,6 +132,8 @@ const hindi = <String, String>{
       'स्क्रीन शेयर करने या देखने के लिए कनेक्ट करें',
   'Connecting to internet…':
       'इंटरनेट से कनेक्ट हो रहा है…',
+  'Connecting to {name}…':
+      '{name} से कनेक्ट हो रहा है…',
   'Connecting…':
       'कनेक्ट हो रहा है…',
   'Connection':
@@ -150,6 +152,10 @@ const hindi = <String, String>{
       'जारी रखें',
   'Control & display':
       'नियंत्रण और डिस्प्ले',
+  'Controller connected (works while you control a computer)':
+      'कंट्रोलर जुड़ा है (कंप्यूटर को नियंत्रित करते समय काम करता है)',
+  'Controller: {name}':
+      'कंट्रोलर: {name}',
   'Controlling (tap to only watch)':
       'नियंत्रित कर रहे हैं (केवल देखने के लिए दबाएँ)',
   'Copy ID':
@@ -164,6 +170,8 @@ const hindi = <String, String>{
       'स्ट्रीम सेट नहीं हो सकी: {error}',
   'Could not start: {error}':
       'शुरू नहीं हो सका: {error}',
+  'D-pad and left stick: {up}/{left}/{down}/{right}. A {a} · B {b} · X {x} · Y {y} · LB {lb} · RB {rb}. Right stick moves the mouse, triggers click. Change the keys in Settings → Gamepad keys.':
+      'डी-पैड और बायाँ स्टिक: {up}/{left}/{down}/{right}। A {a} · B {b} · X {x} · Y {y} · LB {lb} · RB {rb}। दायाँ स्टिक माउस चलाता है, ट्रिगर क्लिक करते हैं। कुंजियाँ सेटिंग्स → गेमपैड कुंजियाँ में बदलें।',
   'Dark':
       'गहरी',
   'Decline':
@@ -232,6 +240,10 @@ const hindi = <String, String>{
       'फ़्रेम रेट',
   'Full screen':
       'फ़ुल स्क्रीन',
+  'Game controller connected: {name}. It now controls {peer}.':
+      'गेम कंट्रोलर जुड़ा: {name}। अब यह {peer} को नियंत्रित करता है।',
+  'Game controller connected: {name}. It works while you control a computer.':
+      'गेम कंट्रोलर जुड़ा: {name}। यह तब काम करता है जब आप किसी कंप्यूटर को नियंत्रित करते हैं।',
   'Gamepad':
       'गेमपैड',
   'Gamepad keys':
@@ -504,6 +516,8 @@ const hindi = <String, String>{
       'स्क्रीन शेयर करने की अनुमति नहीं दी गई',
   'Screen sharing was stopped':
       'स्क्रीन शेयरिंग बंद कर दी गई',
+  'Screen sharing wasn\'t allowed in time.':
+      'स्क्रीन शेयरिंग की अनुमति समय पर नहीं दी गई।',
   'Screen {number}':
       'स्क्रीन {number}',
   'Screenshot':
@@ -578,6 +592,8 @@ const hindi = <String, String>{
       'शुरू (F5)',
   'Start a session from Devices to send files':
       'फ़ाइलें भेजने के लिए डिवाइस से सत्र शुरू करें',
+  'Starting screen sharing…':
+      'स्क्रीन शेयरिंग शुरू हो रही है…',
   'Stats overlay':
       'आँकड़ों की परत',
   'Still ask me to Allow':
@@ -630,6 +646,8 @@ const hindi = <String, String>{
       'इंटरनेट सर्वर ने जवाब नहीं दिया',
   'The other device did not respond':
       'दूसरे डिवाइस ने जवाब नहीं दिया',
+  'The other device didn\'t start sharing. Someone may need to allow screen sharing on it, or BeamX is in the background there.':
+      'दूसरे डिवाइस ने शेयर करना शुरू नहीं किया। शायद वहाँ किसी को स्क्रीन शेयरिंग की अनुमति देनी है, या वहाँ BeamX बैकग्राउंड में है।',
   'The other device disconnected':
       'दूसरा डिवाइस डिस्कनेक्ट हो गया',
   'The other device ended the session':
@@ -740,6 +758,8 @@ const hindi = <String, String>{
       '{name} के स्वीकार करने का इंतज़ार',
   'Waiting for {name} to accept…':
       '{name} के स्वीकार करने का इंतज़ार…',
+  'Waiting for {name} to start sharing…':
+      '{name} के शेयर करना शुरू करने का इंतज़ार…',
   'Watch without controlling the other device':
       'दूसरे डिवाइस को नियंत्रित किए बिना देखें',
   'Watching (tap to control)':
@@ -770,6 +790,8 @@ const hindi = <String, String>{
       'आपकी स्क्रीन शेयर हो रही है',
   'Your trusted devices · over the internet':
       'आपके भरोसेमंद डिवाइस · इंटरनेट पर',
+  'a setup step did not finish':
+      'सेटअप का एक चरण पूरा नहीं हुआ',
   'auto bitrate':
       'स्वचालित बिटरेट',
   'e.g. Work laptop':
