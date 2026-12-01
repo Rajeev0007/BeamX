@@ -49,9 +49,22 @@ class ScreenCapture {
             name: 'ic_launcher',
             defType: 'mipmap',
           ),
+          // The foreground service doesn't need it. Asking showed an extra
+          // system prompt, and if it was declined the service never
+          // started, Android refused the capture and the session ended.
+          shouldRequestBatteryOptimizationsOff: false,
         ),
       );
-      if (ok) await FlutterBackground.enableBackgroundExecution();
+      final running = ok && await FlutterBackground.enableBackgroundExecution();
+      if (!running) {
+        throw StateError(
+          msg(
+            'Android didn\'t let BeamX start its screen-sharing service. '
+            'Allow notifications for BeamX in Settings → Apps → BeamX, then '
+            'try again.',
+          ),
+        );
+      }
       final stream = await navigator.mediaDevices.getDisplayMedia(
         <String, dynamic>{'video': true, 'audio': false},
       );
