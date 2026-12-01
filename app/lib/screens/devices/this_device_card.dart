@@ -5,6 +5,7 @@ import '../../app/app_scope.dart';
 import '../../core/format.dart';
 import '../../l10n/strings.dart';
 import '../../services/internet/internet_relay.dart';
+import '../../widgets/liquid.dart';
 
 /// This device's name, ID, pairing code and reachability, at the top of
 /// the Devices screen.
@@ -17,7 +18,7 @@ class ThisDeviceCard extends StatelessWidget {
     final store = scope.settings;
     final scheme = Theme.of(context).colorScheme;
     final t = Theme.of(context).textTheme;
-    final on = scheme.onPrimaryContainer;
+    final on = scheme.onSurface;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: ListenableBuilder(
@@ -25,16 +26,10 @@ class ThisDeviceCard extends StatelessWidget {
         builder: (context, _) {
           final s = store.value;
           final id = InternetId.format(scope.connection.myId);
-          return Container(
+          return Glass(
+            radius: 26,
+            tint: scheme.primary,
             padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              gradient: LinearGradient(
-                colors: [scheme.primaryContainer, scheme.tertiaryContainer],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -65,7 +60,7 @@ class ThisDeviceCard extends StatelessWidget {
                           id,
                           style: t.headlineMedium?.copyWith(
                             color: on,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             letterSpacing: 2,
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),
@@ -153,11 +148,11 @@ class _Chip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final on = Theme.of(context).colorScheme.onPrimaryContainer;
+    final on = Theme.of(context).colorScheme.onSurface;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: on.withValues(alpha: 0.08),
+        color: on.withValues(alpha: 0.07),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(

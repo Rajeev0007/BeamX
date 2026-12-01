@@ -42,8 +42,10 @@ Step-by-step help for each device: **[install guide](docs/INSTALL.md)**.
   AnyDesk, with no setup, or through **your own server** for the best
   reliability ([guide](server/README.md))
 - Works over **Wi-Fi, a phone hotspot or a USB cable** too
-- Every setting adjustable, saved **profiles**, light/dark themes and layouts
-  for phones, tablets and desktops
+- A calm **glass** look with a softly moving background (switch it off for
+  plain panels), light and dark, six accent colours, and layouts for
+  phones, tablets and desktops
+- Every setting adjustable, saved **profiles**
 
 ## Quick start
 

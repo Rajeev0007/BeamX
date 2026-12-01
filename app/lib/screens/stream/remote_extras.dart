@@ -124,7 +124,7 @@ class GamepadOverlay extends StatelessWidget {
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: size * 0.3,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
         );

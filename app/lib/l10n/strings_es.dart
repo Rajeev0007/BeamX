@@ -254,6 +254,8 @@ const spanish = <String, String>{
       'Teclas del mando',
   'Gaming':
       'Juegos',
+  'Glass effects':
+      'Efectos de cristal',
   'H.264 (most compatible)':
       'H.264 (el más compatible)',
   'H.265 (better quality)':
@@ -556,6 +558,8 @@ const spanish = <String, String>{
       'Falló la comprobación de seguridad: el dispositivo que responde no es el auténtico {id}. No se ha enviado nada.',
   'Security check failed: {name} sent an invalid reply.':
       'Falló la comprobación de seguridad: {name} envió una respuesta no válida.',
+  'See-through panels and a gently moving background. Turn off for plain panels on older devices.':
+      'Paneles translúcidos y un fondo que se mueve suavemente. Desactívalo para tener paneles lisos en dispositivos antiguos.',
   'Send':
       'Enviar',
   'Send files':

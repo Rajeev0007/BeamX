@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/services.dart';
@@ -20,6 +21,7 @@ import '../../services/platform/window_control.dart';
 import '../../services/session/beam_session.dart';
 import '../../services/session/data_link.dart';
 import '../../services/storage/settings_store.dart';
+import '../../widgets/liquid.dart';
 import 'remote_extras.dart';
 import 'remote_surface.dart';
 import 'stream_overlays.dart';
@@ -130,6 +132,8 @@ class _StreamScreenState extends State<StreamScreen> {
     super.initState();
     s.addListener(_onSession);
     s.addListener(_syncGamepads);
+    // Nothing shows through the stream, so the moving background rests.
+    LiquidBackground.coveredBy.value++;
     s.link.remote.addListener(_syncGamepads);
     _knownPads = _pads.connected.value;
     _pads.connected.addListener(_onPadsChanged);
@@ -160,6 +164,7 @@ class _StreamScreenState extends State<StreamScreen> {
     s.link.remote.removeListener(_syncGamepads);
     _pads.connected.removeListener(_onPadsChanged);
     _pads.detach(_padMapper);
+    LiquidBackground.coveredBy.value--;
     _settings?.removeListener(_onSettings);
     WindowControl.setOnTop(false);
     WakelockPlus.disable().catchError((Object _) {});
@@ -739,10 +744,14 @@ class _StreamScreenState extends State<StreamScreen> {
             shown = [...pinned, ...extra];
             more = all.where((a) => !shown.contains(a)).toList();
           }
-          return Material(
-            color: Colors.black.withValues(alpha: 0.7),
+          // Frosted glass over the video.
+          return ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: Material(
+            color: Colors.black.withValues(alpha: 0.45),
             shape: const StadiumBorder(),
-            elevation: 8,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               child: Row(
@@ -764,6 +773,8 @@ class _StreamScreenState extends State<StreamScreen> {
                     ),
                 ],
               ),
+            ),
+          ),
             ),
           );
         },

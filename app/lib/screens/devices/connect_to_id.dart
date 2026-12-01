@@ -5,6 +5,7 @@ import '../../app/app_scope.dart';
 import '../../core/internet_id.dart';
 import '../../l10n/strings.dart';
 import '../pairing/pairing_sheet.dart';
+import '../../widgets/liquid.dart';
 
 /// "Connect to ID" box: type another device's ID to reach it nearby or
 /// over the internet.
@@ -55,7 +56,7 @@ class _ConnectToIdState extends State<ConnectToId> {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-      child: Card(
+      child: GlassCard(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(

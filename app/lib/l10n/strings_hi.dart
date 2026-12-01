@@ -254,6 +254,8 @@ const hindi = <String, String>{
       'गेमपैड कुंजियाँ',
   'Gaming':
       'गेमिंग',
+  'Glass effects':
+      'ग्लास इफ़ेक्ट',
   'H.264 (most compatible)':
       'H.264 (सबसे ज़्यादा संगत)',
   'H.265 (better quality)':
@@ -556,6 +558,8 @@ const hindi = <String, String>{
       'सुरक्षा जाँच विफल: जवाब देने वाला डिवाइस असली {id} नहीं है। कुछ भी नहीं भेजा गया।',
   'Security check failed: {name} sent an invalid reply.':
       'सुरक्षा जाँच विफल: {name} ने अमान्य जवाब भेजा।',
+  'See-through panels and a gently moving background. Turn off for plain panels on older devices.':
+      'पारदर्शी पैनल और हल्की-सी चलती पृष्ठभूमि। पुराने डिवाइसों पर सादे पैनल के लिए बंद करें।',
   'Send':
       'भेजें',
   'Send files':

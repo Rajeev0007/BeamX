@@ -26,7 +26,7 @@ class PageHeader extends StatelessWidget {
                 Text(
                   title,
                   style: t.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 if (subtitle != null) ...[
