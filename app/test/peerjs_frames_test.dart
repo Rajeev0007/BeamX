@@ -33,9 +33,11 @@ void main() {
       final data = _offer(lines);
       final frames = PeerJsRelay.frames('123456789', 'a' * 16, data);
       for (final f in frames) {
-        expect(utf8.encode(f).length,
-            lessThanOrEqualTo(PeerJsRelay.maxWireBytes),
-            reason: '$lines lines');
+        expect(
+          utf8.encode(f).length,
+          lessThanOrEqualTo(PeerJsRelay.maxWireBytes),
+          reason: '$lines lines',
+        );
       }
       expect(frames.length, lessThanOrEqualTo(PeerJsRelay.maxParts));
       expect(_reassemble(frames), data);
