@@ -6,18 +6,31 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// How BeamX draws its surfaces. Glass blurs what's behind it; off draws
-/// plain solid panels (lighter on older phones).
+/// How BeamX draws its surfaces. Glass draws see-through panels over the
+/// colour pools; off draws plain solid panels (lighter on older phones).
+/// [moving] lets the pools drift.
 class LiquidStyle extends InheritedWidget {
-  const LiquidStyle({super.key, required this.glass, required super.child});
+  const LiquidStyle({
+    super.key,
+    required this.glass,
+    this.moving = true,
+    required super.child,
+  });
 
   final bool glass;
+  final bool moving;
 
   static bool glassOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<LiquidStyle>()?.glass ?? true;
 
+  static bool movingOf(BuildContext context) {
+    final style = context.dependOnInheritedWidgetOfExactType<LiquidStyle>();
+    return style == null || (style.glass && style.moving);
+  }
+
   @override
-  bool updateShouldNotify(LiquidStyle old) => old.glass != glass;
+  bool updateShouldNotify(LiquidStyle old) =>
+      old.glass != glass || old.moving != moving;
 }
 
 /// A soft background of slowly drifting colour pools in the accent colour.
@@ -66,7 +79,7 @@ class _LiquidBackgroundState extends State<LiquidBackground>
       mounted &&
       _visible &&
       LiquidBackground.coveredBy.value == 0 &&
-      LiquidStyle.glassOf(context) &&
+      LiquidStyle.movingOf(context) &&
       !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
 
   void _sync() {
@@ -178,8 +191,13 @@ class _PoolsPainter extends CustomPainter {
       old.accent != accent || old.dark != dark || old.time != time;
 }
 
-/// A glass panel: blurs what's behind it, with a light edge on top. Solid
-/// when glass effects are off.
+/// A glass panel with a light edge on top. Solid when glass is off.
+///
+/// Only panels that float over changing content (the nav bar) set [blur]:
+/// a real backdrop blur costs a full extra pass per panel every frame,
+/// and a screen full of blurred cards made scrolling and switching
+/// options stutter. Cards sit over the soft colour pools, which already
+/// look blurred, so a translucent gradient reads the same.
 class Glass extends StatelessWidget {
   const Glass({
     super.key,
@@ -188,7 +206,11 @@ class Glass extends StatelessWidget {
     this.padding,
     this.tint,
     this.strong = false,
+    this.blur = false,
   });
+
+  /// Blur what's behind the panel. Expensive; see the class comment.
+  final bool blur;
 
   final Widget child;
   final double radius;
@@ -230,6 +252,22 @@ class Glass extends StatelessWidget {
       (tint ?? Colors.transparent).withValues(alpha: 0.16),
       (dark ? Colors.white : Colors.white).withValues(alpha: a + boost),
     );
+    final panel = DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: shape,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [layer(top), layer(bottom)],
+        ),
+        // The light catching the top edge.
+        border: Border.all(
+          color: Colors.white.withValues(alpha: dark ? 0.12 : 0.85),
+          width: 1,
+        ),
+      ),
+      child: content,
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: shape,
@@ -243,25 +281,12 @@ class Glass extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: shape,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: shape,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [layer(top), layer(bottom)],
-              ),
-              // The light catching the top edge.
-              border: Border.all(
-                color: Colors.white.withValues(alpha: dark ? 0.12 : 0.85),
-                width: 1,
-              ),
-            ),
-            child: content,
-          ),
-        ),
+        child: blur
+            ? BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                child: panel,
+              )
+            : panel,
       ),
     );
   }

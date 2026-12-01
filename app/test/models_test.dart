@@ -1,5 +1,6 @@
 import 'package:beamx/models/settings.dart';
 import 'package:beamx/models/stream_quality.dart';
+import 'package:beamx/services/storage/settings_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 
@@ -66,6 +67,50 @@ void main() {
         BeamSettings.fromJson({'deviceName': 'n' * 60}).deviceName,
         'n' * 40,
       );
+    });
+  });
+
+  group('Theme style', () {
+    test('round trips every style', () {
+      for (final style in ThemeStyle.values) {
+        final s = BeamSettings(themeStyle: style);
+        expect(BeamSettings.fromJson(s.toJson()).themeStyle, style);
+      }
+    });
+
+    test('old "glass effects off" loads as Solid', () {
+      expect(
+        BeamSettings.fromJson({'glassEffects': false}).themeStyle,
+        ThemeStyle.solid,
+      );
+      expect(
+        BeamSettings.fromJson({'glassEffects': true}).themeStyle,
+        ThemeStyle.liquid,
+      );
+      expect(BeamSettings.fromJson({}).themeStyle, ThemeStyle.liquid);
+    });
+
+    test('only Liquid moves; only Liquid and Frost are glass', () {
+      expect(ThemeStyle.values.where((s) => s.moving), [ThemeStyle.liquid]);
+      expect(ThemeStyle.values.where((s) => s.glass), [
+        ThemeStyle.liquid,
+        ThemeStyle.frost,
+      ]);
+    });
+  });
+
+  group('SettingsStore', () {
+    test('a change that changes nothing does not rebuild', () {
+      final store = SettingsStore.memory();
+      var notified = 0;
+      store.addListener(() => notified++);
+      store.update((s) => s.copyWith(themeStyle: s.themeStyle));
+      expect(notified, 0);
+      store.update((s) => s.copyWith(themeStyle: ThemeStyle.frost));
+      expect(notified, 1);
+      store.update((s) => s.copyWith(themeStyle: ThemeStyle.frost));
+      expect(notified, 1);
+      store.dispose();
     });
   });
 

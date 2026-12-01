@@ -161,9 +161,11 @@ class _LiquidNavState extends State<LiquidNav>
     }
 
     if (horizontal) {
+      // The bottom bar floats over scrolling pages, so it really blurs.
       return Glass(
         radius: LiquidNav.thickness / 2,
         strong: true,
+        blur: true,
         child: SizedBox(
           height: LiquidNav.thickness,
           child: LayoutBuilder(builder: (context, c) => items(c)),

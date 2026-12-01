@@ -18,6 +18,7 @@ Future<void> main() async {
   await WindowControl.init();
   final settings = await SettingsStore.load();
   final trust = await TrustStore.load();
+  String? orientation;
   void applyDeviceSettings() {
     final s = settings.value;
     // A new language: rebuild every screen that's open, keeping its state.
@@ -31,7 +32,9 @@ Future<void> main() async {
         WidgetsBinding.instance.rootElement?.visitChildren(rebuild);
       });
     }
-    if (AppPlatform.isMobile) {
+    // A platform call: only when the setting really changed.
+    if (AppPlatform.isMobile && s.orientation != orientation) {
+      orientation = s.orientation;
       SystemChrome.setPreferredOrientations(switch (s.orientation) {
         'portrait' => const [DeviceOrientation.portraitUp],
         'landscape' => const [
@@ -45,6 +48,13 @@ Future<void> main() async {
 
   applyDeviceSettings();
   settings.addListener(applyDeviceSettings);
+  // Settings are saved shortly after a change; save at once when the app
+  // goes to the background, in case it's closed there.
+  AppLifecycleListener(
+    onStateChange: (state) {
+      if (state != AppLifecycleState.resumed) settings.flush();
+    },
+  );
   final discovery = DiscoveryService(settings, trust.deviceId);
   final pairing = PairingService();
   final transfers = TransferService();

@@ -23,10 +23,34 @@ class AppTheme {
 
   /// The plain colour under everything, shown where the moving background
   /// isn't (pushed pages, the Solid style).
-  static Color base(Brightness b) =>
-      b == Brightness.dark ? const Color(0xFF0C0E11) : const Color(0xFFEDEFF3);
+  /// Midnight uses pure black, which also saves power on OLED screens.
+  static Color base(Brightness b, {bool midnight = false}) => midnight
+      ? Colors.black
+      : b == Brightness.dark
+      ? const Color(0xFF0C0E11)
+      : const Color(0xFFEDEFF3);
 
-  static ThemeData build(Color seed, Brightness brightness) {
+  static final _cache = <(int, Brightness, bool), ThemeData>{};
+
+  /// Same as [build], but reuses the result. Building a new ThemeData on
+  /// every settings change made MaterialApp re-run its theme animation,
+  /// which is what made switching options feel slow.
+  static ThemeData of(
+    Color seed,
+    Brightness brightness, {
+    bool midnight = false,
+  }) => _cache.putIfAbsent(
+    (seed.toARGB32(), brightness, midnight),
+    () => build(seed, brightness, midnight: midnight),
+  );
+
+  static ThemeData build(
+    Color seed,
+    Brightness requested, {
+    bool midnight = false,
+  }) {
+    // Midnight is always dark.
+    final brightness = midnight ? Brightness.dark : requested;
     final dark = brightness == Brightness.dark;
     // Neutral surfaces: the accent shows in buttons and highlights, not as
     // a tint over every surface.
@@ -36,12 +60,24 @@ class AppTheme {
           brightness: brightness,
           dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
         ).copyWith(
-          surface: dark ? const Color(0xFF14171B) : const Color(0xFFF8F9FB),
-          surfaceContainerLowest: dark ? const Color(0xFF0F1215) : Colors.white,
-          surfaceContainerLow: dark
+          surface: midnight
+              ? const Color(0xFF07080A)
+              : dark
+              ? const Color(0xFF14171B)
+              : const Color(0xFFF8F9FB),
+          surfaceContainerLowest: midnight
+              ? Colors.black
+              : dark
+              ? const Color(0xFF0F1215)
+              : Colors.white,
+          surfaceContainerLow: midnight
+              ? const Color(0xFF0E1013)
+              : dark
               ? const Color(0xFF181B20)
               : const Color(0xFFF3F4F7),
-          surfaceContainer: dark
+          surfaceContainer: midnight
+              ? const Color(0xFF14161A)
+              : dark
               ? const Color(0xFF1D2026)
               : const Color(0xFFECEEF2),
           surfaceContainerHigh: dark
@@ -96,7 +132,7 @@ class AppTheme {
 
     return base.copyWith(
       textTheme: text,
-      scaffoldBackgroundColor: AppTheme.base(brightness),
+      scaffoldBackgroundColor: AppTheme.base(brightness, midnight: midnight),
       splashFactory: InkSparkle.splashFactory,
       cardTheme: CardThemeData(
         elevation: 0,

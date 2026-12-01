@@ -521,20 +521,41 @@ final settingsEntries = <SettingsEntry>[
   // Appearance
   SettingsEntry(
     msg('Appearance'),
-    msg('Glass effects'),
-    'liquid glass blur transparency performance battery style',
+    msg('Style'),
+    'liquid frost solid midnight glass blur black oled theme look battery',
     (c, st, s) {
-      return SwitchListTile(
-        secondary: const Icon(Icons.blur_on_rounded),
-        title: Text(tr('Glass effects')),
-        subtitle: Text(
-          tr(
-            'See-through panels and a gently moving background. Turn off '
-            'for plain panels on older devices.',
+      return ListTile(
+        leading: const Icon(Icons.auto_awesome_rounded),
+        title: Text(tr('Style')),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                tr(
+                  'Liquid moves gently. Frost is the same glass, standing '
+                  'still. Solid is plain and lightest on older devices. '
+                  'Midnight is pure black and always dark.',
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  for (final style in ThemeStyle.values)
+                    StyleTile(
+                      style: style,
+                      selected: s.themeStyle == style,
+                      onTap: () =>
+                          st.update((x) => x.copyWith(themeStyle: style)),
+                    ),
+                ],
+              ),
+            ],
           ),
         ),
-        value: s.glassEffects,
-        onChanged: (v) => st.update((x) => x.copyWith(glassEffects: v)),
       );
     },
   ),

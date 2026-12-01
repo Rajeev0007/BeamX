@@ -18,6 +18,33 @@ enum AudioOutput { receiver, sender, both }
 
 enum ClipboardSync { off, both, toThisDevice, fromThisDevice }
 
+/// The app's look (Settings → Appearance → Style).
+enum ThemeStyle {
+  /// Glass panels over softly moving colour.
+  liquid,
+
+  /// Glass panels over still colour: the same look, less battery.
+  frost,
+
+  /// Plain panels, no transparency: lightest on older devices.
+  solid,
+
+  /// Pure black with plain panels, for OLED screens. Always dark.
+  midnight,
+}
+
+extension ThemeStyleInfo on ThemeStyle {
+  bool get glass => this == ThemeStyle.liquid || this == ThemeStyle.frost;
+  bool get moving => this == ThemeStyle.liquid;
+
+  String get label => switch (this) {
+    ThemeStyle.liquid => tr('Liquid'),
+    ThemeStyle.frost => tr('Frost'),
+    ThemeStyle.solid => tr('Solid'),
+    ThemeStyle.midnight => tr('Midnight'),
+  };
+}
+
 extension ConnectionModeLabel on ConnectionMode {
   String get label => switch (this) {
     ConnectionMode.auto => tr('Auto (best available)'),
@@ -60,7 +87,7 @@ class BeamSettings {
     this.deviceName = 'My device',
     this.themeMode = ThemeMode.system,
     this.accentIndex = 0,
-    this.glassEffects = true,
+    this.themeStyle = ThemeStyle.liquid,
     this.resolution = 1080,
     this.fps = 60,
     this.autoBitrate = true,
@@ -104,9 +131,8 @@ class BeamSettings {
   final ThemeMode themeMode;
   final int accentIndex;
 
-  /// Glass panels and the moving background. Off: plain solid panels,
-  /// lighter on older devices.
-  final bool glassEffects;
+  /// The look: glass or plain panels, moving or still background.
+  final ThemeStyle themeStyle;
 
   // Streaming
   final int resolution; // vertical pixels, e.g. 1080
@@ -208,7 +234,7 @@ class BeamSettings {
     String? deviceName,
     ThemeMode? themeMode,
     int? accentIndex,
-    bool? glassEffects,
+    ThemeStyle? themeStyle,
     int? resolution,
     int? fps,
     bool? autoBitrate,
@@ -251,7 +277,7 @@ class BeamSettings {
       deviceName: deviceName ?? this.deviceName,
       themeMode: themeMode ?? this.themeMode,
       accentIndex: accentIndex ?? this.accentIndex,
-      glassEffects: glassEffects ?? this.glassEffects,
+      themeStyle: themeStyle ?? this.themeStyle,
       resolution: resolution ?? this.resolution,
       fps: fps ?? this.fps,
       autoBitrate: autoBitrate ?? this.autoBitrate,
@@ -297,7 +323,7 @@ class BeamSettings {
     'deviceName': deviceName,
     'themeMode': themeMode.name,
     'accentIndex': accentIndex,
-    'glassEffects': glassEffects,
+    'themeStyle': themeStyle.name,
     'resolution': resolution,
     'fps': fps,
     'autoBitrate': autoBitrate,
@@ -381,7 +407,10 @@ class BeamSettings {
           : (name.length > 40 ? name.substring(0, 40) : name),
       themeMode: pickEnum('themeMode', ThemeMode.values, d.themeMode),
       accentIndex: pickInt('accentIndex', d.accentIndex, 0, 63),
-      glassEffects: pick('glassEffects', d.glassEffects),
+      // Older builds saved an on/off switch for glass.
+      themeStyle: j['glassEffects'] == false && j['themeStyle'] == null
+          ? ThemeStyle.solid
+          : pickEnum('themeStyle', ThemeStyle.values, d.themeStyle),
       resolution: pickInt('resolution', d.resolution, 360, 2160),
       fps: pickInt('fps', d.fps, 10, 120),
       autoBitrate: pick('autoBitrate', d.autoBitrate),

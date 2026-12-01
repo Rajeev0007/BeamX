@@ -242,6 +242,8 @@ const hindi = <String, String>{
       'पहले मौजूदा सत्र समाप्त करें',
   'Frame rate':
       'फ़्रेम रेट',
+  'Frost':
+      'फ़्रॉस्ट',
   'Full screen':
       'फ़ुल स्क्रीन',
   'Game controller connected: {name}. It now controls {peer}.':
@@ -254,8 +256,6 @@ const hindi = <String, String>{
       'गेमपैड कुंजियाँ',
   'Gaming':
       'गेमिंग',
-  'Glass effects':
-      'ग्लास इफ़ेक्ट',
   'H.264 (most compatible)':
       'H.264 (सबसे ज़्यादा संगत)',
   'H.265 (better quality)':
@@ -318,6 +318,10 @@ const hindi = <String, String>{
       'लाइसेंस और श्रेय',
   'Light':
       'हल्की',
+  'Liquid':
+      'लिक्विड',
+  'Liquid moves gently. Frost is the same glass, standing still. Solid is plain and lightest on older devices. Midnight is pure black and always dark.':
+      'लिक्विड धीरे-धीरे चलता है। फ़्रॉस्ट वही ग्लास है, पर स्थिर। सॉलिड सादा है और पुराने डिवाइसों पर सबसे हल्का। मिडनाइट पूरी तरह काला है और हमेशा डार्क रहता है।',
   'Local discovery unavailable: {error}':
       'लोकल खोज उपलब्ध नहीं: {error}',
   'Local network only':
@@ -328,6 +332,8 @@ const hindi = <String, String>{
       'मुख्य स्क्रीन',
   'Media remote':
       'मीडिया रिमोट',
+  'Midnight':
+      'मिडनाइट',
   'More':
       'और',
   'Mouse, keyboard or touch. You can turn it off any time.':
@@ -560,8 +566,6 @@ const hindi = <String, String>{
       'सुरक्षा जाँच विफल: जवाब देने वाला डिवाइस असली {id} नहीं है। कुछ भी नहीं भेजा गया।',
   'Security check failed: {name} sent an invalid reply.':
       'सुरक्षा जाँच विफल: {name} ने अमान्य जवाब भेजा।',
-  'See-through panels and a gently moving background. Turn off for plain panels on older devices.':
-      'पारदर्शी पैनल और हल्की-सी चलती पृष्ठभूमि। पुराने डिवाइसों पर सादे पैनल के लिए बंद करें।',
   'Send':
       'भेजें',
   'Send files':
@@ -610,6 +614,8 @@ const hindi = <String, String>{
       'डेस्कटॉप दिखाएँ',
   'Slides':
       'स्लाइड',
+  'Solid':
+      'सॉलिड',
   'Start (F5)':
       'शुरू (F5)',
   'Start a session from Devices to send files':
@@ -630,6 +636,8 @@ const hindi = <String, String>{
       'ऑडियो स्ट्रीम करें',
   'Streaming':
       'स्ट्रीमिंग',
+  'Style':
+      'शैली',
   'Swipe down':
       'नीचे स्वाइप',
   'Swipe left':

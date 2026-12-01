@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
 
@@ -11,7 +12,9 @@ export '../../models/profile.dart' show CustomProfile;
 
 /// Holds the current settings and saves every change to disk.
 class SettingsStore extends ValueNotifier<BeamSettings> {
-  SettingsStore._(this._prefs, super.value);
+  SettingsStore._(this._prefs, super.value) {
+    _lastJson = _savedJson = jsonEncode(value.toJson());
+  }
 
   final SharedPreferences? _prefs;
 
@@ -94,8 +97,30 @@ class SettingsStore extends ValueNotifier<BeamSettings> {
       SettingsStore._(null, initial);
 
   void update(BeamSettings Function(BeamSettings) change) {
-    value = change(value);
-    _prefs?.setString(_key, jsonEncode(value.toJson()));
+    final next = change(value);
+    final json = jsonEncode(next.toJson());
+    // Nothing changed (e.g. the same chip tapped again): no rebuild.
+    if (json == _lastJson) return;
+    _lastJson = json;
+    value = next;
+    if (_prefs == null) return; // in memory: nothing to save
+    // Sliders send a change for every pixel; save once they settle.
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(milliseconds: 300), flush);
+  }
+
+  String? _lastJson;
+  String? _savedJson;
+  Timer? _saveTimer;
+
+  /// Writes pending changes now (also called when the app is paused).
+  void flush() {
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    final json = _lastJson;
+    if (json == null || json == _savedJson) return;
+    _savedJson = json;
+    _prefs?.setString(_key, json);
   }
 
   /// The settings as JSON, without the relay password (exports end up in
