@@ -87,7 +87,11 @@ class SettingsTextRow extends StatefulWidget {
     required this.onSaved,
     this.hint,
     this.numeric = false,
+    this.obscure = false,
   });
+
+  /// Hide the text, for passwords.
+  final bool obscure;
 
   final String title;
   final IconData icon;
@@ -137,6 +141,9 @@ class _SettingsTextRowState extends State<SettingsTextRow> {
         child: TextField(
           controller: _c,
           keyboardType: widget.numeric ? TextInputType.number : null,
+          obscureText: widget.obscure,
+          autocorrect: !widget.obscure,
+          enableSuggestions: !widget.obscure,
           onSubmitted: (_) => _submit(),
           decoration: InputDecoration(
             labelText: widget.title,
