@@ -42,6 +42,8 @@ const spanish = <String, String>{
       'Siempre visible',
   'Always on. BeamX never sends unencrypted streams.':
       'Siempre activado. BeamX nunca envía transmisiones sin cifrar.',
+  'Android didn\'t let BeamX start its screen-sharing service. Allow notifications for BeamX in Settings → Apps → BeamX, then try again.':
+      'Android no dejó que BeamX iniciara su servicio de pantalla compartida. Permite las notificaciones de BeamX en Ajustes → Aplicaciones → BeamX y vuelve a intentarlo.',
   'Android phones share at up to 30 FPS.':
       'Los teléfonos Android comparten a 30 FPS como máximo.',
   'Another device has the same Internet ID on this server':

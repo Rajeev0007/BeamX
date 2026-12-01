@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../app/app_scope.dart';
+import '../../core/diag_log.dart';
 import '../../core/format.dart';
 import '../../core/platform.dart';
 import '../../l10n/strings.dart';
@@ -527,6 +528,25 @@ class _ConnectSheetState extends State<_ConnectSheet> {
               ),
             ),
           ),
+          // A failed attempt: the log shows which step stopped.
+          if (_error != null && !_connecting)
+            Align(
+              alignment: Alignment.center,
+              child: TextButton.icon(
+                icon: const Icon(Icons.bug_report_rounded),
+                label: Text(tr('Copy log')),
+                onPressed: () {
+                  Clipboard.setData(
+                    ClipboardData(
+                      text: 'BeamX ${AppPlatform.name}\n${DiagLog.text}',
+                    ),
+                  );
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(tr('Diagnostics log copied'))),
+                  );
+                },
+              ),
+            ),
         ],
       ),
     );

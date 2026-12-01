@@ -42,6 +42,8 @@ const hindi = <String, String>{
       'हमेशा सबसे ऊपर',
   'Always on. BeamX never sends unencrypted streams.':
       'हमेशा चालू। BeamX कभी बिना एन्क्रिप्शन के स्ट्रीम नहीं भेजता।',
+  'Android didn\'t let BeamX start its screen-sharing service. Allow notifications for BeamX in Settings → Apps → BeamX, then try again.':
+      'Android ने BeamX को स्क्रीन-शेयरिंग सेवा शुरू नहीं करने दी। सेटिंग्स → ऐप्स → BeamX में BeamX के लिए सूचनाओं की अनुमति दें, फिर दोबारा कोशिश करें।',
   'Android phones share at up to 30 FPS.':
       'Android फ़ोन अधिकतम 30 FPS पर शेयर करते हैं।',
   'Another device has the same Internet ID on this server':

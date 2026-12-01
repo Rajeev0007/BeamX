@@ -5,6 +5,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import '../../core/diag_log.dart';
 import '../../l10n/strings.dart';
 import '../connection/signaling.dart';
 import 'internet_relay.dart';
@@ -152,12 +153,18 @@ class PeerJsRelay implements InternetRelay {
   }
 
   /// The public server only forwards messages shaped like PeerJS ICE
-  /// candidates, and closes connections for messages over ~16 KB. So BeamX
-  /// messages travel as JSON text inside a candidate, in parts if needed.
-  static const _maxPart = 12000;
+  /// candidates, and drops the whole connection for a message over ~16 KB.
+  /// So BeamX messages travel as JSON text inside a candidate, in parts if
+  /// needed. The text is JSON-encoded twice on the way, which can make a
+  /// part much bigger than its own length (every line break in an offer
+  /// grows), so parts are sized by what actually goes on the wire.
+  static const maxWireBytes = 12 * 1024;
 
-  void _send(String toInternetId, Map<String, Object?> payload) {
-    _ws?.add(
+  /// How many parts a receiver accepts. BeamX 1.1.0 and older accept 8.
+  static const maxParts = 32;
+
+  @visibleForTesting
+  static String frame(String toInternetId, Map<String, Object?> payload) =>
       jsonEncode({
         'type': 'CANDIDATE',
         'dst': peerIdFor(toInternetId),
@@ -170,25 +177,59 @@ class PeerJsRelay implements InternetRelay {
           'type': 'data',
           'connectionId': 'dc_beamx',
         },
-      }),
-    );
+      });
+
+  static int _wireSize(String frame) => utf8.encode(frame).length;
+
+  void _send(String toInternetId, Map<String, Object?> payload) {
+    final f = frame(toInternetId, payload);
+    _ws?.add(f);
   }
 
-  void _sendData(String to, String sid, String data) {
-    if (data.length <= _maxPart) {
-      _send(to, {'k': 'relay', 'sid': sid, 'd': data});
-      return;
+  /// The frames that carry [data] to [to]: one if it fits, otherwise parts
+  /// that each fit in [maxWireBytes].
+  @visibleForTesting
+  static List<String> frames(String to, String sid, String data) {
+    final single = frame(to, {'k': 'relay', 'sid': sid, 'd': data});
+    if (_wireSize(single) <= maxWireBytes) return [single];
+    var size = 6000;
+    while (true) {
+      final parts = <String>[];
+      for (var o = 0; o < data.length;) {
+        var end = min(data.length, o + size);
+        // Never cut between the two halves of an emoji.
+        if (end < data.length && _isHighSurrogate(data.codeUnitAt(end - 1))) {
+          end--;
+        }
+        parts.add(data.substring(o, end));
+        o = end;
+      }
+      final out = [
+        for (var i = 0; i < parts.length; i++)
+          frame(to, {
+            'k': 'part',
+            'sid': sid,
+            'i': i,
+            'n': parts.length,
+            'd': parts[i],
+          }),
+      ];
+      if (out.every((f) => _wireSize(f) <= maxWireBytes) || size <= 500) {
+        return out;
+      }
+      size = size * 3 ~/ 4;
     }
-    final n = (data.length / _maxPart).ceil();
-    for (var i = 0; i < n; i++) {
-      final end = min(data.length, (i + 1) * _maxPart);
-      _send(to, {
-        'k': 'part',
-        'sid': sid,
-        'i': i,
-        'n': n,
-        'd': data.substring(i * _maxPart, end),
-      });
+  }
+
+  static bool _isHighSurrogate(int c) => c >= 0xD800 && c <= 0xDBFF;
+
+  void _sendData(String to, String sid, String data) {
+    final out = frames(to, sid, data);
+    if (out.length > 1) {
+      DiagLog.add('internet: ${data.length} chars sent in ${out.length} parts');
+    }
+    for (final f in out) {
+      _ws?.add(f);
     }
   }
 
@@ -306,7 +347,7 @@ class PeerJsRelay implements InternetRelay {
             d is! String) {
           return;
         }
-        if (n < 2 || n > 8 || i < 0 || i >= n) return;
+        if (n < 2 || n > maxParts || i < 0 || i >= n) return;
         if (i == 0) t._parts.clear();
         if (t._parts.length != i) return; // out of order: drop
         t._parts.add(d);
