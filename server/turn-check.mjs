@@ -68,10 +68,13 @@ function relayedAddress(v) {
 function exchanger(proto, host) {
   if (proto === 'udp') {
     const s = dgram.createSocket('udp4');
+    let fail;
+    s.on('error', (e) => fail?.(e));
     return {
       send: (m) =>
         new Promise((res, rej) => {
           const t = setTimeout(() => rej(new Error('no answer')), 5000);
+          fail = (e) => (clearTimeout(t), rej(e));
           s.once('message', (d) => (clearTimeout(t), res(d)));
           s.send(m, PORT, host);
         }),
@@ -90,11 +93,13 @@ function exchanger(proto, host) {
       waiter?.(m);
     }
   });
-  s.on('error', () => {});
+  let fail;
+  s.on('error', (e) => fail?.(e));
   return {
     send: (m) =>
       new Promise((res, rej) => {
         const t = setTimeout(() => rej(new Error('no answer')), 5000);
+        fail = (e) => (clearTimeout(t), rej(e));
         waiter = (d) => (clearTimeout(t), res(d));
         s.write(m);
       }),
