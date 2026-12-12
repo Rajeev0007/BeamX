@@ -1,17 +1,28 @@
-// Live check of the free TURN relay that comes with the public PeerJS
-// server (the one PeerJS's own library uses by default). BeamX adds it to
-// internet sessions through the public server.
+// Live check of the relay (TURN) built into official apps: the
+// BEAMX_TURN_URL, BEAMX_TURN_USERNAME and BEAMX_TURN_PASSWORD repository
+// settings (docs/SETUP.md, section 6).
 // Run in CI: node server/turn-check.mjs
-// Verifies that each relay address hands out a relayed address (a TURN
-// Allocate with the published PeerJS login succeeds) over UDP and TCP.
+// Verifies that the relay hands out a relayed address (a TURN Allocate
+// with that login succeeds) over UDP and TCP. Skipped when not set.
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import dgram from 'node:dgram';
 import net from 'node:net';
 
-const HOSTS = ['eu-0.turn.peerjs.com', 'us-0.turn.peerjs.com'];
-const PORT = 3478;
-const USER = 'peerjs';
-const PASS = 'peerjsp';
+const url = (process.env.BEAMX_TURN_URL ?? '').trim();
+const USER = process.env.BEAMX_TURN_USERNAME ?? '';
+const PASS = process.env.BEAMX_TURN_PASSWORD ?? '';
+if (!url) {
+  console.log('No BEAMX_TURN_URL set: skipped');
+  process.exit(0);
+}
+// turn:host:port (turns: needs TLS and isn't checked here).
+const m = /^turn:([^:?]+)(?::(\d+))?/.exec(url);
+if (!m) {
+  console.log(`Only turn: addresses are checked here, not ${url.split(':')[0]}:`);
+  process.exit(0);
+}
+const HOSTS = [m[1]];
+const PORT = Number(m[2] ?? 3478);
 const MAGIC = 0x2112a442;
 
 function attr(type, value) {
@@ -150,6 +161,6 @@ for (const host of HOSTS) {
   }
 }
 if (ok === 0) {
-  console.error('No PeerJS relay address works');
+  console.error('The relay doesn't work: check BEAMX_TURN_* (docs/SETUP.md)');
   process.exit(1);
 }

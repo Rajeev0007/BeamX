@@ -81,9 +81,8 @@ jobs:
       - name: Public PeerJS server check
         continue-on-error: true
         run: timeout 90 node peerjs-check.mjs
-      # Live check of the free relay that comes with the public server.
-      - name: Public PeerJS relay (TURN) check
-        continue-on-error: true
+      # Live check of the relay built into official apps, if one is set.
+      - name: Relay (TURN) check
         run: timeout 90 node turn-check.mjs
 
   # Two BeamX devices in one process connect, stream for a minute and must
