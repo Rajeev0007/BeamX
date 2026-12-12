@@ -58,6 +58,20 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
             setReferenceCounted(false)
             acquire()
         }
+        requestLocalNetworkAccess()
+    }
+
+    /**
+     * Android 17 blocks the local network for apps that target it until the
+     * user allows "Nearby devices". Without it, connections to devices on
+     * the same Wi-Fi silently time out and discovery finds nothing.
+     */
+    private fun requestLocalNetworkAccess() {
+        val permission = "android.permission.ACCESS_LOCAL_NETWORK"
+        if (android.os.Build.VERSION.SDK_INT < 37) return
+        if (applicationInfo.targetSdkVersion < 37) return
+        if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) return
+        requestPermissions(arrayOf(permission), 4701)
     }
 
     override fun onDestroy() {

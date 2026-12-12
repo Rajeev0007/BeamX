@@ -32,6 +32,9 @@ def android(s: str) -> str:
         "android.permission.ACCESS_NETWORK_STATE",
         "android.permission.ACCESS_WIFI_STATE",
         "android.permission.CHANGE_WIFI_MULTICAST_STATE",
+        # Android 17: same-Wi-Fi discovery and connections (requested at
+        # start in MainActivity when the app targets API 37 or later).
+        "android.permission.ACCESS_LOCAL_NETWORK",
         # Screen sharing runs in a foreground service (Android 14+ rules).
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",

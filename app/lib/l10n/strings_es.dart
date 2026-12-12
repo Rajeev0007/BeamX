@@ -90,8 +90,10 @@ const spanish = <String, String>{
       'No se puede llegar al servidor público',
   'Can\'t reach the server':
       'No se puede llegar al servidor',
-  'Can\'t reach {name}. Check that both devices are on the same Wi-Fi and BeamX is open on it.':
-      'No se puede llegar a {name}. Comprueba que los dos dispositivos están en la misma Wi-Fi y que BeamX está abierto en él.',
+  'Can\'t reach {name} on this network or over the internet. Check that BeamX is open on it and Connect from anywhere is on there too.':
+      'No se puede llegar a {name} ni en esta red ni por internet. Comprueba que BeamX está abierto en él y que Conectar desde cualquier lugar también está activado allí.',
+  'Can\'t reach {name} on this network. Turn on Connect from anywhere on both devices, or check that BeamX is open on it and allowed through its firewall.':
+      'No se puede llegar a {name} en esta red. Activa Conectar desde cualquier lugar en los dos dispositivos, o comprueba que BeamX está abierto en él y permitido en su cortafuegos.',
   'Can\'t receive connections on port {port} ({detail}). Change the port in Settings.':
       'No se pueden recibir conexiones en el puerto {port} ({detail}). Cambia el puerto en Ajustes.',
   'Cancel':
