@@ -61,6 +61,10 @@ Step-by-step help for each device: **[install guide](docs/INSTALL.md)**.
 2. On your other device: type its **ID** in **Connect to ID**, then the
    password.
 
+On mobile data and on many office, school or hotel networks, connecting by
+ID needs a relay: add one in **Settings → Relay server (TURN)** on either
+device, or share a phone hotspot and connect over that.
+
 ## Is it safe?
 
 - **End-to-end encrypted** video, sound, files and input (WebRTC DTLS-SRTP).
