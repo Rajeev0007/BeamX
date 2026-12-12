@@ -90,8 +90,10 @@ const hindi = <String, String>{
       'सार्वजनिक सर्वर तक नहीं पहुँच पा रहे',
   'Can\'t reach the server':
       'सर्वर तक नहीं पहुँच पा रहे',
-  'Can\'t reach {name}. Check that both devices are on the same Wi-Fi and BeamX is open on it.':
-      '{name} तक नहीं पहुँच पा रहे। जाँचें कि दोनों डिवाइस एक ही Wi-Fi पर हैं और उस पर BeamX खुला है।',
+  'Can\'t reach {name} on this network or over the internet. Check that BeamX is open on it and Connect from anywhere is on there too.':
+      '{name} तक न इस नेटवर्क पर पहुँच पा रहे हैं, न इंटरनेट पर। जाँचें कि उस पर BeamX खुला है और वहाँ भी कहीं से भी कनेक्ट करें चालू है।',
+  'Can\'t reach {name} on this network. Turn on Connect from anywhere on both devices, or check that BeamX is open on it and allowed through its firewall.':
+      'इस नेटवर्क पर {name} तक नहीं पहुँच पा रहे। दोनों डिवाइसों पर कहीं से भी कनेक्ट करें चालू करें, या जाँचें कि उस पर BeamX खुला है और उसके फ़ायरवॉल में अनुमति है।',
   'Can\'t receive connections on port {port} ({detail}). Change the port in Settings.':
       'पोर्ट {port} पर कनेक्शन नहीं मिल सकते ({detail})। सेटिंग्स में पोर्ट बदलें।',
   'Cancel':

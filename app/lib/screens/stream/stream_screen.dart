@@ -205,7 +205,7 @@ class _StreamScreenState extends State<StreamScreen> {
             shown,
             // Over the internet without a relay: the usual cause.
             needsRelay:
-                s.iceServers.isNotEmpty &&
+                s.overInternet &&
                 !s.iceServers.any((e) => '${e['urls']}'.contains('turn')),
           ),
         );

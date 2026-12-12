@@ -589,6 +589,7 @@ class ConnectionService {
     }
     final local = await _discovery.findById(internetId);
     if (local != null) return local;
+    await _waitForRelay();
     if (relayStatus.value.state == RelayState.online) {
       return PeerDevice.internet(internetId);
     }
@@ -603,6 +604,29 @@ class ConnectionService {
               'server isn\'t connected right now.',
             ),
     );
+  }
+
+  /// Waits a few seconds for the internet server connection if it's being
+  /// (re)made, e.g. right after the app came back from the background.
+  Future<void> _waitForRelay() async {
+    final relay = _relay;
+    if (relay == null || relayStatus.value.state == RelayState.online) return;
+    relay.refresh();
+    final online = Completer<void>();
+    void check() {
+      if (relayStatus.value.state == RelayState.online && !online.isCompleted) {
+        online.complete();
+      }
+    }
+
+    relayStatus.addListener(check);
+    try {
+      await online.future.timeout(const Duration(seconds: 8));
+    } on TimeoutException {
+      // dial() reports that the server isn't connected.
+    } finally {
+      relayStatus.removeListener(check);
+    }
   }
 
   /// True if [peer] gave this device a trust key, so no code is needed.
@@ -636,28 +660,67 @@ class ConnectionService {
     );
     try {
       final SignalingChannel ch;
-      final internetId = peer.internetId;
-      if (internetId != null) {
+      var target = peer;
+      if (peer.internetId case final internetId?) {
         final relay = _relay;
         if (relay == null) {
           throw SignalingException(
             msg('Turn on Connect from anywhere in Settings first'),
           );
         }
+        await _waitForRelay();
         ch = SignalingChannel(await relay.dial(internetId));
       } else {
+        SignalingChannel? local;
         try {
-          ch = await SignalingChannel.connect(peer.address, peer.port);
-        } catch (_) {
-          throw SignalingException(
-            tr(
-              'Can\'t reach {name}. Check that both devices are on the '
-              'same Wi-Fi and BeamX is open on it.',
-              {'name': peer.name},
-            ),
+          local = await SignalingChannel.connect(peer.address, peer.port);
+        } catch (e) {
+          DiagLog.add(
+            'local connection to ${peer.address}:${peer.port} failed: $e',
           );
         }
+        if (local != null) {
+          ch = local;
+        } else {
+          // Seen on this network, but its connection port can't be
+          // reached: a firewall, Wi-Fi that keeps devices apart, a VPN.
+          // Try the same device through the internet server instead.
+          final relay = _relay;
+          if (relay == null || _cancelledAttempt == attempt) {
+            throw SignalingException(
+              tr(
+                'Can\'t reach {name} on this network. Turn on Connect from '
+                'anywhere on both devices, or check that BeamX is open on '
+                'it and allowed through its firewall.',
+                {'name': peer.name},
+              ),
+            );
+          }
+          final id = InternetId.of(peer.id);
+          DiagLog.add('trying the internet server instead (ID $id)');
+          target = PeerDevice.internet(
+            id,
+            id: peer.id,
+            name: peer.name,
+            platform: peer.platform,
+          );
+          try {
+            await _waitForRelay();
+            ch = SignalingChannel(await relay.dial(id));
+          } catch (e) {
+            DiagLog.add('internet fallback failed: $e');
+            throw SignalingException(
+              tr(
+                'Can\'t reach {name} on this network or over the internet. '
+                'Check that BeamX is open on it and Connect from anywhere '
+                'is on there too.',
+                {'name': peer.name},
+              ),
+            );
+          }
+        }
       }
+      final internetId = target.internetId;
       if (_cancelledAttempt == attempt) {
         ch.close('cancelled');
         throw SignalingException(msg('Cancelled'));
@@ -666,7 +729,7 @@ class ConnectionService {
       try {
         final session = await _handshakeAsClient(
           ch,
-          peer,
+          target,
           code,
           password,
           mode,
