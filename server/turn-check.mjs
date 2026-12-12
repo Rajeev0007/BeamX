@@ -161,6 +161,6 @@ for (const host of HOSTS) {
   }
 }
 if (ok === 0) {
-  console.error('The relay doesn't work: check BEAMX_TURN_* (docs/SETUP.md)');
+  console.error("The relay doesn't work: check BEAMX_TURN_* (docs/SETUP.md)");
   process.exit(1);
 }
